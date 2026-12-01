@@ -15,6 +15,7 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 - **Menú principal = la maqueta** (`docs/referencias/menu-inicio.webp`), con datos reales encima. No mostrar cifras inventadas: lo que no existe se marca "Próximamente".
 - Personajes con los **sprites del usuario** (`src/client/assets/sprites/`, preparados con `tools/cut-sprites.py`). Brontar es el gigante de escarcha con martillo (Cobalto).
 - **Colección = plantilla oficial** (`docs/referencias/coleccion.webp`, código en `src/client/ui/Collection.ts`): cartas con Lumbre, Vida y DPS; ficha ampliada al pulsar. Cifras siempre calculadas de los datos reales.
+- **Eventos de arena (diseño oficial, no cambiar reglas ni tiempos sin el usuario)**: Cobalto Congelación, Ámbar Terremoto, Ceniza Niebla tóxica, Jade Raíces. Lógica en `src/sim/systems/mapEvents.ts`, efectos en `src/client/render/events/`, pruebas en `tests/*.test.ts`, demostraciones en `docs/demos/`.
 - Efectos de ataque según `docs/referencias/efectos-ataque.webp` (Corte Solar, Bomba de Brasa, Flecha Glacial, Impacto Rúnico, Liana Viviente, Daga Umbría).
 - Animación por malla deformable (`src/client/render/units/UnitView.ts`); invocación distinta por Llama; todo con movimiento y clics animados.
 - Sin pay to win: el dinero nunca da ventaja en combate.
@@ -42,6 +43,7 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts` + ilustración de carta en `assets/cards/<id>.webp` + id en `data/decks.ts`.
 
 ## Pendiente (por orden sugerido)
+0. **Preguntar al usuario**: ¿a las tropas que se están invocando (su segundo de aparición) les afectan los eventos de arena? Hoy, provisionalmente, no.
 1. **Fallo reportado: en el móvil del usuario la partida no arrancaba.** No se pudo reproducir en emulación; se añadieron pantalla de carga, respaldos y avisos de error visibles. Confirmar con el usuario (dispositivo, navegador, texto del error).
 2. Decidir con el usuario si las mecánicas sugeridas en la hoja de efectos se vuelven habilidades reales (pinchos de hielo en área de Nerea, enraizar de Ombú, efecto de sombra de Vey). Hoy solo son visuales.
 3. Etapa 2 del GDD: Resonancia de Llamas y Ascuas (objetivo neutral en el cristal central); 14 Guardianes restantes.
