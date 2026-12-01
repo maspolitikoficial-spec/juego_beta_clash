@@ -72,3 +72,13 @@ Advertencia: las IAs con el mismo mazo son más defensivas que las personas. Las
 | Los recortes se componen en un lienzo 2D (no con máscaras de la tarjeta gráfica) | Las máscaras de GPU no se aplicaban bien con el reflejo y fallan en algunos móviles |
 | Solo visual: la simulación no cambia, no hace falta pasar el equilibrio | — |
 | **Menos humo** en faros dañados y en ruinas: la mitad de tamaño, mucho más transparente, menos frecuente y de vida más corta; las ruinas solo humean 4 s y luego sueltan alguna voluta suelta | Petición del usuario: el humo tapaba demasiado la vista |
+
+## Colección de Guardianes (plantilla oficial)
+
+| Decisión | Motivo |
+|---|---|
+| Nueva pantalla de Colección según `docs/referencias/coleccion.webp`, **plantilla oficial para todos los Guardianes futuros** | Petición y recomendación del usuario |
+| Cada carta muestra siempre **coste de Lumbre, Vida y DPS**; al pulsarla se abre la **ficha ampliada** (ilustración grande, nombre, Llama y clase, descripción, habilidad, Vida, daño por golpe, DPS, alcance, a qué ataca y coste). Se pasa de Guardián con flechas, puntos, deslizando el dedo o con el teclado | Especificación del usuario |
+| Todas las cifras se calculan de los datos reales (`src/data/characters`, `rules.json`); no hay números escritos a mano | "Que sea tal y como en el juego": si cambia el equilibrio, la Colección cambia sola |
+| Lo que antes era solo texto ahora lleva número: alcance en casillas ("Cuerpo" si es cuerpo a cuerpo), **cadencia** (segundos entre golpes), **velocidad** (Lenta/Media/Rápida con casillas por segundo de `rules.json`) y **radio del área** (Pira). No se ha cambiado ningún número de combate | Petición: numerar lo que no tenía cifra, sin inventar ni tocar el equilibrio |
+| Ilustraciones recortadas de la referencia con `tools/cut-cards.py` → `src/client/assets/cards/<id>.webp` (sin marco ni cifras; se borra la insignia de coste). Marcos, insignias y cifras se dibujan en la interfaz con el color de cada Llama | Así un Guardián nuevo solo necesita su JSON y su ilustración (si falta, se usa su retrato) |

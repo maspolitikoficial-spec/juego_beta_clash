@@ -14,6 +14,7 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 - Estilo **pixel art HD-2D** (tipo remakes HD-2D): desenfoque de cámara, resplandor, luces, sombras suaves, física ambiental (solo visual).
 - **Menú principal = la maqueta** (`docs/referencias/menu-inicio.webp`), con datos reales encima. No mostrar cifras inventadas: lo que no existe se marca "Próximamente".
 - Personajes con los **sprites del usuario** (`src/client/assets/sprites/`, preparados con `tools/cut-sprites.py`). Brontar es el gigante de escarcha con martillo (Cobalto).
+- **Colección = plantilla oficial** (`docs/referencias/coleccion.webp`, código en `src/client/ui/Collection.ts`): cartas con Lumbre, Vida y DPS; ficha ampliada al pulsar. Cifras siempre calculadas de los datos reales.
 - Efectos de ataque según `docs/referencias/efectos-ataque.webp` (Corte Solar, Bomba de Brasa, Flecha Glacial, Impacto Rúnico, Liana Viviente, Daga Umbría).
 - Animación por malla deformable (`src/client/render/units/UnitView.ts`); invocación distinta por Llama; todo con movimiento y clics animados.
 - Sin pay to win: el dinero nunca da ventaja en combate.
@@ -38,7 +39,7 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - `src/sim/abilities/effects/`: efectos de habilidad reutilizables, registrados en `registry.ts`.
 - `src/data/`: reglas, arena y un JSON por personaje (validados con zod al cargar). Mazo principal en `decks.ts`.
 - `src/client/`: renderizado PixiJS v8 (`render/`), física ambiental y mapas (`ambient/`, `maps/`), menú e interfaz HTML (`ui/`), perfil local (`meta/`).
-- Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts`.
+- Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts` + ilustración de carta en `assets/cards/<id>.webp` + id en `data/decks.ts`.
 
 ## Pendiente (por orden sugerido)
 1. **Fallo reportado: en el móvil del usuario la partida no arrancaba.** No se pudo reproducir en emulación; se añadieron pantalla de carga, respaldos y avisos de error visibles. Confirmar con el usuario (dispositivo, navegador, texto del error).

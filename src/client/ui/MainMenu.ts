@@ -12,7 +12,7 @@ import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import baseUrl from '../assets/ui/menu-base.webp';
 import { h } from './dom';
-import { ROLE_NAMES } from './labels';
+import { collectionPanel, guardianSheet } from './Collection';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
 const IW = 941;
@@ -65,6 +65,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   let profile = opts.profile;
   let difficulty = opts.difficulty;
   let mapIndex = Math.max(0, BIOME_ORDER.indexOf(opts.map as BiomeId));
+  /** Guardián abierto en la ficha ampliada de la Colección. */
+  let sheet: string | null = null;
   let note: string | null = null;
   let noteTimer = 0;
 
@@ -88,6 +90,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   };
   const go = (t: Tab) => {
     tab = t;
+    sheet = null;
     modal = null;
     render();
   };
@@ -146,28 +149,6 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     return nodes;
   }
 
-  function characterCard(id: string): HTMLElement {
-    const c = opts.content.characters[id];
-    return h('article', { class: `char flame-${c.flame}` },
-      h('div', { class: 'char-head' },
-        h('img', { src: opts.portraits[c.id], alt: '', width: 56, height: 56 }),
-        h('div', { class: 'char-id' },
-          h('h3', {}, c.name),
-          h('p', { class: 'char-title' }, c.title),
-          h('p', { class: 'char-tags' }, h('span', { class: 'chip flame' }, FLAME_NAMES[c.flame]), h('span', { class: 'chip' }, ROLE_NAMES[c.role])),
-        ),
-        h('span', { class: 'cost', 'aria-label': `Coste ${c.cost}` }, String(c.cost)),
-      ),
-      h('dl', { class: 'char-stats' },
-        h('div', {}, h('dt', {}, 'Vida'), h('dd', {}, String(c.stats.hp * c.count))),
-        h('div', {}, h('dt', {}, 'Daño/s'), h('dd', {}, String(Math.round((c.stats.damage / c.stats.attackInterval) * c.count)))),
-        h('div', {}, h('dt', {}, 'Alcance'), h('dd', {}, c.stats.range < 1 ? 'Cuerpo' : String(c.stats.range))),
-        h('div', {}, h('dt', {}, 'Ataca'), h('dd', {}, c.stats.onlyStructures ? 'Faros' : c.stats.targetsAir ? 'Tierra y aire' : 'Tierra')),
-      ),
-      h('p', { class: 'ability' }, h('strong', {}, c.ui.abilityName + '. '), c.ui.abilityText),
-    );
-  }
-
   function panel(title: string, ...children: (Node | string)[]): HTMLElement {
     return h('section', { class: 'm-panel', style: box(26, 214, 915, 1500), 'aria-label': title },
       h('h2', { class: 'm-panel-title' }, title), ...children);
@@ -175,8 +156,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
 
   function tabContent(): HTMLElement | null {
     if (tab === 'coleccion') {
-      return panel('Colección', h('p', { class: 'm-muted' }, 'Tu mazo: los seis primeros Guardianes de Velaria.'),
-        h('div', { class: 'char-grid' }, ...STARTER_DECK.map(characterCard)));
+      return collectionPanel(opts.content, opts.portraits, STARTER_DECK, box(26, 214, 915, 1500), (id) => { sheet = id; render(); });
     }
     if (tab === 'progresion') {
       const lvl = levelInfo(profile.xp);
@@ -316,6 +296,9 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       nodes.push(btn);
     }
 
+    if (tab === 'coleccion' && sheet) {
+      nodes.push(guardianSheet(opts.content, opts.portraits, STARTER_DECK, sheet, (id) => { sheet = id; render(); }));
+    }
     const m = modalContent();
     if (m) nodes.push(m);
     if (note) nodes.push(h('div', { class: 'm-note', role: 'status' }, note));
