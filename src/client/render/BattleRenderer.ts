@@ -116,7 +116,7 @@ export class BattleRenderer {
     app.stage.addChild(this.stage);
   }
 
-  /** Activa o desactiva los efectos pesados (desenfoque de cámara, densidad de clima). */
+  /** Activa o desactiva los efectos pesados (resplandor y densidad de clima). */
   setReducedEffects(reduced: boolean): void {
     if (reduced === this.reducedMotion) return;
     this.reducedMotion = reduced;
@@ -551,7 +551,7 @@ export class BattleRenderer {
             this.fx.ring(x, y, r * 3, color, 0.7, 10);
             this.combat.flash(x, y, r * 1.5, color, 3, 0.4);
             this.combat.physics.burst(x, y, r * 1.5, 28, { tex: this.combat.physics.tex.square, tint: 0x8b8478, speed: 320, up: 520, life: [1.6, 2.6], scale: 0.9, gravity: 1300, bounce: 0.35 });
-            this.combat.physics.burst(x, y, r, 10, { tex: this.combat.physics.tex.soft, tint: 0x2b2633, alpha: 0.55, speed: 90, up: 40, life: [1.4, 2.2], scale: 0.7, scaleTo: 2, gravity: -60, drag: 1.5, ground: false });
+            this.combat.physics.burst(x, y, r, 10, { tex: this.combat.physics.tex.soft, tint: 0x6a6470, alpha: 0.3, speed: 90, up: 40, life: [1.0, 1.6], scale: 0.4, scaleTo: 1.1, gravity: -60, drag: 1.5, ground: false });
             this.shake = Math.max(this.shake, 14);
           } else {
             // Muerte con física: la figura se parte y los trozos caen y rebotan; cada Llama deja su rastro.

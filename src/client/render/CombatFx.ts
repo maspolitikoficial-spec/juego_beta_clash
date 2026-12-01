@@ -280,12 +280,12 @@ export class CombatFx {
         for (let i = 0; i < 7; i++) {
           this.physics.add({ tex: this.t.soft, x: x + (Math.random() - 0.5) * 40, y: y + (Math.random() - 0.5) * 14, z: z * 0.5, tint: i % 2 ? 0xf97316 : 0xfbbf24, additive: true, scale: 0.4, scaleTo: 1.1, vz: 80 + Math.random() * 90, gravity: 0, drag: 2, ground: false, life: 0.55 });
         }
-        this.later(0.25, () => this.physics.burst(x, y, z + 30, 6, { tex: this.t.soft, tint: 0x2b2520, alpha: 0.45, speed: 50, up: 60, life: [0.9, 1.4], scale: 0.6, scaleTo: 1.6, gravity: -50, drag: 1.5, ground: false }));
+        // Humo claro y pequeño: el humo negro y grande dejaba manchas oscuras en el campo con cada disparo.
+        this.later(0.25, () => this.physics.burst(x, y, z + 30, 4, { tex: this.t.soft, tint: 0x8f847a, alpha: 0.28, speed: 45, up: 60, life: [0.7, 1.0], scale: 0.3, scaleTo: 0.75, gravity: -50, drag: 1.5, ground: false }));
         this.flash(x, y, z, 0xf97316, 1.25, 0.26);
         this.flash(x, y, z, 0xfde047, 0.6, 0.15);
         this.ring(x, y, z * 0.3, 0xfb923c, 2.0, 0.4);
         this.physics.burst(x, y, z, 16, { tex: this.t.soft, tint: 0xfb923c, additive: true, speed: 230, up: 260, life: [0.5, 0.9], scale: 0.22, scaleTo: 0.03, gravity: 700, bounce: 0.2 });
-        this.physics.burst(x, y, z, 6, { tex: this.t.soft, tint: 0x3f3a36, alpha: 0.4, speed: 60, up: 40, life: [0.8, 1.2], scale: 0.4, scaleTo: 1.3, gravity: -50, drag: 1.5, ground: false });
         return 3;
       case 'crystal':
         this.ring(x, y, z, 0x67e8f9, 0.7, 0.25);
@@ -386,7 +386,7 @@ export class CombatFx {
         this.later(0.12, () => this.slashArc(mx, my, z, angle, 0xc084fc, 0xffffff, 1.0, 5, 0.18));
         this.later(0.16, () => {
           this.star(tx, ty, z, 0xc084fc, 0.75);
-          this.physics.burst(tx, ty, z, 8, { tex: this.t.soft, tint: 0x2e1065, alpha: 0.65, speed: 90, up: 40, life: [0.6, 0.9], scale: 0.4, scaleTo: 1.1, gravity: -50, drag: 2, ground: false });
+          this.physics.burst(tx, ty, z, 6, { tex: this.t.soft, tint: 0x7e3fc0, alpha: 0.35, speed: 80, up: 40, life: [0.45, 0.7], scale: 0.25, scaleTo: 0.65, gravity: -50, drag: 2, ground: false });
           this.physics.burst(tx, ty, z, 10, { tex: this.t.soft, tint: 0xd8b4fe, additive: true, speed: 200, life: [0.25, 0.45], scale: 0.12, scaleTo: 0.02, gravity: 0, ground: false });
         });
         return 0;
@@ -450,7 +450,7 @@ export class CombatFx {
         this.physics.burst(x, y, z, 6, { tex: this.t.soft, tint: 0xf9a8d4, additive: true, speed: 120, up: 120, life: [0.6, 1.0], scale: 0.18, scaleTo: 0.02, gravity: 100 });
         break;
       case 'shadow':
-        this.physics.burst(x, y, z, 14, { tex: this.t.soft, tint: 0x581c87, alpha: 0.6, speed: 80, up: 60, life: [0.8, 1.3], scale: 0.5, scaleTo: 1.5, gravity: -70, drag: 2, ground: false });
+        this.physics.burst(x, y, z, 14, { tex: this.t.soft, tint: 0x7e3fc0, alpha: 0.35, speed: 80, up: 60, life: [0.6, 1.0], scale: 0.3, scaleTo: 0.9, gravity: -70, drag: 2, ground: false });
         this.physics.burst(x, y, z, 10, { tex: this.t.soft, tint: color, additive: true, speed: 180, life: [0.3, 0.6], scale: 0.14, scaleTo: 0.02, gravity: 0, ground: false });
         break;
       case 'stone':

@@ -26,6 +26,7 @@ export function dealDamage(world: World, target: Entity, amount: number, src: Da
   emit(world, {
     type: 'damage',
     targetId: target.id,
+    sourceId: src.sourceId,
     team: target.team,
     amount: dmg,
     pos: { ...target.pos },

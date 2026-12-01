@@ -23,12 +23,18 @@ interface Profile {
   supportPushes: boolean;
   /** Imprecisión al colocar (casillas). */
   jitter: number;
+  /**
+   * Hasta dónde deja entrar a una amenaza antes de responder (casillas desde el centro del río hacia su campo).
+   * Responder demasiado pronto, unidad a unidad, gasta la Lumbre sin la ayuda de los faros.
+   */
+  defendDepth: number;
 }
 
+// Dificultad subida ~20 % (petición del usuario): piensa un 20 % más rápido, ataca antes y coloca con más precisión.
 const PROFILES: Record<Difficulty, Profile> = {
-  aprendiz: { think: [1.8, 2.8], attackAt: 9.6, smartCounters: false, supportPushes: false, jitter: 2 },
-  guardian: { think: [1.0, 1.6], attackAt: 8.5, smartCounters: true, supportPushes: false, jitter: 1 },
-  maestro: { think: [0.5, 0.9], attackAt: 7.5, smartCounters: true, supportPushes: true, jitter: 0.4 },
+  aprendiz: { think: [1.45, 2.25], attackAt: 9.3, smartCounters: false, supportPushes: true, jitter: 1.6, defendDepth: -2.5 },
+  guardian: { think: [0.8, 1.3], attackAt: 8, smartCounters: true, supportPushes: true, jitter: 0.8, defendDepth: -1 },
+  maestro: { think: [0.4, 0.72], attackAt: 7.5, smartCounters: true, supportPushes: true, jitter: 0.3, defendDepth: 1 },
 };
 
 interface Option {
@@ -96,7 +102,7 @@ export class RuleBasedAI {
   private defend(world: World, options: Option[]): Action | null {
     const mid = riverMid(world.arena);
     const threats = world.entities.filter(
-      (e) => e.team !== this.team && e.kind === 'unit' && isAlive(e) && this.localY(world, e.pos.y) > mid - 2.5,
+      (e) => e.team !== this.team && e.kind === 'unit' && isAlive(e) && this.localY(world, e.pos.y) > mid + this.profile.defendDepth,
     );
     if (threats.length === 0) return null;
 
@@ -144,7 +150,7 @@ export class RuleBasedAI {
     const tank = world.entities.find((e) => {
       const d = world.content.characters[e.defId];
       return e.team === this.team && e.kind === 'unit' && isAlive(e) && d && isTank(d) && this.localY(world, e.pos.y) < 22;
-    });
+    }) ?? this.counterPush(world);
     if (!tank) return null;
     const ranged = options.filter((o) => o.def.kind === 'unit' && isRanged(o.def));
     if (ranged.length === 0) return null;
@@ -153,21 +159,41 @@ export class RuleBasedAI {
     return this.action(world, opt, { x: tank.pos.x, y: Math.max(world.arena.deployLine + 0.5, tLocal + 2.5) });
   }
 
+  /**
+   * Contraataque: si un grupo propio con bastante vida ya cruza hacia el campo rival tras defender, se apoya
+   * (con más Lumbre que el rival no puede responder igual de bien).
+   */
+  private counterPush(world: World): Entity | undefined {
+    if (world.players[this.team].energy < 5) return undefined;
+    const mid = riverMid(world.arena);
+    const mine = world.entities.filter((e) => e.team === this.team && e.kind === 'unit' && isAlive(e) && this.localY(world, e.pos.y) < mid + 1.5);
+    const hp = mine.reduce((s, e) => s + e.hp, 0);
+    if (hp < 1200) return undefined;
+    return mine.reduce((a, b) => (a.hp > b.hp ? a : b));
+  }
+
   // ---------- Ataque ----------
 
   private attack(world: World, options: Option[]): Action | null {
     const me = world.players[this.team];
     const full = me.energy >= world.rules.energy.max - 0.05;
-    if (me.energy < this.profile.attackAt && !full) return null;
+    // Con un tanque en la mano empuja en cuanto puede pagarlo con algo de margen para el apoyo.
+    const tankReady = options.some((o) => isTank(o.def) && me.energy >= o.def.cost + 1.5);
+    if (me.energy < this.profile.attackAt && !full && !tankReady) return null;
 
     const units = options.filter((o) => o.def.kind === 'unit');
     const pool = units.length ? units : options;
     let opt: Option;
-    if (this.difficulty === 'maestro') {
-      // Prefiere abrir con un tanque y dejar el apoyo para cuando cruce.
-      opt = pool.find((o) => isTank(o.def)) ?? this.rng.pick(pool);
+    const tank = pool.find((o) => isTank(o.def));
+    if (tank && (this.difficulty !== 'aprendiz' || tankReady || this.rng.next() < 0.6)) {
+      // Abre el empuje con un tanque y deja el apoyo para cuando cruce.
+      opt = tank;
+    } else if (full) {
+      // Con la Lumbre llena juega la carta más cara: si no, las caras se quedan atascadas en la mano y el mazo
+      // se reduce en la práctica a las cartas baratas.
+      opt = pool.reduce((a, b) => (a.def.cost >= b.def.cost ? a : b));
     } else {
-      opt = full ? pool.reduce((a, b) => (a.def.cost <= b.def.cost ? a : b)) : this.rng.pick(pool);
+      opt = this.rng.pick(pool);
     }
 
     const lane = this.weakerEnemyLane(world);

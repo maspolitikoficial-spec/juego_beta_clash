@@ -114,3 +114,18 @@ Láminas de referencia entregadas por el usuario en el chat (las de Ámbar, Ceni
 | Las tropas que aún se están invocando no se ven afectadas por ningún evento (como con los ataques) | **Provisional**: pendiente de que el usuario indique la regla |
 | Arreglo: los muelles de la animación (capa, pelo, inclinación) tienen tope y subpasos | Con muchos golpes en el mismo fotograma (terremoto, área) o fotogramas lentos, las figuras se estiraban |
 | Fuera de los eventos el combate es idéntico: el informe de `npm run balance` sale igual | Comprobado antes y después |
+
+## Revisión general: desenfoque, sombras, IA y meta (≈ 900 partidas IA contra IA)
+
+Herramienta nueva: `npm run meta` → `docs/meta-report.md` (15 + 15 partidas por arena y por dificultad, con estadísticas por Guardián y por evento).
+
+| Decisión | Motivo |
+|---|---|
+| **Fuera el desenfoque de cámara** (tilt-shift) del mapa | El usuario veía borrosa la mitad rival y pidió quitarlo. Queda solo el resplandor de las luces |
+| Humos de Pira (cada disparo), Vey (cada golpe, al morir y al saltar) y caída de faros: más claros, más pequeños y más cortos | Dejaban manchas casi negras de ~200 px en el campo ("sombras donde no deben") |
+| **IA: dificultad +20 % aprox.** Piensa un 20 % más rápido, coloca con más precisión, apoya sus empujes y contraataca, y saca a sus tanques en cuanto puede pagarlos | Petición del usuario. Cada nivel gana a su versión anterior en 62–72 % de 100 partidas |
+| **IA: arreglo**: con la Lumbre llena jugaba siempre la carta más barata y defendía unidad a unidad nada más cruzar el río | Brontar y Ombú se jugaban 5 veces menos que el resto (las caras se atascaban en la mano) y el Aprendiz ganaba al Maestro (64 %). Ahora Maestro > Guardián > Aprendiz y las IA esperan a que la amenaza entre en su campo (con ayuda de los faros) |
+| Equilibrio: **Nerea** daño 230 → 210 · **Pira** daño 150 → 165 · **Kaelo** vida 1.500 → 1.600 y daño 170 → 185 | Nerea era la que más daño por Lumbre hacía (≈ 370) y la que más castigaba faros; Pira la que menos (≈ 200); el bando de Kaelo ganaba solo el 41–44 %. Tras el cambio: Pira 241, Kaelo 302, Nerea sigue arriba (≈ 385 por Lumbre, pero su bando gana el 53 %) |
+| No es un fallo: la "ventaja del jugador de abajo" de 57 % | Con 200 partidas y semillas equivalentes sale 51 % / 49 %. Era ruido estadístico |
+| A vigilar: **Ombú** (su bando gana el 63–67 % de las veces que se juega; el daño de sus Retoños no se cuenta en sus cifras) y **Niebla tóxica** (11–12 % de todas las muertes en Ceniza) | Se deja como está: Ombú se juega poco y la Niebla tiene reglas fijadas por el usuario |
+| Los eventos de daño llevan ahora quién lo causa (`sourceId`) | Para medir el meta; no cambia la partida |

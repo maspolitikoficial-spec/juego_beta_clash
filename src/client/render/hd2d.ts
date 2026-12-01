@@ -1,12 +1,11 @@
 /**
  * Utilidades del estilo HD-2D: pixel art dentro de una escena con profundidad e iluminación.
- * - El mapa se "hornea" una sola vez con resplandor (bloom) y desenfoque de cámara (tilt-shift) en los bordes
- *   superior e inferior. Al ser estático, no cuesta nada por fotograma.
+ * - El mapa se "hornea" una sola vez con resplandor (bloom). Al ser estático, no cuesta nada por fotograma.
  * - Las luces son texturas radiales con mezcla aditiva que laten y se apagan cuando cae su faro.
  * - Una viñeta oscurece los bordes para centrar la mirada.
  */
 import { Container, Sprite, Texture, type Application, type Filter } from 'pixi.js';
-import { AdvancedBloomFilter, TiltShiftFilter } from 'pixi-filters';
+import { AdvancedBloomFilter } from 'pixi-filters';
 
 /** Textura de degradado radial (blanco en el centro → transparente) para luces y sombras suaves. */
 export function radialTexture(size = 128, inner = 0.0, stops: [number, number][] = [[0, 1], [0.35, 0.55], [1, 0]]): Texture {
@@ -44,19 +43,13 @@ export async function loadImageTexture(url: string): Promise<Texture> {
 }
 
 /**
- * Devuelve el mapa con el tratamiento HD-2D aplicado una vez.
- * El desenfoque es suave y solo en los extremos: el campo de juego queda nítido.
+ * Devuelve el mapa con el tratamiento HD-2D aplicado una vez: un resplandor suave en las luces.
+ * Sin desenfoque: la zona rival debe verse tan nítida como la propia (petición del usuario).
  */
-export function bakeMap(app: Application, source: Texture, reduced: boolean): Texture {
-  const W = source.width;
-  const H = source.height;
+export function bakeMap(app: Application, source: Texture, _reduced: boolean): Texture {
   const wrapper = new Container();
   const sprite = new Sprite(source);
   const filters: Filter[] = [new AdvancedBloomFilter({ threshold: 0.82, bloomScale: 0.55, brightness: 1.0, blur: 5, quality: 6 })];
-  if (!reduced) {
-    // Línea de foco horizontal en el centro; el desenfoque crece hacia arriba y hacia abajo.
-    filters.push(new TiltShiftFilter({ blur: 14, gradientBlur: H * 0.9, start: { x: 0, y: H * 0.47 }, end: { x: W, y: H * 0.47 } }));
-  }
   sprite.filters = filters;
   wrapper.addChild(sprite);
   const baked = app.renderer.generateTexture({ target: wrapper, resolution: 1 });

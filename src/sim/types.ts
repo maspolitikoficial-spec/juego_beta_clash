@@ -256,7 +256,7 @@ export type GameEvent =
   | { type: 'deploy'; team: Team; defId: string; pos: Vec; entityIds: number[] }
   | { type: 'deployRejected'; team: Team; reason: DeployError }
   | { type: 'attack'; sourceId: number; targetId: number; ranged: boolean }
-  | { type: 'damage'; targetId: number; team: Team; amount: number; pos: Vec; empowered: boolean; dot: boolean }
+  | { type: 'damage'; targetId: number; sourceId: number | null; team: Team; amount: number; pos: Vec; empowered: boolean; dot: boolean }
   | { type: 'death'; entityId: number; defId: string; team: Team; kind: EntityKind; pos: Vec }
   | { type: 'structureDestroyed'; team: Team; structureType: 'core' | 'post'; pos: Vec }
   | { type: 'rescoldo'; team: Team; energy: number }

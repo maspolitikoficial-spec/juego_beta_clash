@@ -28,6 +28,7 @@ npm run dev            # http://localhost:5173
 npm test               # pruebas de la simulación (deben pasar siempre)
 npm run typecheck
 npm run balance        # simulador de equilibrio → docs/balance-report.md
+npm run meta           # partidas IA contra IA por arena y estadísticas por Guardián → docs/meta-report.md
 npm run build:artifact # genera dist-artifact/velaria.html para publicar
 node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colección y partida
 ```

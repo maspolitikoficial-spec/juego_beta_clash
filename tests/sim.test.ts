@@ -137,7 +137,8 @@ describe('habilidades', () => {
       step(w);
       for (const ev of w.events) if (ev.type === 'damage' && ev.targetId === dummy.id) hits.push(Math.round(ev.amount * 10) / 10);
     }
-    expect(hits.slice(0, 5)).toEqual([170, 195.5, 221, 246.5, 246.5]);
+    const b = content.characters.kaelo.stats.damage;
+    expect(hits.slice(0, 5)).toEqual([b, b * 1.15, b * 1.3, b * 1.45, b * 1.45].map((v) => expect.closeTo(v, 0)));
     expect(k.dead).toBe(false);
   });
 
@@ -152,7 +153,8 @@ describe('habilidades', () => {
       step(w);
       for (const ev of w.events) if (ev.type === 'damage' && ev.targetId === dummy.id) hits.push(Math.round(ev.amount));
     }
-    expect(hits.slice(0, 3)).toEqual([345, 230, 230]);
+    const base = content.characters.nerea.stats.damage;
+    expect(hits.slice(0, 3)).toEqual([base * 1.5, base, base]);
   });
 
   it('Pira deja suelo ardiente en su tercer impacto', () => {

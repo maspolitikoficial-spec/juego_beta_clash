@@ -54,7 +54,7 @@ describe('Raíces Atrapantes de Jade', () => {
 
   it('7, 8, 9 y 10. atacan desde su sitio, el doble de lento, con el mismo daño, y recuperan su ritmo', () => {
     const w = eventWorld('roots');
-    const pira = place(w, 0, 'pira', 9, 22); // ataca cada 1,7 s (34 pasos), 150 de daño
+    const pira = place(w, 0, 'pira', 9, 22); // ataca cada 1,7 s (34 pasos)
     const dummy = place(w, 1, 'brontar', 9, 18); // solo ataca faros: no le devuelve los golpes
     dummy.hp = dummy.maxHp = 1e9;
     const log: { tick: number; ev: GameEvent[] }[] = [];
@@ -86,7 +86,7 @@ describe('Raíces Atrapantes de Jade', () => {
     const dmg = log.filter((l) => l.tick > trapTick && l.tick <= releaseTick + 30)
       .flatMap((l) => l.ev).filter((e) => e.type === 'damage' && e.targetId === dummy.id && !e.dot);
     expect(dmg.length).toBeGreaterThan(0);
-    for (const d of dmg) expect((d as { amount: number }).amount).toBe(150);
+    for (const d of dmg) expect((d as { amount: number }).amount).toBe(content.characters.pira.stats.damage);
     expect(pira.attackInterval).toBe(1.7);
   });
 
