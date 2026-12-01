@@ -39,8 +39,8 @@ function triggerNow(world: World): GameEvent[] {
 
 describe('Congelación de Cobalto', () => {
   it('1. solo la arena Cobalto tiene el evento; sin él no se congela nada', () => {
-    const withEvent = BIOME_ORDER.filter((id) => BIOMES[id].mapEvent);
-    expect(withEvent).toEqual(['cumbre']);
+    const withFrost = BIOME_ORDER.filter((id) => BIOMES[id].mapEvent === 'frost');
+    expect(withFrost).toEqual(['cumbre']);
     expect(BIOMES.cumbre.mapEvent).toBe('frost');
     expect(BIOMES.cumbre.flame).toBe('cobalt');
 

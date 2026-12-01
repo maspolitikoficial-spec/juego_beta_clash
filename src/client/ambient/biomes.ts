@@ -86,6 +86,7 @@ export const BIOMES: Record<BiomeId, Biome> = {
   santuario: {
     id: 'santuario',
     image: santuarioUrl,
+    mapEvent: 'quake',
     knots: { x: [[0, 216], [3.5, 365], [9, 600], [14.5, 838], [18, 985]], y: [[0, 100], [2.7, 175], [6, 320], [14, 600], [16, 690], [24, 855], [27.3, 1030], [30, 1180]] },
     unit: 43,
     name: 'Santuario de la Ascua',
@@ -115,6 +116,7 @@ export const BIOMES: Record<BiomeId, Biome> = {
   bosque: {
     id: 'bosque',
     image: jadeUrl,
+    mapEvent: 'roots',
     knots: { x: COMMON_X, y: COMMON_Y },
     unit: 40,
     name: 'Corazón de Jade',
@@ -175,6 +177,7 @@ export const BIOMES: Record<BiomeId, Biome> = {
   ruinas: {
     id: 'ruinas',
     image: ruinasUrl,
+    mapEvent: 'fog',
     knots: { x: COMMON_X, y: COMMON_Y },
     unit: 40,
     name: 'Ruinas del Eclipse',

@@ -99,3 +99,18 @@ Referencia: `docs/referencias/evento-cobalto.webp`. Lógica: `src/sim/systems/ma
 | Fuera de Cobalto el juego es idéntico: el informe de equilibrio sale igual byte a byte | Comprobado con `npm run balance` antes y después |
 | **Arreglo**: las figuras (mallas deformables) ya no se agrupan con otras al dibujarse y el tinte se aplica al contenedor | Fallo de PixiJS: teñir una malla agrupada (golpe, ralentización, invocación) la convertía en rayas por la pantalla. Lo destapó la Congelación |
 | El frío tiñe la imagen del mapa y los faros, no a los personajes | Una capa extra a pantalla completa también provocaba el fallo anterior, y así las figuras se reconocen mejor |
+
+## Eventos ambientales — sistema común y eventos 02 (Ámbar), 03 (Ceniza) y 04 (Jade) (diseño oficial)
+
+Láminas de referencia entregadas por el usuario en el chat (las de Ámbar, Ceniza y Jade no se guardaron como archivo; la de Cobalto está en `docs/referencias/evento-cobalto.webp`). Demostraciones de las seis fases de cada evento: `docs/demos/`.
+
+| Decisión | Motivo |
+|---|---|
+| **Un solo sistema** (`src/sim/systems/mapEvents.ts`): temporizador común (10–40 s, generador propio, máximo 4), registro de activaciones, inmunidad por Llama (`isImmuneTo`) y "ya alcanzadas" para no aplicar nada dos veces. Cada evento solo añade su regla. Efectos visuales con una base común (`src/client/render/events/ArenaEventView.ts`) | Petición: reutilizar Cobalto y no duplicar código |
+| Cada arena su evento (`biomes.ts`): Ámbar → `quake`, Cobalto → `frost`, Ceniza → `fog`, Jade → `roots` | Reglas del usuario |
+| **Terremoto (Ámbar)**: en el instante del impacto (1,0 s) cada tropa pierde de golpe el **25 % de su vida actual**, calculado para todas antes de aplicar nada, una sola vez, por la vía normal de daño (números, barras y muertes como siempre). Sin inmunidades. Secuencia visual 2 s: aviso, carga (grietas ámbar), impacto (onda), daño, disipación, recuperación | Reglas del usuario |
+| **Niebla tóxica (Ceniza)**: al empezar (0,5 s) se apunta el 50 % de la vida de cada tropa y se reparte en **100 pasos exactos (5 s)**; el último paso aplica el resto exacto, así nunca se pierde ni más ni menos. Pueden moverse, atacar y usar habilidades. Ceniza inmune (aura violeta). Solo las tropas presentes al empezar | Reglas del usuario; "solo las presentes al inicio" confirmado por el usuario |
+| **Raíces (Jade)**: al atrapar (1,0 s) cada tropa queda **inmóvil 100 pasos (5 s)** (no anda ni la empujan) y su recarga avanza a **mitad de ritmo**, así tarda el doble entre golpes (1,7 s → 3,4 s) sin tocar su daño ni su intervalo base; al soltarse recupera su ritmo exacto. Puede atacar y usar habilidades. Jade inmune | Reglas del usuario |
+| Las tropas que aún se están invocando no se ven afectadas por ningún evento (como con los ataques) | **Provisional**: pendiente de que el usuario indique la regla |
+| Arreglo: los muelles de la animación (capa, pelo, inclinación) tienen tope y subpasos | Con muchos golpes en el mismo fotograma (terremoto, área) o fotogramas lentos, las figuras se estiraban |
+| Fuera de los eventos el combate es idéntico: el informe de `npm run balance` sale igual | Comprobado antes y después |

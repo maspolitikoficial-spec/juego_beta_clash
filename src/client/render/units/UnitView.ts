@@ -32,11 +32,21 @@ class Spring {
   constructor(
     private readonly stiffness: number,
     private readonly damping: number,
+    /** Valor máximo (en cualquier sentido). */
+    private readonly limit = 1,
   ) {}
   step(target: number, dt: number): number {
-    const a = this.stiffness * (target - this.value) - this.damping * this.vel;
-    this.vel += a * dt;
-    this.value += this.vel * dt;
+    // Subpasos cortos: con fotogramas lentos el muelle no se dispara.
+    const n = Math.max(1, Math.ceil(dt / (1 / 60)));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const a = this.stiffness * (target - this.value) - this.damping * this.vel;
+      this.vel += a * h;
+      this.value += this.vel * h;
+    }
+    // Tope: muchos golpes en el mismo fotograma no pueden estirar la figura.
+    this.vel = Math.max(-6, Math.min(6, this.vel));
+    this.value = Math.max(-this.limit, Math.min(this.limit, this.value));
     return this.value;
   }
 }
@@ -64,7 +74,7 @@ export class UnitView {
   private speed = 0;
   private lastStepSign = 0;
   /** Arrastre de la parte alta (pelo, capa) y rebote vertical del cuerpo. */
-  private readonly drag = new Spring(85, 9);
+  private readonly drag = new Spring(85, 9, 0.3);
   private readonly bob = new Spring(140, 12);
   /** Inclinación del gesto de ataque, con algo de rebote. */
   private readonly lean = new Spring(260, 18);
@@ -128,13 +138,13 @@ export class UnitView {
     this.strikeT = this.strikeDur;
     // Follow-through: el golpe empuja la parte alta hacia delante.
     const kick = this.visual.attack === 'bow' ? -0.6 : this.visual.attack === 'slam' ? 2.2 : 1.6;
-    this.drag.vel += kick;
-    if (this.visual.attack === 'slam') this.bob.vel -= 3;
+    this.drag.vel = Math.max(-3, Math.min(3, this.drag.vel + kick));
+    if (this.visual.attack === 'slam') this.bob.vel = Math.max(-4, this.bob.vel - 3);
   }
 
   hit(): void {
     this.hitT = 0.16;
-    this.drag.vel -= 1.2;
+    this.drag.vel = Math.max(-3, this.drag.vel - 1.2);
   }
 
   /** Congelada por un evento del mapa: la animación se detiene en seco y la figura toma un tono helado. */

@@ -1,28 +1,31 @@
 /**
  * Eventos ambientales de las arenas: fenómenos del propio escenario, no habilidades de nadie.
+ * Diseño oficial (docs/decisiones.md). Un sistema común para las cuatro arenas:
  *
- * Por ahora solo existe la CONGELACIÓN de la arena Cobalto (diseño oficial, ver docs/decisiones.md):
- *  - Se activa con un temporizador aleatorio: la primera vez entre 10 y 40 s después de empezar, y cada
- *    nueva activación entre 10 y 40 s después del inicio de la anterior. Máximo 4 por partida.
- *  - Secuencia de cada activación (segundos desde su inicio):
- *      0,0–0,5 Aviso · 0,5–1,0 Carga · 1,0–1,5 Expansión de la onda desde el centro del campo.
- *    La onda es lógica: su radio crece paso a paso y congela a cada tropa NO inmune en cuanto la alcanza.
- *  - Cada tropa alcanzada queda congelada exactamente 3 s (60 pasos): no se mueve, no ataca, no apunta, no
- *    usa habilidades y no se la puede empujar. Las tropas de Llama Cobalto son inmunes por completo.
- *  - Afecta a las tropas desplegadas de los dos jugadores (no a los faros ni a las que aún se invocan).
+ *  - Temporizador aleatorio con generador PROPIO (sembrado desde la semilla de la partida): la primera
+ *    activación llega entre 10 y 40 s después de empezar, y cada nueva entre 10 y 40 s después del inicio de
+ *    la anterior. Máximo 4 por partida. Así activar el evento no cambia ninguna otra tirada de la partida.
+ *  - Cada evento tiene su secuencia (fases en segundos desde el inicio de la activación) y su regla:
+ *      Cobalto  · CONGELACIÓN  — onda desde el centro; cada tropa alcanzada queda congelada 3 s exactos.
+ *      Ámbar    · TERREMOTO    — en el impacto, cada tropa pierde de golpe el 25 % de su vida actual.
+ *      Ceniza   · NIEBLA       — cada tropa pierde el 50 % de la vida que tenía al empezar, repartido en 5 s.
+ *      Jade     · RAÍCES       — cada tropa queda inmovilizada 5 s y tarda el doble entre ataques.
+ *  - Inmunidad por la Llama real del personaje (Cobalto, Ceniza y Jade; el Terremoto no tiene).
+ *  - Afecta a las tropas YA desplegadas de los dos jugadores (no a faros ni a las que aún se invocan).
  *
- * Todo es determinista: el temporizador usa su propio generador sembrado desde la semilla de la partida, así
- * que activar el evento no cambia ninguna otra tirada aleatoria. Los efectos visuales solo leen este estado.
+ * Todo cuenta en pasos de simulación (enteros) para que las duraciones y los totales sean exactos. Los efectos
+ * visuales solo leen este estado.
  */
 import { Rng } from '../core/rng';
 import { emit } from '../core/events';
-import type { Entity, MapEventKind, MapEventState, World } from '../types';
+import type { Entity, Flame, MapEventKind, MapEventState, World } from '../types';
+import { dealDamage } from './damage';
+
+/** Temporizador común a todos los eventos. */
+export const MAP_EVENT_TIMER = { minInterval: 10, maxInterval: 40, maxActivations: 4 } as const;
 
 export const FROST = {
-  minInterval: 10,
-  maxInterval: 40,
-  maxActivations: 4,
-  /** Duración de cada fase de la secuencia (s). */
+  ...MAP_EVENT_TIMER,
   warn: 0.5,
   charge: 0.5,
   expand: 0.5,
@@ -30,9 +33,59 @@ export const FROST = {
   freeze: 3,
   /** Fin de la secuencia completa, con la recuperación visual (s desde el inicio). */
   total: 5,
-  /** La Llama inmune. */
   immuneFlame: 'cobalt',
 } as const;
+
+export const QUAKE = {
+  ...MAP_EVENT_TIMER,
+  warn: 0.5,
+  charge: 0.5,
+  /** El daño se aplica en el instante en que empieza el impacto (aviso + carga). */
+  impact: 0.2,
+  dissipate: 0.8,
+  total: 2,
+  /** Fracción de la vida ACTUAL que pierde cada tropa. */
+  fraction: 0.25,
+  immuneFlame: null,
+} as const;
+
+export const FOG = {
+  ...MAP_EVENT_TIMER,
+  warn: 0.5,
+  /** El daño progresivo empieza con el impacto inicial (al terminar el aviso). */
+  impact: 0.2,
+  expand: 0.5,
+  /** Duración del daño progresivo (s). */
+  duration: 5,
+  dissipate: 0.8,
+  total: 6.5,
+  /** Fracción de la vida que tenía cada tropa al empezar. */
+  fraction: 0.5,
+  immuneFlame: 'ash',
+} as const;
+
+export const ROOTS = {
+  ...MAP_EVENT_TIMER,
+  warn: 0.5,
+  grow: 0.5,
+  /** Las raíces atrapan al empezar esta fase (aviso + crecimiento). */
+  trap: 0.2,
+  /** Inmovilización y ataque más lento (s). */
+  duration: 5,
+  /** Las raíces se aflojan durante los últimos 0,8 s (solo visual). */
+  release: 0.8,
+  total: 6.5,
+  /** Multiplicador de la velocidad de ataque mientras está atrapada (0,5 = tarda el doble entre golpes). */
+  attackSpeed: 0.5,
+  immuneFlame: 'jade',
+} as const;
+
+const SPECS: Record<MapEventKind, { total: number; immuneFlame: Flame | null }> = {
+  frost: FROST,
+  quake: QUAKE,
+  fog: FOG,
+  roots: ROOTS,
+};
 
 /** Crea el estado del evento de una arena. `seed` es la semilla de la partida. */
 export function createMapEvent(kind: MapEventKind, seed: number, arena: { width: number; height: number }): MapEventState {
@@ -40,9 +93,9 @@ export function createMapEvent(kind: MapEventKind, seed: number, arena: { width:
   return {
     kind,
     rng,
-    nextAt: rng.range(FROST.minInterval, FROST.maxInterval),
+    nextAt: rng.range(MAP_EVENT_TIMER.minInterval, MAP_EVENT_TIMER.maxInterval),
     activations: 0,
-    maxActivations: FROST.maxActivations,
+    maxActivations: MAP_EVENT_TIMER.maxActivations,
     activeSince: null,
     center: { x: arena.width / 2, y: arena.height / 2 },
     waveRadius: 0,
@@ -51,14 +104,17 @@ export function createMapEvent(kind: MapEventKind, seed: number, arena: { width:
   };
 }
 
-/** ¿Es inmune a la congelación? Se mira la Llama real del personaje. */
-export function isFrostImmune(world: World, e: Entity): boolean {
-  return world.content.characters[e.defId]?.flame === FROST.immuneFlame;
+/** ¿Es inmune al evento? Se mira la Llama real del personaje. */
+export function isImmuneTo(world: World, kind: MapEventKind, e: Entity): boolean {
+  const flame = SPECS[kind].immuneFlame;
+  return flame !== null && world.content.characters[e.defId]?.flame === flame;
 }
 
-/** Puede quedar congelada: tropa viva, ya desplegada, no inmune y no congelada ya. */
-function canFreeze(world: World, e: Entity): boolean {
-  return e.kind === 'unit' && !e.dead && e.hp > 0 && e.deployTimer <= 0 && e.frozenTicks <= 0 && !isFrostImmune(world, e);
+export const isFrostImmune = (world: World, e: Entity): boolean => isImmuneTo(world, 'frost', e);
+
+/** Tropa en el campo a la que puede afectar un evento: viva, ya desplegada y no inmune. */
+function affectable(world: World, kind: MapEventKind, e: Entity): boolean {
+  return e.kind === 'unit' && !e.dead && e.hp > 0 && e.deployTimer <= 0 && !isImmuneTo(world, kind, e);
 }
 
 /** Radio que cubre toda la arena desde el centro. */
@@ -68,54 +124,121 @@ function fullRadius(world: World, ev: MapEventState): number {
   return Math.hypot(dx, dy) + 1;
 }
 
-/**
- * Se ejecuta una vez por paso, antes que el resto de sistemas de las tropas.
- * 1) Descongela a quien ha cumplido su tiempo. 2) Arranca una activación si toca. 3) Avanza la onda.
- */
-export function updateMapEvents(world: World): void {
-  // 1) Cuenta atrás de la congelación (vale para cualquier evento que congele).
+/** ¿Empieza en este paso el instante `at` (s) de la secuencia? */
+const startsNow = (world: World, t: number, at: number): boolean => t >= at - 1e-9 && t - world.dt < at - 1e-9;
+
+/** Estados que duran un número exacto de pasos: cuenta atrás y aviso al terminar. */
+function tickStates(world: World): void {
   for (const e of world.entities) {
     if (e.frozenTicks > 0) {
       e.frozenTicks -= 1;
       if (e.frozenTicks === 0) emit(world, { type: 'thawed', entityId: e.id });
     }
+    if (e.rootedTicks > 0) {
+      e.rootedTicks -= 1;
+      if (e.rootedTicks === 0) emit(world, { type: 'released', entityId: e.id });
+    }
+    // Niebla: el daño de cada paso es una parte fija; el último paso aplica exactamente lo que falte.
+    const tox = e.toxic;
+    if (tox && !e.dead) {
+      const dmg = tox.ticksLeft === 1 ? tox.left : Math.min(tox.left, tox.perTick);
+      tox.left -= dmg;
+      tox.ticksLeft -= 1;
+      if (dmg > 0) dealDamage(world, e, dmg, { team: (1 - e.team) as 0 | 1, sourceId: null, dot: true });
+      if (tox.ticksLeft <= 0) e.toxic = null;
+    }
   }
+}
 
+function runFrost(world: World, ev: MapEventState, t: number): void {
+  const start = FROST.warn + FROST.charge;
+  if (t < start || t > start + FROST.expand + world.dt * 0.5) return;
+  // La onda crece de forma lineal y congela lo que alcanza (una sola vez por activación).
+  const R = fullRadius(world, ev);
+  ev.waveRadius = Math.min(R, (R * (t - start + world.dt)) / FROST.expand);
+  const ticks = Math.round(FROST.freeze / world.dt);
+  for (const e of world.entities) {
+    if (ev.hit.has(e.id)) continue;
+    if (Math.hypot(e.pos.x - ev.center.x, e.pos.y - ev.center.y) > ev.waveRadius) continue;
+    ev.hit.add(e.id);
+    if (!affectable(world, 'frost', e) || e.frozenTicks > 0) continue;
+    e.frozenTicks = ticks;
+    emit(world, { type: 'frozen', entityId: e.id, ticks });
+  }
+}
+
+function runQuake(world: World, ev: MapEventState, t: number): void {
+  if (!startsNow(world, t, QUAKE.warn + QUAKE.charge)) return;
+  emit(world, { type: 'mapImpact', kind: 'quake' });
+  // Se calcula la vida de todas antes de aplicar nada: el daño de una no influye en otra.
+  const victims = world.entities.filter((e) => affectable(world, 'quake', e) && !ev.hit.has(e.id));
+  const amounts = victims.map((e) => e.hp * QUAKE.fraction);
+  victims.forEach((e, i) => {
+    ev.hit.add(e.id);
+    dealDamage(world, e, amounts[i], { team: (1 - e.team) as 0 | 1, sourceId: null });
+  });
+}
+
+function runFog(world: World, ev: MapEventState, t: number): void {
+  if (!startsNow(world, t, FOG.warn)) return;
+  emit(world, { type: 'mapImpact', kind: 'fog' });
+  const ticks = Math.round(FOG.duration / world.dt);
+  for (const e of world.entities) {
+    if (!affectable(world, 'fog', e) || ev.hit.has(e.id) || e.toxic) continue;
+    ev.hit.add(e.id);
+    const total = e.hp * FOG.fraction;
+    e.toxic = { total, left: total, perTick: total / ticks, ticksLeft: ticks };
+    emit(world, { type: 'poisoned', entityId: e.id, total });
+  }
+}
+
+function runRoots(world: World, ev: MapEventState, t: number): void {
+  if (!startsNow(world, t, ROOTS.warn + ROOTS.grow)) return;
+  emit(world, { type: 'mapImpact', kind: 'roots' });
+  const ticks = Math.round(ROOTS.duration / world.dt);
+  for (const e of world.entities) {
+    if (!affectable(world, 'roots', e) || ev.hit.has(e.id) || e.rootedTicks > 0) continue;
+    ev.hit.add(e.id);
+    e.rootedTicks = ticks;
+    emit(world, { type: 'rooted', entityId: e.id, ticks });
+  }
+}
+
+const RUN: Record<MapEventKind, (world: World, ev: MapEventState, t: number) => void> = {
+  frost: runFrost,
+  quake: runQuake,
+  fog: runFog,
+  roots: runRoots,
+};
+
+/**
+ * Se ejecuta una vez por paso, antes que el resto de sistemas de las tropas.
+ * 1) Avanza los estados (congelación, raíces, niebla). 2) Arranca una activación si toca. 3) Aplica su regla.
+ */
+export function updateMapEvents(world: World): void {
+  tickStates(world);
   const ev = world.mapEvent;
-  if (!ev || ev.kind !== 'frost') return;
+  if (!ev) return;
 
-  // 2) ¿Toca una activación nueva?
   if (ev.activeSince === null && ev.activations < ev.maxActivations && world.time >= ev.nextAt) {
     ev.activeSince = world.time;
     ev.activations += 1;
     ev.history.push(world.time);
     ev.waveRadius = 0;
     ev.hit.clear();
-    ev.nextAt = ev.activations < ev.maxActivations ? world.time + ev.rng.range(FROST.minInterval, FROST.maxInterval) : Infinity;
-    emit(world, { type: 'mapEvent', kind: 'frost', activation: ev.activations });
+    ev.nextAt =
+      ev.activations < ev.maxActivations ? world.time + ev.rng.range(MAP_EVENT_TIMER.minInterval, MAP_EVENT_TIMER.maxInterval) : Infinity;
+    emit(world, { type: 'mapEvent', kind: ev.kind, activation: ev.activations });
   }
   if (ev.activeSince === null) return;
 
-  // 3) Expansión: la onda crece de forma lineal y congela lo que alcanza.
   const t = world.time - ev.activeSince;
-  const start = FROST.warn + FROST.charge;
-  if (t >= start && t <= start + FROST.expand + world.dt * 0.5) {
-    const R = fullRadius(world, ev);
-    ev.waveRadius = Math.min(R, (R * (t - start + world.dt)) / FROST.expand);
-    const ticks = Math.round(FROST.freeze / world.dt);
-    for (const e of world.entities) {
-      if (ev.hit.has(e.id)) continue;
-      if (Math.hypot(e.pos.x - ev.center.x, e.pos.y - ev.center.y) > ev.waveRadius) continue;
-      ev.hit.add(e.id);
-      if (!canFreeze(world, e)) continue;
-      e.frozenTicks = ticks;
-      emit(world, { type: 'frozen', entityId: e.id, ticks });
-    }
-  }
-  if (t >= FROST.total) {
+  RUN[ev.kind](world, ev, t);
+  if (t >= SPECS[ev.kind].total) {
     ev.activeSince = null;
     ev.waveRadius = 0;
   }
 }
 
 export const isFrozen = (e: Entity): boolean => e.frozenTicks > 0;
+export const isRooted = (e: Entity): boolean => e.rootedTicks > 0;

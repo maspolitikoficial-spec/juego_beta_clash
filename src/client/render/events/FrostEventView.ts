@@ -11,14 +11,13 @@
  *  6. Recuperación: el hielo estalla en esquirlas y el escenario vuelve poco a poco a su luz normal.
  */
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { FROST, type GameEvent, type World } from '../../sim';
-import { MAP_SIZE } from '../ambient/biomes';
-import type { Projection } from '../maps/projection';
-import type { CombatFx } from './CombatFx';
+import { FROST, type GameEvent, type World } from '../../../sim';
+import { MAP_SIZE } from '../../ambient/biomes';
+import type { Projection } from '../../maps/projection';
+import type { CombatFx } from '../CombatFx';
+import { ArenaEventView, clamp01, rand, type EventViewDeps } from './ArenaEventView';
 
 const ICE = [0xe0f7ff, 0xbae6fd, 0x7dd3fc, 0xffffff];
-const rand = (a: number, b: number): number => a + Math.random() * (b - a);
-const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
 /** Capa de hielo de una tropa congelada. */
 class IceShell {
@@ -118,16 +117,7 @@ class IceShell {
   }
 }
 
-export class FrostEventView {
-  /** Bajo las figuras: escarcha y onda sobre el suelo. */
-  readonly ground = new Container();
-  /** Sobre la escena: tinte frío y brillo del centro. */
-  readonly air = new Container();
-  /**
-   * Intensidad del tinte frío (0–1). BattleRenderer la aplica tiñendo la propia imagen del mapa: una capa
-   * extra a pantalla completa estropeaba el dibujo de las figuras en algunos dispositivos.
-   */
-  tintAmount = 0;
+export class FrostEventView extends ArenaEventView {
   private readonly wave = new Graphics();
   private readonly core: Sprite;
   private frostPatches: Sprite[] = [];
@@ -137,22 +127,28 @@ export class FrostEventView {
   private snowAcc = 0;
   private glitterAcc = 0;
   private spikeAcc = 0;
+  private readonly proj: Projection;
+  private readonly combat: CombatFx;
+  private readonly units: Container;
+  private readonly glow: Texture;
+  private readonly soft: Texture;
+  private readonly reduced: boolean;
 
-  constructor(
-    private readonly proj: Projection,
-    private readonly combat: CombatFx,
-    private readonly units: Container,
-    private readonly glow: Texture,
-    private readonly soft: Texture,
-    private readonly reduced: boolean,
-  ) {
-    this.core = new Sprite(glow);
+  constructor(d: EventViewDeps) {
+    super(d);
+    ({ proj: this.proj, combat: this.combat, units: this.units, glow: this.glow, soft: this.soft, reduced: this.reduced } = d);
+    this.tintColor = 0x8cc4ff;
+    this.core = new Sprite(this.glow);
     this.core.anchor.set(0.5);
     this.core.blendMode = 'add';
     this.core.tint = 0x8fd6ff;
     this.core.alpha = 0;
     this.air.addChild(this.core);
     this.ground.addChild(this.wave);
+  }
+
+  private getUnit(id: number) {
+    return this.d.getUnit(id);
   }
 
   /** Eventos del paso: crea y rompe las capas de hielo. */
@@ -177,9 +173,6 @@ export class FrostEventView {
       }
     }
   }
-
-  /** Lo pone BattleRenderer: posición y altura en pantalla de una tropa. */
-  getUnit: (id: number) => { x: number; y: number; height: number } | null = () => null;
 
   /** Devuelve la sacudida de cámara que pide el evento en este fotograma. */
   update(world: World, alpha: number, dt: number, time: number): number {
@@ -207,7 +200,7 @@ export class FrostEventView {
       else target = 0.16 * clamp01((FROST.total - t) / (FROST.total - P4));
     }
     this.tintA += (target - this.tintA) * Math.min(1, dt * 8);
-    this.tintAmount = this.tintA;
+    this.tintAmount = Math.min(1, this.tintA * 2.2);
 
     const cx = this.proj.x(ev?.center.x ?? 9);
     const cy = this.proj.y(ev?.center.y ?? 15);
@@ -345,7 +338,6 @@ export class FrostEventView {
     for (const s of this.shells.values()) s.destroy();
     this.shells.clear();
     this.clearPatches(true);
-    this.ground.destroy({ children: true });
-    this.air.destroy({ children: true });
+    super.destroy();
   }
 }

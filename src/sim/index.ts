@@ -3,7 +3,7 @@ export * from './types';
 export { Rng } from './core/rng';
 export { createMatch, type MatchOptions } from './core/world';
 export { step } from './core/step';
-export { FROST, isFrostImmune, isFrozen } from './systems/mapEvents';
+export { FOG, FROST, MAP_EVENT_TIMER, QUAKE, ROOTS, isFrostImmune, isFrozen, isImmuneTo, isRooted } from './systems/mapEvents';
 export { checkDeploy, checkPlacement, inDeployZone } from './systems/deploy';
 export { remainingTime, structureHealth } from './systems/match';
 export { getEntity, isAlive, isTargetable } from './entities';

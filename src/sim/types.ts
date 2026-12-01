@@ -181,6 +181,10 @@ export interface Entity {
    * para que la duración sea exacta.
    */
   frozenTicks: number;
+  /** Pasos que le quedan atrapada por raíces (Jade): no se mueve y tarda el doble entre ataques. */
+  rootedTicks: number;
+  /** Niebla tóxica (Ceniza): daño pendiente, repartido en pasos fijos. El último paso aplica el resto exacto. */
+  toxic: { total: number; left: number; perTick: number; ticksLeft: number } | null;
   modifiers: Modifier[];
   abilities: AbilityInstance[];
   /** Invisible para el rival: no se le puede apuntar (p. ej. Vey hasta su primer golpe). */
@@ -264,6 +268,10 @@ export type GameEvent =
   | { type: 'mapEvent'; kind: MapEventKind; activation: number }
   | { type: 'frozen'; entityId: number; ticks: number }
   | { type: 'thawed'; entityId: number }
+  | { type: 'mapImpact'; kind: MapEventKind }
+  | { type: 'poisoned'; entityId: number; total: number }
+  | { type: 'rooted'; entityId: number; ticks: number }
+  | { type: 'released'; entityId: number }
   | { type: 'matchEnd'; result: MatchResult };
 
 export interface DeployAction {
@@ -277,7 +285,7 @@ export type Action = DeployAction;
 
 // ---------- Eventos ambientales de las arenas ----------
 
-export type MapEventKind = 'frost';
+export type MapEventKind = 'frost' | 'quake' | 'fog' | 'roots';
 
 /** Estado de un evento ambiental durante la partida (p. ej. la Congelación de Cobalto). */
 export interface MapEventState {

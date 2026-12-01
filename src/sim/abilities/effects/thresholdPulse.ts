@@ -27,7 +27,7 @@ export const thresholdPulse: EffectDefinition<z.infer<typeof Params>> = {
     emit(world, { type: 'pulse', team: self.team, pos: { ...self.pos }, radius: params.radius });
     for (const v of enemiesInRadius(world, self.team, self.pos, params.radius, (e) => !e.flying)) {
       dealDamage(world, v, params.damage, { team: self.team, sourceId: self.id, empowered: true });
-      if (v.kind === 'unit' && params.knockback > 0 && v.frozenTicks <= 0) {
+      if (v.kind === 'unit' && params.knockback > 0 && v.frozenTicks <= 0 && v.rootedTicks <= 0) {
         const d = dist(self.pos, v.pos) || 1;
         v.pos.x += ((v.pos.x - self.pos.x) / d) * params.knockback;
         v.pos.y += ((v.pos.y - self.pos.y) / d) * params.knockback;

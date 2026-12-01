@@ -16,7 +16,11 @@ import { getArt } from './characterArt';
 import { CombatFx } from './CombatFx';
 import { TEAM_COLORS, teamColor } from './constants';
 import { FaroView, type MapImage } from './FaroView';
-import { FrostEventView } from './FrostEventView';
+import type { ArenaEventView, EventViewDeps } from './events/ArenaEventView';
+import { FogEventView } from './events/FogEventView';
+import { FrostEventView } from './events/FrostEventView';
+import { QuakeEventView } from './events/QuakeEventView';
+import { RootsEventView } from './events/RootsEventView';
 import { FxLayer } from './fx';
 import { bakeMap, radialTexture, vignetteTexture } from './hd2d';
 import { ProjectileView } from './units/ProjectileView';
@@ -61,7 +65,8 @@ export class BattleRenderer {
   /** Capas de los eventos ambientales de la arena (suelo bajo las figuras y aire sobre ellas). */
   private readonly eventGround = new Container();
   private readonly eventAir = new Container();
-  private frost: FrostEventView | null = null;
+  private eventView: ArenaEventView | null = null;
+  private trembleT = 0;
   private readonly lights = new Container();
   private readonly vignette = new Sprite();
   private readonly overlay = new Graphics();
@@ -194,18 +199,23 @@ export class BattleRenderer {
     this.ambientGround.addChild(this.ambient.groundLayer);
     this.ambientAir.addChild(this.ambient.airLayer);
     // Evento ambiental de la arena (solo efectos visuales: la lógica está en la simulación).
-    this.frost?.destroy();
-    this.frost = null;
+    this.eventView?.destroy();
+    this.eventView = null;
     this.mapLayer.tint = 0xffffff;
     this.decals.tint = 0xffffff;
-    if (biome.mapEvent === 'frost') {
-      this.frost = new FrostEventView(this.proj, this.combat, this.units, this.lightTex, this.combat.physics.tex.soft, this.reducedMotion);
-      this.frost.getUnit = (id) => {
-        const v = this.unitViews.get(id);
-        return v ? { x: v.root.x, y: v.root.y, height: v.heightPx } : null;
+    if (biome.mapEvent) {
+      const deps: EventViewDeps = {
+        proj: this.proj, combat: this.combat, units: this.units, glow: this.lightTex, soft: this.combat.physics.tex.soft,
+        reduced: this.reducedMotion,
+        getUnit: (id) => {
+          const v = this.unitViews.get(id);
+          return v ? { x: v.root.x, y: v.root.y, height: v.heightPx } : null;
+        },
       };
-      this.eventGround.addChild(this.frost.ground);
-      this.eventAir.addChild(this.frost.air);
+      const View = { frost: FrostEventView, quake: QuakeEventView, fog: FogEventView, roots: RootsEventView }[biome.mapEvent];
+      this.eventView = new View(deps);
+      this.eventGround.addChild(this.eventView.ground);
+      this.eventAir.addChild(this.eventView.air);
     }
     this.setPreview(null);
   }
@@ -231,12 +241,20 @@ export class BattleRenderer {
     this.time += dt;
     this.handleEvents(world, events);
     this.syncEntities(world, alpha, dt);
-    if (this.frost) {
-      this.frost.handle(events);
-      if (dt > 0) this.shake = Math.max(this.shake, this.frost.update(world, alpha, dt, this.time));
-      // Tinte frío sobre el escenario (mapa y faros), sin tocar a las figuras.
-      const k = Math.min(1, this.frost.tintAmount * 2.2);
-      const c = mixColor(0xffffff, 0x8cc4ff, k);
+    const view = this.eventView;
+    if (view) {
+      view.handle(events);
+      if (dt > 0) {
+        this.shake = Math.max(this.shake, view.update(world, alpha, dt, this.time));
+        // Terremoto: los faros tiemblan.
+        this.trembleT -= dt;
+        if (view.tremble && this.trembleT <= 0) {
+          this.trembleT = 0.18;
+          for (const s of this.structViews.values()) s.faro.hit();
+        }
+      }
+      // Tinte del evento sobre el escenario (mapa y faros), sin tocar a las figuras.
+      const c = mixColor(0xffffff, view.tintColor, Math.min(1, view.tintAmount));
       this.mapLayer.tint = c;
       this.decals.tint = c;
     }

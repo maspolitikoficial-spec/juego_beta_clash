@@ -3,6 +3,7 @@ import { emit } from '../core/events';
 import { getEntity } from '../entities';
 import { dist, gap } from '../geometry';
 import { effectiveAttackInterval } from '../stats';
+import { ROOTS } from './mapEvents';
 import type { Entity, World } from '../types';
 import { resolveHit, type HitInfo } from './damage';
 
@@ -51,7 +52,12 @@ export function updateCombat(world: World): void {
     if (e.dead || e.deployTimer > 0 || e.damage <= 0) continue;
     // Congelada: ni ataca ni avanza su recarga (el golpe que preparaba queda en pausa).
     if (e.frozenTicks > 0) continue;
-    e.attackCooldown = Math.max(0, e.attackCooldown - world.dt);
+    // Atrapada por raíces: la recarga avanza a la mitad de ritmo, así que tarda el doble entre golpes
+    // (1 s → 2 s) sin tocar su daño ni su intervalo base. Al soltarse vuelve a su ritmo exacto.
+    const rate = e.rootedTicks > 0 ? ROOTS.attackSpeed : 1;
+    e.attackCooldown = Math.max(0, e.attackCooldown - world.dt * rate);
+    // Con media recarga se acumulan restos decimales: se limpian para que 1,7 s pasen a ser 3,4 s exactos.
+    if (rate !== 1 && e.attackCooldown < 1e-9) e.attackCooldown = 0;
     if (e.stunTimer > 0) continue;
     const t = getEntity(world, e.targetId);
     if (!t || t.dead || gap(e, t) > e.range || e.attackCooldown > 0) continue;
