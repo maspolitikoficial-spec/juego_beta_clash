@@ -136,3 +136,14 @@ Herramienta nueva: `npm run meta` → `docs/meta-report.md` (15 + 15 partidas po
 |---|---|
 | Todas las pestañas (Colección, Progresión, Misiones, Tienda) y ventanas (Duelo, Ajustes, Novedades) tienen un botón ✕ dorado arriba a la derecha; también se cierran con Escape. La ✕ de las pestañas vuelve a Inicio | Petición del usuario: no había forma visible de cerrar |
 | El texto de Ajustes pasa a "Efectos de luz y clima" | Ya no hay efectos de cámara (desenfoque quitado) |
+
+## Vida de los mapas (animaciones de ambiente)
+
+Código: `src/client/ambient/features.ts` (qué hay y dónde, en píxeles de cada imagen) y `src/client/ambient/AmbientFeatures.ts` (cómo se anima). Captura: `docs/demos/vida-de-los-mapas.webp`.
+
+| Decisión | Motivo |
+|---|---|
+| Animación anclada a lo que ya está pintado en cada mapa: **cascadas** (corrientes de luz que bajan, gotas, bruma y ondas en la base), **cascadas heladas** (destellos y bruma fría), **braseros y antorchas grandes** (luz que parpadea y chispas), **cristales** (brillo que late y destellos), **portales y runas** (motas en espiral), **chimeneas** (humo que arrastra el viento), **árboles** (hojas o pétalos que caen de su copa) | Petición: más animaciones de ambiente y de más calidad. Los mapas no se redibujan |
+| Además: **destellos en el río** (los cuatro), **mariposas** (Ámbar y Jade), **bandadas de pájaros** (Ámbar y Cobalto) o **murciélagos** (Ceniza), **rayos de sol** en diagonal (Ámbar y Jade), **ráfagas de viento con nieve** (Cobalto) y **halo del eclipse** (Ceniza) | Identidad propia para cada arena |
+| Todo en píxel (texturas diminutas escaladas sin suavizar y posiciones en la rejilla de 4 px) salvo luces y brumas, que son suaves | Mantener el pixel art HD-2D |
+| Solo visual, con su propio azar; en "efectos ligeros" se reduce al 40 % y sin rayos de sol. Coste medido: < 0,05 ms por fotograma | No afecta a la partida ni al rendimiento en móviles |

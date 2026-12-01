@@ -9,6 +9,7 @@
  */
 import { Container, Graphics, Sprite, type Application, type Texture } from 'pixi.js';
 import { postAlive, type DeployError, type Entity, type GameContent, type GameEvent, type Team, type World } from '../../sim';
+import { AmbientFeatures } from '../ambient/AmbientFeatures';
 import { AmbientPhysics } from '../ambient/AmbientPhysics';
 import { MAP_SIZE, type Biome, type BiomeId } from '../ambient/biomes';
 import { Projection } from '../maps/projection';
@@ -78,6 +79,8 @@ export class BattleRenderer {
   private readonly baked = new Map<BiomeId, Texture>();
   private readonly figureTex = new Map<string, Texture>();
   private ambient: AmbientPhysics | null = null;
+  /** Vida del escenario: cascadas, braseros, cristales, humo, hojas, animales... */
+  private features: AmbientFeatures | null = null;
   private biome: Biome | null = null;
   private proj: Projection | null = null;
   private unitViews = new Map<number, UnitView>();
@@ -193,11 +196,16 @@ export class BattleRenderer {
       }
     }
 
+    this.features?.destroy();
+    this.features = null;
     this.ambientGround.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.ambientAir.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.ambient = new AmbientPhysics(biome, arena, this.proj, this.reducedMotion);
     this.ambientGround.addChild(this.ambient.groundLayer);
     this.ambientAir.addChild(this.ambient.airLayer);
+    this.features = new AmbientFeatures(biome, arena, this.proj, this.lightTex, this.combat.physics.tex.soft, this.reducedMotion);
+    this.ambientGround.addChild(this.features.ground);
+    this.ambientAir.addChild(this.features.air);
     // Evento ambiental de la arena (solo efectos visuales: la lógica está en la simulación).
     this.eventView?.destroy();
     this.eventView = null;
@@ -262,6 +270,7 @@ export class BattleRenderer {
     this.syncZones(world);
     if (dt > 0) {
       this.ambient?.update(dt, world, events);
+      this.features?.update(dt);
       this.combat.update(dt);
       for (const f of this.faros) f.update(dt, this.time);
     }
