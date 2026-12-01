@@ -1,0 +1,48 @@
+# Velaria — instrucciones para Claude
+
+Juego de estrategia y combate en tiempo real (base jugable tipo "batalla de cartas en arena", con identidad propia).
+Idioma del proyecto y de la comunicación con el usuario: **español**. El usuario no es programador: explicar en lenguaje claro.
+
+## Estado actual (versión 0.2)
+- Jugable contra la IA (3 dificultades) con los **6 Guardianes principales**: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade), Vey (Ceniza).
+- 4 arenas HD-2D, menú principal según maqueta, perfil y progresión local (navegador), 21 pruebas automáticas.
+- Versión jugable publicada como artefacto: https://claude.ai/artifact/6V8wgCkZDmGXZKc34y6Pa4 (se actualiza publicando `dist-artifact/velaria.html` en esa misma URL).
+- Historial completo de decisiones: `docs/decisiones.md`. Diseño: `docs/GDD-v0.1.md`. Arte: `docs/direccion-de-arte.md`.
+
+## Decisiones del usuario que hay que respetar
+- **Mapas = las imágenes de referencia tal cual** (`src/client/assets/maps/`). No redibujarlos por código. La lógica es simétrica y `src/client/maps/projection.ts` la proyecta sobre cada imagen.
+- Estilo **pixel art HD-2D** (tipo remakes HD-2D): desenfoque de cámara, resplandor, luces, sombras suaves, física ambiental (solo visual).
+- **Menú principal = la maqueta** (`docs/referencias/menu-inicio.webp`), con datos reales encima. No mostrar cifras inventadas: lo que no existe se marca "Próximamente".
+- Personajes con los **sprites del usuario** (`src/client/assets/sprites/`, preparados con `tools/cut-sprites.py`). Brontar es el gigante de escarcha con martillo (Cobalto).
+- Efectos de ataque según `docs/referencias/efectos-ataque.webp` (Corte Solar, Bomba de Brasa, Flecha Glacial, Impacto Rúnico, Liana Viviente, Daga Umbría).
+- Animación por malla deformable (`src/client/render/units/UnitView.ts`); invocación distinta por Llama; todo con movimiento y clics animados.
+- Sin pay to win: el dinero nunca da ventaja en combate.
+- No copiar nombres, personajes ni arte de juegos existentes.
+
+## Cómo trabajar
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm test               # pruebas de la simulación (deben pasar siempre)
+npm run typecheck
+npm run balance        # simulador de equilibrio → docs/balance-report.md
+npm run build:artifact # genera dist-artifact/velaria.html para publicar
+node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colección y partida
+```
+- Tras cada cambio: `npm test`, `npm run typecheck`, prueba en navegador, publicar el artefacto en la misma URL y **subir a GitHub** (rama `main`).
+- Antes de cambiar números o mecánicas de combate: pasar `npm run balance` y anotar el porqué en `docs/decisiones.md`.
+- Las decisiones nuevas se apuntan en `docs/decisiones.md`.
+
+## Arquitectura (resumen)
+- `src/sim/`: simulación determinista a 20 pasos/s, sin DOM. Nada de `Math.random()` ni del reloj del navegador dentro: usar `world.rng`. El orden de los sistemas en `core/step.ts` es parte de las reglas.
+- `src/sim/abilities/effects/`: efectos de habilidad reutilizables, registrados en `registry.ts`.
+- `src/data/`: reglas, arena y un JSON por personaje (validados con zod al cargar). Mazo principal en `decks.ts`.
+- `src/client/`: renderizado PixiJS v8 (`render/`), física ambiental y mapas (`ambient/`, `maps/`), menú e interfaz HTML (`ui/`), perfil local (`meta/`).
+- Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts`.
+
+## Pendiente (por orden sugerido)
+1. **Fallo reportado: en el móvil del usuario la partida no arrancaba.** No se pudo reproducir en emulación; se añadieron pantalla de carga, respaldos y avisos de error visibles. Confirmar con el usuario (dispositivo, navegador, texto del error).
+2. Decidir con el usuario si las mecánicas sugeridas en la hoja de efectos se vuelven habilidades reales (pinchos de hielo en área de Nerea, enraizar de Ombú, efecto de sombra de Vey). Hoy solo son visuales.
+3. Etapa 2 del GDD: Resonancia de Llamas y Ascuas (objetivo neutral en el cristal central); 14 Guardianes restantes.
+4. Arte: hojas de animación por fotogramas (sustituirían a la malla), faros como sprites separados (intacto/dañado/ruina) y mapas sin faros pintados.
+5. Más adelante: partidas en línea (servidor autoritativo con la misma simulación), Arena clasificatoria, misiones, pase cosmético y tienda.
