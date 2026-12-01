@@ -15,6 +15,7 @@ import { Projection } from '../maps/projection';
 import { getArt } from './characterArt';
 import { CombatFx } from './CombatFx';
 import { TEAM_COLORS, teamColor } from './constants';
+import { FaroView, type MapImage } from './FaroView';
 import { FxLayer } from './fx';
 import { bakeMap, radialTexture, vignetteTexture } from './hd2d';
 import { ProjectileView } from './units/ProjectileView';
@@ -34,6 +35,7 @@ interface StructureView {
   light: Sprite;
   visualR: number;
   lastHp: number;
+  faro: FaroView;
 }
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -68,6 +70,11 @@ export class BattleRenderer {
   private projViews = new Map<number, ProjectileView>();
   private zoneViews = new Map<number, Graphics>();
   private ghosts = new Map<string, Container>();
+  /** Faros (vivos y en ruinas) que se animan cada fotograma. */
+  private faros: FaroView[] = [];
+  private mapTex: Texture | null = null;
+  private mapImg: MapImage | null = null;
+  private readonly mapImgs = new Map<BiomeId, MapImage>();
   private ambientLights: { sprite: Sprite; base: number; phase: number }[] = [];
   private preview: DeployPreview | null = null;
   private time = 0;
@@ -98,6 +105,7 @@ export class BattleRenderer {
     if (reduced === this.reducedMotion) return;
     this.reducedMotion = reduced;
     this.baked.clear();
+    this.mapImgs.clear();
   }
 
   /** Prepara la escena para una partida nueva en el mapa indicado. */
@@ -117,6 +125,7 @@ export class BattleRenderer {
     this.decals.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.lights.removeChildren().forEach((c) => c.destroy());
     this.ambientLights = [];
+    this.faros = [];
     this.fx.clear();
     this.combat.clear();
 
@@ -136,6 +145,19 @@ export class BattleRenderer {
       }
       this.baked.set(biome.id, tex);
     }
+    this.mapTex = tex;
+    // Copia en lienzo del mapa tratado, para recortar los faros; si el dispositivo no deja leerla, la imagen original.
+    let img = this.mapImgs.get(biome.id);
+    if (!img) {
+      try {
+        img = this.app.renderer.extract.canvas({ target: tex }) as HTMLCanvasElement;
+      } catch (err) {
+        console.warn('Faros recortados de la imagen original:', err);
+        img = this.mapTextures.get(biome.id)!.source.resource as MapImage;
+      }
+      this.mapImgs.set(biome.id, img);
+    }
+    this.mapImg = img;
     this.mapLayer.removeChildren();
     const map = new Sprite(tex);
     map.width = MAP_SIZE.width;
@@ -189,6 +211,7 @@ export class BattleRenderer {
     if (dt > 0) {
       this.ambient?.update(dt, world, events);
       this.combat.update(dt);
+      for (const f of this.faros) f.update(dt, this.time);
     }
     for (const l of this.ambientLights) {
       if (l.base <= 0) continue;
@@ -249,7 +272,7 @@ export class BattleRenderer {
     const foe = e.team !== this.viewer;
     const visualR = e.radius * proj.unit;
     const lift = e.structureType === 'core' ? 2.6 : 1.9;
-    // El faro está pintado en el mapa: aquí van su luz, su vida y su caída.
+    // El faro está pintado en el mapa: se recorta de la imagen para que tiemble, se agriete y se derrumbe.
     const light = this.addAmbientLight(proj.x(e.pos.x), proj.y(e.pos.y) - visualR * lift, visualR * (e.structureType === 'core' ? 5 : 3.6), foe ? 0xffb36b : 0x9fd8ff, 0.5);
     const root = new Container();
     const hp = new Graphics();
@@ -257,7 +280,13 @@ export class BattleRenderer {
     root.position.set(proj.x(e.pos.x), proj.y(e.pos.y));
     root.zIndex = proj.y(e.pos.y);
     this.units.addChild(root);
-    const v: StructureView = { root, hp, light, visualR, lastHp: -1 };
+    const faro = new FaroView(
+      this.mapTex!, this.mapImg!, proj.x(e.pos.x), proj.y(e.pos.y), visualR, e.structureType === 'core' ? 'core' : 'post',
+      this.combat.physics, this.lightTex, this.reducedMotion,
+    );
+    this.decals.addChild(faro.root);
+    this.faros.push(faro);
+    const v: StructureView = { root, hp, light, visualR, lastHp: -1, faro };
     this.structViews.set(e.id, v);
     return v;
   }
@@ -283,6 +312,7 @@ export class BattleRenderer {
         if (Math.round(e.hp) !== v.lastHp) {
           v.lastHp = Math.round(e.hp);
           this.drawStructureHp(e, v);
+          v.faro.setHp(e.hp / e.maxHp);
         }
         continue;
       }
@@ -387,33 +417,6 @@ export class BattleRenderer {
 
   // ---------- Eventos → efectos ----------
 
-  /** Ruinas sobre el faro pintado: humo oscuro y escombros; su luz se apaga. */
-  private ruin(x: number, y: number, r: number, type: 'core' | 'post'): void {
-    const c = new Container();
-    for (const [w, h, oy, a] of [[4.2, 5.2, -1.3, 1], [3.0, 3.4, -1.0, 0.9]] as const) {
-      const smoke = new Sprite(this.shadowTex);
-      smoke.anchor.set(0.5);
-      smoke.tint = 0x0d0b12;
-      smoke.alpha = a;
-      smoke.width = r * w * (type === 'core' ? 1.2 : 1);
-      smoke.height = r * h * (type === 'core' ? 1.2 : 1);
-      smoke.position.set(0, r * oy);
-      c.addChild(smoke);
-    }
-    const rubble = new Graphics();
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * Math.PI * 2 + i;
-      const d = r * (0.3 + (i % 3) * 0.22);
-      const s = r * (0.14 + (i % 3) * 0.05);
-      rubble.roundRect(Math.cos(a) * d - s, Math.sin(a) * d * 0.5 - s * 0.6, s * 2, s * 1.3, s * 0.4)
-        .fill(i % 2 ? 0x8a8478 : 0x6d685f)
-        .stroke({ width: 1.5, color: 0x1a1612, alpha: 0.8 });
-    }
-    c.addChild(rubble);
-    c.position.set(x, y);
-    this.decals.addChild(c);
-  }
-
   private handleEvents(world: World, events: GameEvent[]): void {
     const proj = this.proj!;
     for (const ev of events) {
@@ -421,6 +424,7 @@ export class BattleRenderer {
         case 'damage': {
           const u = this.unitViews.get(ev.targetId);
           if (u && !ev.dot) u.hit();
+          if (!u && !ev.dot) this.structViews.get(ev.targetId)?.faro.hit();
           if (ev.dot) break;
           const lift = u ? u.heightPx + 4 : (this.structViews.get(ev.targetId)?.visualR ?? 30) * 2.2;
           this.fx.damageNumber(proj.x(ev.pos.x), proj.y(ev.pos.y) - lift, ev.amount, ev.empowered ? 0xffb347 : 0xffffff, ev.empowered);
@@ -487,10 +491,10 @@ export class BattleRenderer {
               v.light.alpha = 0;
               const l = this.ambientLights.find((al) => al.sprite === v.light);
               if (l) l.base = 0;
+              v.faro.collapse();
               v.root.destroy({ children: true });
               this.structViews.delete(ev.entityId);
             }
-            this.ruin(x, y, r, ev.defId === 'structure:core' ? 'core' : 'post');
             const color = teamColor(ev.team, this.viewer);
             this.fx.ring(x, y, r * 3, color, 0.7, 10);
             this.combat.flash(x, y, r * 1.5, color, 3, 0.4);

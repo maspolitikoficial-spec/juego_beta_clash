@@ -44,5 +44,5 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 1. **Fallo reportado: en el móvil del usuario la partida no arrancaba.** No se pudo reproducir en emulación; se añadieron pantalla de carga, respaldos y avisos de error visibles. Confirmar con el usuario (dispositivo, navegador, texto del error).
 2. Decidir con el usuario si las mecánicas sugeridas en la hoja de efectos se vuelven habilidades reales (pinchos de hielo en área de Nerea, enraizar de Ombú, efecto de sombra de Vey). Hoy solo son visuales.
 3. Etapa 2 del GDD: Resonancia de Llamas y Ascuas (objetivo neutral en el cristal central); 14 Guardianes restantes.
-4. Arte: hojas de animación por fotogramas (sustituirían a la malla), faros como sprites separados (intacto/dañado/ruina) y mapas sin faros pintados.
+4. Arte: hojas de animación por fotogramas (sustituirían a la malla). Los faros ya tiemblan, se agrietan, arden y se derrumban recortados del propio mapa (`render/FaroView.ts`); si el usuario entrega faros como sprites y mapas sin faros pintados, se pueden usar en su lugar.
 5. Más adelante: partidas en línea (servidor autoritativo con la misma simulación), Arena clasificatoria, misiones, pase cosmético y tienda.

@@ -59,3 +59,15 @@ Advertencia: las IAs con el mismo mazo son más defensivas que las personas. Las
 | Ataques según la hoja de efectos: **Corte Solar** (Kaelo: tajo ígneo de dos capas, estallido de luz y piedras), **Bomba de Brasa** (Pira: el farol se aviva, cola de cometa, explosión con nube de fuego que se vuelve humo), **Flecha Glacial** (Nerea: estela azul con destellos, pinchos de hielo al impactar), **Impacto Rúnico** (Brontar: barrido azul y picos de hielo que rompen el suelo), **Liana Viviente** (Ombú: latigazo verde, lianas girando y raíces que brotan), **Daga Umbría** (Vey: combo de tres cortes y estallido de sombra) | Referencia entregada (`docs/referencias/efectos-ataque.webp`). Son solo visuales |
 | Las mecánicas que sugiere la hoja (pinchos de Nerea en área, enraizar de Ombú, efecto de sombra de Vey) **no se han aplicado** | Cambian el equilibrio y el diseño aprobado; quedan propuestas para decidir |
 | Pantalla de carga al empezar partida, respaldo sin efectos HD-2D si el dispositivo falla, aviso visible con el texto de cualquier error, recuperación ante la pérdida del contexto gráfico, densidad de dibujo limitada a 2× y efectos ligeros por defecto en dispositivos modestos | Informe: la partida no cargaba en el dispositivo del jugador (no reproducible en emulación) |
+
+## Faros vivos (daño y derrumbe)
+
+| Decisión | Motivo |
+|---|---|
+| Cada faro se **recorta de la propia imagen del mapa** (con bordes suaves) y se pone encima en su sitio exacto: mientras no pasa nada es idéntico al mapa | Permite moverlo y dañarlo sin redibujar los mapas (decisión del usuario) y sin esperar sprites de faro separados |
+| Al recibir golpes: sacudida, destello y esquirlas de piedra | Petición: mejorar el arte; que los faros reaccionen |
+| Daño por tramos de vida: **dañado** (≤ 66 %: grietas, humo gris y chispas) y **muy dañado** (≤ 33 %: más grietas, más oscuro, inclinado, fuego y columna de humo negro con brasas) | Lectura rápida del estado sin mirar la barra |
+| **Derrumbe**: retumba medio segundo, la parte alta se parte en 30 trozos con física, queda el muñón roto y oscurecido con escombros y hollín, y humo que va menguando | Sustituye a la mancha de humo negro anterior |
+| El hueco del faro caído se rellena con el suelo del lado interior del mapa, **reflejado** | Para que no se siga viendo el faro pintado debajo. Con mapas sin faros pintados y sprites de faro del usuario se podría sustituir |
+| Los recortes se componen en un lienzo 2D (no con máscaras de la tarjeta gráfica) | Las máscaras de GPU no se aplicaban bien con el reflejo y fallan en algunos móviles |
+| Solo visual: la simulación no cambia, no hace falta pasar el equilibrio | — |
