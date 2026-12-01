@@ -280,8 +280,8 @@ export class FaroView {
     this.ruinSmokeLeft -= dt;
     this.emitT -= dt;
     if (this.emitT <= 0) {
-      this.emitT = this.ruinSmokeLeft > 0 ? 0.22 : 0.9;
-      this.smoke(this.y - this.r * 0.5, this.ruinSmokeLeft > 0 ? 0x2b2633 : 0x4a4550, this.ruinSmokeLeft > 0 ? 0.5 : 0.25);
+      this.emitT = this.ruinSmokeLeft > 0 ? 0.5 : 2.2;
+      this.smoke(this.y - this.r * 0.5, this.ruinSmokeLeft > 0 ? 0x3a3540 : 0x5a5560, this.ruinSmokeLeft > 0 ? 0.28 : 0.14);
       if (this.ruinSmokeLeft > 0) this.ember(this.y - this.r * 0.4);
     }
   }
@@ -292,8 +292,9 @@ export class FaroView {
     this.emitT -= dt;
     if (this.emitT > 0) return;
     const heavy = this.stage === 2 || this.state === 'rumble';
-    this.emitT = (heavy ? 0.12 : 0.3) * (this.reduced ? 2 : 1);
-    this.smoke(this.top, heavy ? 0x1c1820 : 0x58535e, heavy ? 0.7 : 0.5);
+    // Humo discreto: que se note el daño sin tapar el campo de batalla.
+    this.emitT = (heavy ? 0.35 : 0.8) * (this.reduced ? 2 : 1);
+    this.smoke(this.top, heavy ? 0x2a2530 : 0x625d68, heavy ? 0.34 : 0.24);
     if (heavy) {
       this.ember(this.top + this.r * 0.4);
       this.ember(this.top + this.r * 0.9);
@@ -303,8 +304,8 @@ export class FaroView {
   private smoke(z0: number, tint: number, alpha: number): void {
     this.physics.add({
       tex: this.physics.tex.soft, x: this.x + rand(-0.35, 0.35) * this.r, y: this.y, z: this.y - z0,
-      vx: rand(10, 30), vy: 0, vz: rand(30, 60), tint, alpha, scale: this.r / 60, scaleTo: this.r / 22,
-      gravity: -25, drag: 0.6, life: rand(2.2, 3.2), fade: 1.4, ground: false,
+      vx: rand(10, 30), vy: 0, vz: rand(30, 60), tint, alpha, scale: this.r / 110, scaleTo: this.r / 48,
+      gravity: -25, drag: 0.6, life: rand(1.4, 2.0), fade: 1.0, ground: false,
     });
   }
 
@@ -326,7 +327,7 @@ export class FaroView {
 
   private dust(n: number, power: number): void {
     this.physics.burst(this.x + rand(-0.6, 0.6) * this.r, this.y + rand(-0.2, 0.3) * this.r, 4, n, {
-      tex: this.physics.tex.soft, tint: 0xb9ae9c, alpha: 0.35, speed: 140 * power, up: 50 * power, life: [1.0, 1.8],
+      tex: this.physics.tex.soft, tint: 0xb9ae9c, alpha: 0.25, speed: 140 * power, up: 50 * power, life: [1.0, 1.8],
       scale: this.r / 90, scaleTo: this.r / 34, gravity: -30, drag: 1.4, ground: false,
     });
   }
@@ -335,7 +336,7 @@ export class FaroView {
   private fall(): void {
     this.state = 'ruin';
     this.stateT = 0;
-    this.ruinSmokeLeft = 9;
+    this.ruinSmokeLeft = 4;
     const { x0, y0, x1, y1 } = this.box;
     const w = x1 - x0;
     const r = this.r;
@@ -413,7 +414,7 @@ export class FaroView {
     // Hollín en el suelo.
     rubble.ellipse(this.x, this.y + r * 0.2, r * 1.3, r * 0.5).fill({ color: 0x0d0b12, alpha: 0.28 });
     this.root.addChild(rubble);
-    this.dust(this.reduced ? 8 : 16, 1.6);
+    this.dust(this.reduced ? 5 : 9, 1.4);
     this.physics.burst(this.x, this.y, r * 1.2, this.reduced ? 12 : 26, {
       tex: this.physics.tex.square, tint: 0x8b8478, speed: 300, up: 420, life: [1.4, 2.4], scale: 0.8, gravity: 1300, bounce: 0.35,
     });

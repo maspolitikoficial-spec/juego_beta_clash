@@ -71,3 +71,4 @@ Advertencia: las IAs con el mismo mazo son más defensivas que las personas. Las
 | El hueco del faro caído se rellena con el suelo del lado interior del mapa, **reflejado** | Para que no se siga viendo el faro pintado debajo. Con mapas sin faros pintados y sprites de faro del usuario se podría sustituir |
 | Los recortes se componen en un lienzo 2D (no con máscaras de la tarjeta gráfica) | Las máscaras de GPU no se aplicaban bien con el reflejo y fallan en algunos móviles |
 | Solo visual: la simulación no cambia, no hace falta pasar el equilibrio | — |
+| **Menos humo** en faros dañados y en ruinas: la mitad de tamaño, mucho más transparente, menos frecuente y de vida más corta; las ruinas solo humean 4 s y luego sueltan alguna voluta suelta | Petición del usuario: el humo tapaba demasiado la vista |
