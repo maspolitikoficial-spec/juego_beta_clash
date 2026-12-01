@@ -129,3 +129,10 @@ Herramienta nueva: `npm run meta` → `docs/meta-report.md` (15 + 15 partidas po
 | No es un fallo: la "ventaja del jugador de abajo" de 57 % | Con 200 partidas y semillas equivalentes sale 51 % / 49 %. Era ruido estadístico |
 | A vigilar: **Ombú** (su bando gana el 63–67 % de las veces que se juega; el daño de sus Retoños no se cuenta en sus cifras) y **Niebla tóxica** (11–12 % de todas las muertes en Ceniza) | Se deja como está: Ombú se juega poco y la Niebla tiene reglas fijadas por el usuario |
 | Los eventos de daño llevan ahora quién lo causa (`sourceId`) | Para medir el meta; no cambia la partida |
+
+## Menú: botón ✕ para cerrar
+
+| Decisión | Motivo |
+|---|---|
+| Todas las pestañas (Colección, Progresión, Misiones, Tienda) y ventanas (Duelo, Ajustes, Novedades) tienen un botón ✕ dorado arriba a la derecha; también se cierran con Escape. La ✕ de las pestañas vuelve a Inicio | Petición del usuario: no había forma visible de cerrar |
+| El texto de Ajustes pasa a "Efectos de luz y clima" | Ya no hay efectos de cámara (desenfoque quitado) |

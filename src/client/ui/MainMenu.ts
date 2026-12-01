@@ -149,6 +149,12 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     return nodes;
   }
 
+  function closeButton(label: string, onClose: () => void, cls: string, style?: string): HTMLElement {
+    const b = h('button', { class: `m-close ${cls}`, type: 'button', 'aria-label': label, title: label, 'data-fx': 'spark', style, onclick: onClose });
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>';
+    return b;
+  }
+
   function panel(title: string, ...children: (Node | string)[]): HTMLElement {
     return h('section', { class: 'm-panel', style: box(26, 214, 915, 1500), 'aria-label': title },
       h('h2', { class: 'm-panel-title' }, title), ...children);
@@ -227,7 +233,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         h('div', { class: 'm-modal-box' },
           h('h2', { id: 'settings-title', class: 'm-panel-title' }, 'Ajustes'),
           h('label', { class: 'm-field', for: 'player-name' }, 'Nombre de Guardafaros'), input,
-          h('label', { class: 'm-check' }, effects, ' Efectos de cámara HD-2D y clima (desactívalo si el móvil va lento)'),
+          h('label', { class: 'm-check' }, effects, ' Efectos de luz y clima (desactívalo si el móvil va lento)'),
           h('div', { class: 'm-actions' },
             h('button', { class: 'btn-primary', type: 'button', onclick: () => {
               const name = input.value.trim().slice(0, 16) || 'Guardafaros';
@@ -299,12 +305,34 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     if (tab === 'coleccion' && sheet) {
       nodes.push(guardianSheet(opts.content, opts.portraits, STARTER_DECK, sheet, (id) => { sheet = id; render(); }));
     }
+    // Botón ✕ para cerrar cualquier pestaña abierta (vuelve a Inicio). Va fuera del panel para que no se
+    // desplace con su contenido.
+    if (tab !== 'inicio' && !(tab === 'coleccion' && sheet)) {
+      nodes.push(closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel', box(833, 228, 905, 300)));
+    }
     const m = modalContent();
-    if (m) nodes.push(m);
+    if (m) {
+      m.querySelector('.m-modal-box')?.append(closeButton('Cerrar', () => { modal = null; render(); }, 'm-close-modal'));
+      nodes.push(m);
+    }
     if (note) nodes.push(h('div', { class: 'm-note', role: 'status' }, note));
     content.replaceChildren(...nodes);
   }
 
+  // Escape cierra lo que esté abierto (ventana, ficha o pestaña), mientras el menú siga en pantalla.
+  const onKey = (ev: KeyboardEvent) => {
+    if (!root.isConnected) {
+      document.removeEventListener('keydown', onKey);
+      return;
+    }
+    if (ev.key !== 'Escape') return;
+    if (modal) modal = null;
+    else if (sheet) sheet = null;
+    else if (tab !== 'inicio') tab = 'inicio';
+    else return;
+    render();
+  };
+  document.addEventListener('keydown', onKey);
   render();
 }
 
