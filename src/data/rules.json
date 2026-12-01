@@ -1,0 +1,16 @@
+{
+  "tickRate": 20,
+  "matchDuration": 180,
+  "overtimeDuration": 90,
+  "doubleEnergyFrom": 120,
+  "energy": { "start": 6, "max": 10, "regenInterval": 2.7, "doubleMultiplier": 2 },
+  "deployDelay": 1.0,
+  "unitCap": 14,
+  "handSize": 4,
+  "visibleNext": 2,
+  "rescoldoEnergy": 2,
+  "sightRange": 5.5,
+  "retargetInterval": 0.5,
+  "windUpFraction": 0.35,
+  "moveSpeeds": { "none": 0, "slow": 0.8, "medium": 1.1, "fast": 1.5, "veryfast": 2.0 }
+}

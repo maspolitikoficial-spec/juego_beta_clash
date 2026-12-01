@@ -1,0 +1,24 @@
+{
+  "id": "ombu",
+  "name": "Ombú",
+  "title": "el Árbol Errante",
+  "flame": "jade",
+  "role": "tank",
+  "kind": "unit",
+  "cost": 5,
+  "count": 1,
+  "stats": {
+    "hp": 2200, "damage": 90, "attackInterval": 1.5, "range": 0.5,
+    "moveSpeed": "slow", "radius": 0.7, "flying": false,
+    "targetsAir": false, "onlyStructures": false
+  },
+  "abilities": [
+    { "effect": "periodicSummon", "params": { "defId": "retono", "interval": 6, "count": 1 } },
+    { "effect": "deathSummon", "params": { "defId": "retono", "count": 3 } }
+  ],
+  "ui": {
+    "abilityName": "Brotes",
+    "abilityText": "Cada 6 s brota un Retoño a su lado. Al caer, libera tres Retoños más.",
+    "blurb": "Tanque lento que gana valor con el tiempo. El daño en área le quita los Retoños."
+  }
+}

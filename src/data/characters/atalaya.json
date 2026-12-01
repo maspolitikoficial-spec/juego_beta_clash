@@ -1,0 +1,24 @@
+{
+  "id": "atalaya",
+  "name": "Atalaya",
+  "title": "de Cobalto",
+  "flame": "cobalt",
+  "role": "defensive",
+  "kind": "building",
+  "cost": 4,
+  "count": 1,
+  "stats": {
+    "hp": 1300, "damage": 60, "attackInterval": 0.8, "range": 6,
+    "moveSpeed": "none", "radius": 0.9, "flying": false,
+    "targetsAir": true, "onlyStructures": false,
+    "projectileSpeed": 13, "lifetime": 40
+  },
+  "abilities": [
+    { "effect": "slowAura", "params": { "radius": 3, "multiplier": 0.8 } }
+  ],
+  "ui": {
+    "abilityName": "Luz fría",
+    "abilityText": "Edificio que dura 40 s. Ralentiza un 20 % a los enemigos que se acercan a menos de 3 casillas.",
+    "blurb": "Torre de vigilancia que atrae a los tanques y frena empujes. Nerea la supera en alcance."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "velaria",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Velaria: estrategia y combate en tiempo real",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "build:artifact": "vite build --mode artifact && node tools/make-artifact.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate-data": "tsx tools/validate-data.ts",
+    "balance": "tsx tools/balance-sim.ts"
+  },
+  "dependencies": {
+    "pixi-filters": "^6.0.5",
+    "pixi.js": "8.9.2",
+    "zod": "3.24.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "tsx": "4.19.4",
+    "typescript": "5.8.3",
+    "vite": "6.3.5",
+    "vite-plugin-singlefile": "2.2.0",
+    "vitest": "3.1.4"
+  }
+}

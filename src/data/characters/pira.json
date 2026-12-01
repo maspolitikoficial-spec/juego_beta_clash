@@ -1,0 +1,24 @@
+{
+  "id": "pira",
+  "name": "Pira",
+  "title": "Aprendiz de Farera",
+  "flame": "amber",
+  "role": "ranged",
+  "kind": "unit",
+  "cost": 4,
+  "count": 1,
+  "stats": {
+    "hp": 620, "damage": 150, "attackInterval": 1.7, "range": 5,
+    "moveSpeed": "medium", "radius": 0.4, "flying": false,
+    "targetsAir": true, "onlyStructures": false,
+    "areaRadius": 1.2, "projectileSpeed": 8
+  },
+  "abilities": [
+    { "effect": "burningGround", "params": { "everyNth": 3, "duration": 2, "dps": 40, "radius": 1.2 } }
+  ],
+  "ui": {
+    "abilityName": "Suelo ardiente",
+    "abilityText": "Sus bolas de fuego hacen daño en área. Cada tercer ataque deja el suelo ardiendo 2 s.",
+    "blurb": "Piromante a distancia que limpia enjambres. Frágil ante asesinos y tiradores de largo alcance."
+  }
+}

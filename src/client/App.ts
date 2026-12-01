@@ -1,0 +1,229 @@
+/**
+ * Orquesta las pantallas (inicio, combate, resultado) y el bucle de fotogramas.
+ * Es la única pieza que conoce a la vez la simulación, el renderizado y la interfaz.
+ */
+import type { Application, Texture } from 'pixi.js';
+import { STARTER_DECK } from '../data/decks';
+import type { Difficulty, GameContent } from '../sim';
+import { BIOMES, BIOME_ORDER, MAP_SIZE, type BiomeId } from './ambient/biomes';
+import { GameSession } from './game/GameSession';
+import { DeployInput } from './input/DeployInput';
+import { BattleRenderer } from './render/BattleRenderer';
+import type { Portraits } from './render/portraits';
+import { BattleHud } from './ui/BattleHud';
+import { h } from './ui/dom';
+import { loadProfile, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
+import { mountMenu } from './ui/MainMenu';
+import { resultPanel } from './ui/ResultScreen';
+
+const PREFS_KEY = 'velaria.prefs';
+
+export type MapChoice = BiomeId | 'aleatorio';
+
+interface Prefs {
+  difficulty: Difficulty;
+  map: MapChoice;
+  /** Efectos de cámara HD-2D y clima reducidos. */
+  reducedEffects: boolean;
+}
+
+/** Móviles con poca memoria o pocos núcleos: se empieza con los efectos pesados desactivados. */
+function isModestDevice(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return (nav.deviceMemory != null && nav.deviceMemory <= 3) || (navigator.hardwareConcurrency != null && navigator.hardwareConcurrency <= 4);
+}
+
+function loadPrefs(): Prefs {
+  const prefs: Prefs = {
+    difficulty: 'guardian',
+    map: 'santuario',
+    reducedEffects: (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false) || isModestDevice(),
+  };
+  try {
+    const v = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}');
+    if (v.difficulty === 'aprendiz' || v.difficulty === 'maestro' || v.difficulty === 'guardian') prefs.difficulty = v.difficulty;
+    if (v.map === 'aleatorio' || BIOME_ORDER.includes(v.map)) prefs.map = v.map;
+    if (typeof v.reducedEffects === 'boolean') prefs.reducedEffects = v.reducedEffects;
+  } catch {
+    /* almacenamiento no disponible: valores por defecto */
+  }
+  return prefs;
+}
+
+function savePrefs(prefs: Prefs): void {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* almacenamiento no disponible: no pasa nada */
+  }
+}
+
+export class App {
+  private session: GameSession | null = null;
+  private hud: BattleHud | null = null;
+  private input: DeployInput | null = null;
+  private stageEl: HTMLElement | null = null;
+  private readonly renderer: BattleRenderer;
+  private prefs: Prefs = loadPrefs();
+  private profile: Profile = loadProfile();
+  private resultShown = false;
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly app: Application,
+    private readonly content: GameContent,
+    private readonly portraits: Portraits,
+    mapTextures: Map<BiomeId, Texture>,
+    spriteTextures: Map<string, Texture>,
+  ) {
+    this.renderer = new BattleRenderer(app, content, this.prefs.reducedEffects, mapTextures, spriteTextures);
+    app.ticker.add((t) => this.frame(t.deltaMS / 1000));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.session && !this.session.ended) this.pause(true);
+    });
+  }
+
+  showHome(): void {
+    this.teardownBattle();
+    this.app.ticker.stop();
+    mountMenu(this.root, {
+      content: this.content,
+      portraits: this.portraits,
+      profile: this.profile,
+      difficulty: this.prefs.difficulty,
+      map: this.prefs.map,
+      effectsReduced: this.prefs.reducedEffects,
+      onPlay: (difficulty, map) => {
+        this.prefs = { ...this.prefs, difficulty, map };
+        savePrefs(this.prefs);
+        this.startBattle();
+      },
+      onPrefs: (difficulty, map) => {
+        this.prefs = { ...this.prefs, difficulty, map };
+        savePrefs(this.prefs);
+      },
+      onProfile: (p) => {
+        this.profile = p;
+        saveProfile(p);
+      },
+      onEffects: (reduced) => {
+        this.prefs = { ...this.prefs, reducedEffects: reduced };
+        savePrefs(this.prefs);
+        this.renderer.setReducedEffects(reduced);
+      },
+      onReset: () => (this.profile = resetProfile()),
+    });
+  }
+
+  private startBattle(): void {
+    this.teardownBattle();
+    // 1) Pantalla de carga inmediata: el jugador ve que su toque ha funcionado.
+    const loader = h('div', { class: 'loading', role: 'status' }, h('span', { class: 'loading-orb' }), h('p', {}, 'Preparando la arena…'));
+    this.root.replaceChildren(h('main', { class: 'battle' }, loader));
+    // 2) El trabajo pesado (mapa HD-2D, figuras) se hace en el siguiente fotograma, cuando la carga ya se ve.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      try {
+        this.buildBattle();
+      } catch (err) {
+        console.error(err);
+        this.showFatal('No se pudo preparar la partida.', err);
+      }
+    }));
+  }
+
+  private buildBattle(): void {
+    const deck = STARTER_DECK;
+    this.session = new GameSession({ content: this.content, difficulty: this.prefs.difficulty, playerDeck: deck, aiDeck: deck });
+    this.resultShown = false;
+    const mapId = this.prefs.map === 'aleatorio' ? BIOME_ORDER[Math.floor(Math.random() * BIOME_ORDER.length)] : this.prefs.map;
+    this.renderer.reset(BIOMES[mapId]);
+
+    this.hud = new BattleHud(this.content, this.portraits, {
+      onCardDown: (i, ev) => this.input?.cardDown(i, ev),
+      onPause: () => this.pause(true),
+    });
+    const canvas = this.app.canvas;
+    this.stageEl = h('div', { class: 'stage' }, canvas, this.hud.top);
+    this.root.replaceChildren(h('main', { class: 'battle' }, h('div', { class: 'battle-col' }, this.stageEl, this.hud.panel)));
+
+    this.input = new DeployInput({
+      canvas,
+      imageSize: MAP_SIZE,
+      toSim: (px, py) => this.renderer.toSim(px, py),
+      getWorld: () => this.session!.world,
+      onDeploy: (i, x, y) => this.session?.deploy(i, x, y),
+      onPreview: (p) => this.renderer.setPreview(p),
+      onSelect: (i) => this.hud?.setSelected(i),
+      onReject: (r) => this.hud?.showDeployError(r),
+    });
+    this.app.ticker.start();
+  }
+
+  /** Error que impide jugar: se explica en pantalla, con el detalle técnico para poder informar de él. */
+  showFatal(message: string, err?: unknown): void {
+    this.teardownBattle();
+    this.app.ticker.stop();
+    const detail = err instanceof Error ? err.message : err ? String(err) : '';
+    this.root.replaceChildren(
+      h('main', { class: 'battle' },
+        h('div', { class: 'panel fatal', role: 'alert' },
+          h('h2', {}, 'Algo ha fallado'),
+          h('p', { class: 'muted' }, message),
+          detail ? h('code', { class: 'fatal-detail' }, detail) : null,
+          h('div', { class: 'actions' },
+            h('button', { class: 'btn-primary', type: 'button', onclick: () => location.reload() }, 'Recargar'),
+            h('button', { class: 'btn-ghost', type: 'button', onclick: () => this.showHome() }, 'Volver al menú'),
+          ),
+        ),
+      ),
+    );
+  }
+
+  private teardownBattle(): void {
+    this.input?.destroy();
+    this.input = null;
+    this.session = null;
+    this.hud = null;
+    this.stageEl = null;
+  }
+
+  private pause(on: boolean): void {
+    if (!this.session || !this.stageEl) return;
+    this.session.paused = on;
+    this.stageEl.querySelector('.overlay.pause')?.remove();
+    if (!on) return;
+    const panel = h('div', { class: 'overlay pause', role: 'dialog', 'aria-labelledby': 'pause-title' },
+      h('div', { class: 'panel' },
+        h('h2', { id: 'pause-title' }, 'Pausa'),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn-primary', id: 'resume', type: 'button', onclick: () => this.pause(false) }, 'Continuar'),
+          h('button', { class: 'btn-ghost', id: 'quit', type: 'button', onclick: () => this.showHome() }, 'Abandonar'),
+        ),
+      ),
+    );
+    this.stageEl.append(panel);
+    panel.querySelector<HTMLButtonElement>('#resume')?.focus();
+  }
+
+  private frame(dt: number): void {
+    const s = this.session;
+    if (!s) return;
+    const events = s.update(dt);
+    this.renderer.render(s.world, s.paused ? 0 : s.alpha, events, s.paused ? 0 : dt);
+    this.hud?.update(s.world, events);
+    if (s.ended && !this.resultShown && s.world.result) {
+      this.resultShown = true;
+      this.input?.destroy();
+      this.renderer.setPreview(null);
+      const result = s.world.result;
+      const rec = recordMatch(this.profile, result);
+      this.profile = rec.profile;
+      const reward = { xp: rec.xp, levelUp: rec.levelUp };
+      setTimeout(() => {
+        if (this.session !== s || !this.stageEl) return;
+        this.stageEl.append(resultPanel(result, s.world.players[0].stats, reward, { onRematch: () => this.startBattle(), onMenu: () => this.showHome() }));
+        this.stageEl.querySelector<HTMLButtonElement>('#rematch')?.focus();
+      }, 1400);
+    }
+  }
+}

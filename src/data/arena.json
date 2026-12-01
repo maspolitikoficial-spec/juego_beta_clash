@@ -1,0 +1,59 @@
+{
+  "id": "santuario-de-la-ascua",
+  "name": "Santuario de la Ascua",
+  "width": 18,
+  "height": 30,
+  "river": {
+    "top": 14,
+    "bottom": 16
+  },
+  "bridges": [
+    {
+      "x": 3.5,
+      "halfWidth": 1.1
+    },
+    {
+      "x": 14.5,
+      "halfWidth": 1.1
+    }
+  ],
+  "deployLine": 16.5,
+  "advancedDeployLine": 10,
+  "structures": [
+    {
+      "type": "core",
+      "x": 9,
+      "y": 27.3,
+      "radius": 1.6,
+      "hp": 2800,
+      "damage": 80,
+      "attackInterval": 1.0,
+      "range": 7.5,
+      "projectileSpeed": 13
+    },
+    {
+      "type": "post",
+      "lane": 0,
+      "x": 3.5,
+      "y": 24,
+      "radius": 1.2,
+      "hp": 1500,
+      "damage": 60,
+      "attackInterval": 0.9,
+      "range": 7,
+      "projectileSpeed": 13
+    },
+    {
+      "type": "post",
+      "lane": 1,
+      "x": 14.5,
+      "y": 24,
+      "radius": 1.2,
+      "hp": 1500,
+      "damage": 60,
+      "attackInterval": 0.9,
+      "range": 7,
+      "projectileSpeed": 13
+    }
+  ]
+}

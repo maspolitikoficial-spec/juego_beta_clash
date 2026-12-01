@@ -1,0 +1,61 @@
+# Registro de decisiones
+
+## Etapa 1 — porción vertical (6 personajes)
+
+| Decisión | Motivo |
+|---|---|
+| Tecnología: TypeScript + PixiJS + Vite, simulación separada del dibujo | Funciona en móvil y ordenador; la misma simulación servirá para el servidor en línea, las repeticiones y el simulador de balance |
+| La simulación usa casillas de borde a borde: "cuerpo a cuerpo" = alcance 0,4-0,7 | En el GDD el cuerpo a cuerpo figuraba como alcance 1 (de centro a centro) |
+| **Faros más débiles:** Gran Faro 3800 → 2800 de vida y 105 → 80 de daño; Faroles 2200 → 1500 y 90 → 60 | Con los valores del GDD, el 81 % de las partidas de IA llegaban a la prórroga y caían 0,33 faros por partida. Con los nuevos: 36 % de prórrogas y 2,07 faros por partida (Maestro contra Maestro) |
+| **Caldera de Brontar:** 120 → 80 de daño | Los Hermanos Hollín, diseñados como respuesta a Brontar, perdían claramente sus duelos. Sigue habiendo ventaja de Brontar en duelos de presupuesto igual (+0,24); pendiente de validar con personas |
+| Mazo de prueba de 6 cartas (4 en mano + 2 visibles) | Solo hay 6 personajes; con 8 el ciclo será más lento |
+| Ascuas y Resonancia, para la Etapa 2 | Según la hoja de ruta: primero que el combate base se sienta bien |
+| Arena 01 "Santuario de la Ascua" basada en la referencia aportada | Ver docs/arte-arena-01.md |
+
+Advertencia: las IAs con el mismo mazo son más defensivas que las personas. Las cifras de partidas completas son un indicador, no la verdad. El siguiente paso de balance son pruebas con jugadores.
+
+## Mapas HD-2D y plantel principal
+
+| Decisión | Motivo |
+|---|---|
+| Los 4 mapas son las imágenes de referencia, sin modificar | Petición explícita: deben ser exactamente esas imágenes |
+| Proyección por tramos entre la simulación (simétrica) y cada imagen | En las imágenes, los faros de abajo están más cerca del río que los de arriba. Mover la lógica para calcarlo daría ventaja a un jugador |
+| Tratamiento HD-2D horneado: resplandor + desenfoque de cámara + viñeta + luces aditivas | Estilo pedido (HD-2D tipo remake) sin coste por fotograma en móvil |
+| Los faros están pintados en la imagen; al caer, su luz se apaga y quedan humo y escombros encima | No se puede borrar una parte de la imagen. Con sprites de faro separados (intacto/dañado/ruina) se resolvería del todo |
+| Plantel principal: Kaelo, Pira, Nerea, Brontar, Ombú, Vey | Ilustración de referencia del plantel. Hermanos Hollín y Atalaya se quedan en los datos, fuera del mazo |
+| **Brontar pasa a la Llama Cobalto** (gólem de piedra y hielo) | Así aparece en la ilustración. Su habilidad se llama ahora "Corazón de escarcha" (mismos números) |
+| Ombú y Vey implementados: Retoños periódicos y al morir; invisibilidad hasta el primer golpe y salto al tirador más cercano | Diseño del GDD |
+| Se elimina la hierba dibujada por código | Los mapas ya la traen pintada |
+
+## Menú principal (maqueta aprobada)
+
+| Decisión | Motivo |
+|---|---|
+| El menú usa la maqueta como imagen base (`assets/ui/menu-base.webp`) con las zonas pulsables encima, en sus coordenadas exactas | Petición: el menú debe ser exactamente la maqueta |
+| `tools/clean-menu.py` borra de la maqueta los textos de ejemplo (nombre, monedas, pase, cofre, avisos) | Para mostrar encima los datos reales del juego |
+| Adaptaciones a lo que existe: monedas → victorias, faros apagados y partidas; Pase → **Ruta de Velaria** (niveles reales por experiencia); Cofre → **Hito de faros**; Evento → **arena seleccionada** (carrusel de los 4 mapas); Buzón → novedades de la versión | No hay economía todavía; no se muestran cifras inventadas |
+| Arena clasificatoria, Misiones y Tienda marcadas como "Próximamente" | Dependen del juego en línea y de la economía |
+| Retratos de los 6 Guardianes recortados de la ilustración del menú | Arte real en cartas y Colección; las figuras del combate siguen siendo provisionales hasta tener sprites con fondo transparente |
+| Movimiento: luciérnagas, pétalos, antorchas, destellos, brillo en Jugar; cada tipo de botón tiene su efecto de clic | Petición: que los clics se animen con cosas distintas y que todo tenga movimiento. Se desactiva con "reducir movimiento" del sistema |
+| Perfil local (nombre, nivel, estadísticas) en el navegador | Sin servidor todavía; `meta/profile.ts` será el punto de sincronización |
+
+## Sprites definitivos y animación
+
+| Decisión | Motivo |
+|---|---|
+| Sprites de Pira, Kaelo, Nerea, Ombú y del gigante de escarcha (nuevo **Brontar**) en `assets/sprites/`, preparados con `tools/cut-sprites.py` | Arte entregado. Las imágenes ya traían transparencia y se conserva |
+| Animación procedimental sobre un único sprite: reposo (respiración), andar (rebote, inclinación, polvo en cada paso), anticipación mientras recarga, golpe o disparo con estilo propio (tajo, golpe al suelo, arco, lanzamiento, puñalada) y sacudida al recibir daño | No hay hojas de animación por fotogramas. Si llegan, sustituyen a esto sin tocar el resto |
+| Proyectiles con altura y arco (las bolas de fuego más bombeadas, las flechas más tensas), girando con su trayectoria, con estela y con lanzamiento e impacto propios | Petición: animar los disparos al lanzarse, en vuelo y al impactar |
+| Muerte con física: el sprite se parte en 24 trozos que salen despedidos, rebotan, ruedan y se desvanecen, más el rastro de su Llama (ascuas, esquirlas de hielo, hojas o humo de sombra) | Petición: física en las muertes |
+| Sprite de Vey integrado (puñalada doble y muerte en humo de sombra) | Llegó como archivo en una segunda entrega |
+| **Animación por malla deformable** (rejilla de 7 × 11 vértices por figura) en lugar de mover el sprite entero | Petición: movimiento más profesional. Las piernas alternan zancada y elevación, la cadera baja al apoyar, el torso contrarrota, el pelo y la capa se arrastran con muelles (con rebote al frenar y tras cada golpe), el pecho respira y la parte alta ondea con el viento. Los ataques doblan la figura en vez de girarla rígida |
+| Figuras algo más pequeñas (factor de tamaño 1,35 → 1,1) | Petición |
+| **Invocación distinta por Llama** en dos tiempos: círculo rúnico en el suelo con partículas durante el segundo de despliegue, y entrada y explosión final al llegar. Ámbar: estrella de fuego, columna de llamas, cae del cielo y aterriza en una explosión de ascuas. Cobalto: copo de nieve, picos de hielo que brotan, se cristaliza de blanco y suelta esquirlas. Jade: flor de hojas, espiral de hojas y pétalos, brota del suelo con un rebote. Ceniza: pentagrama, humo que converge como un portal, se materializa parpadeando entre sombras | Petición: efecto al poner cada personaje, diferente según su elemento. Las invocaciones de Ombú (Retoños) usan el efecto de Jade a menor escala |
+
+## Efectos de ataque con nombre y arranque más robusto
+
+| Decisión | Motivo |
+|---|---|
+| Ataques según la hoja de efectos: **Corte Solar** (Kaelo: tajo ígneo de dos capas, estallido de luz y piedras), **Bomba de Brasa** (Pira: el farol se aviva, cola de cometa, explosión con nube de fuego que se vuelve humo), **Flecha Glacial** (Nerea: estela azul con destellos, pinchos de hielo al impactar), **Impacto Rúnico** (Brontar: barrido azul y picos de hielo que rompen el suelo), **Liana Viviente** (Ombú: latigazo verde, lianas girando y raíces que brotan), **Daga Umbría** (Vey: combo de tres cortes y estallido de sombra) | Referencia entregada (`docs/referencias/efectos-ataque.webp`). Son solo visuales |
+| Las mecánicas que sugiere la hoja (pinchos de Nerea en área, enraizar de Ombú, efecto de sombra de Vey) **no se han aplicado** | Cambian el equilibrio y el diseño aprobado; quedan propuestas para decidir |
+| Pantalla de carga al empezar partida, respaldo sin efectos HD-2D si el dispositivo falla, aviso visible con el texto de cualquier error, recuperación ante la pérdida del contexto gráfico, densidad de dibujo limitada a 2× y efectos ligeros por defecto en dispositivos modestos | Informe: la partida no cargaba en el dispositivo del jugador (no reproducible en emulación) |

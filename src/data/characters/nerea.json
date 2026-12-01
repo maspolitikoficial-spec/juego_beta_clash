@@ -1,0 +1,24 @@
+{
+  "id": "nerea",
+  "name": "Nerea",
+  "title": "Vientoalto",
+  "flame": "cobalt",
+  "role": "ranged",
+  "kind": "unit",
+  "cost": 4,
+  "count": 1,
+  "stats": {
+    "hp": 560, "damage": 230, "attackInterval": 1.9, "range": 7,
+    "moveSpeed": "medium", "radius": 0.4, "flying": false,
+    "targetsAir": true, "onlyStructures": false,
+    "projectileSpeed": 14
+  },
+  "abilities": [
+    { "effect": "firstStrike", "params": { "bonus": 0.5 } }
+  ],
+  "ui": {
+    "abilityName": "Disparo preciso",
+    "abilityText": "El primer disparo contra cada objetivo nuevo hace un 50 % más de daño.",
+    "blurb": "Tiradora con el mayor alcance del juego. Castiga desde lejos, pero no aguanta un cuerpo a cuerpo."
+  }
+}

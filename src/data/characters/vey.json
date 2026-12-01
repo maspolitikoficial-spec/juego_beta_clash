@@ -1,0 +1,23 @@
+{
+  "id": "vey",
+  "name": "Vey",
+  "title": "la Sombra",
+  "flame": "ash",
+  "role": "assassin",
+  "kind": "unit",
+  "cost": 3,
+  "count": 1,
+  "stats": {
+    "hp": 700, "damage": 260, "attackInterval": 1.5, "range": 0.5,
+    "moveSpeed": "fast", "radius": 0.4, "flying": false,
+    "targetsAir": false, "onlyStructures": false
+  },
+  "abilities": [
+    { "effect": "stealthLeap", "params": { "leapRange": 5, "preferMinRange": 2 } }
+  ],
+  "ui": {
+    "abilityName": "Paso velado",
+    "abilityText": "Invisible hasta su primer golpe. Al aparecer salta hasta 5 casillas sobre el tirador o apoyo enemigo más cercano.",
+    "blurb": "Asesina que elimina las líneas traseras. Poca vida: si la pillan, cae rápido."
+  }
+}

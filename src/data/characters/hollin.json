@@ -1,0 +1,23 @@
+{
+  "id": "hollin",
+  "name": "Hermanos Hollín",
+  "title": "Deshollinadores",
+  "flame": "ash",
+  "role": "swarm",
+  "kind": "unit",
+  "cost": 2,
+  "count": 3,
+  "stats": {
+    "hp": 210, "damage": 70, "attackInterval": 1.0, "range": 0.4,
+    "moveSpeed": "veryfast", "radius": 0.3, "flying": false,
+    "targetsAir": false, "onlyStructures": false
+  },
+  "abilities": [
+    { "effect": "squadHaste", "params": { "multiplier": 1.2, "duration": 3 } }
+  ],
+  "ui": {
+    "abilityName": "Dispersión",
+    "abilityText": "Llegan tres. Cuando cae uno, los demás corren un 20 % más durante 3 s.",
+    "blurb": "Respuesta barata a tanques y a objetivos únicos. El daño en área los barre."
+  }
+}

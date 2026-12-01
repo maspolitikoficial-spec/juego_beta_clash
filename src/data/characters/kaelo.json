@@ -1,0 +1,23 @@
+{
+  "id": "kaelo",
+  "name": "Kaelo",
+  "title": "Duelista de Brasa",
+  "flame": "amber",
+  "role": "warrior",
+  "kind": "unit",
+  "cost": 4,
+  "count": 1,
+  "stats": {
+    "hp": 1500, "damage": 170, "attackInterval": 1.2, "range": 0.7,
+    "moveSpeed": "medium", "radius": 0.45, "flying": false,
+    "targetsAir": false, "onlyStructures": false
+  },
+  "abilities": [
+    { "effect": "stackingDamage", "params": { "perStack": 0.15, "maxStacks": 3 } }
+  ],
+  "ui": {
+    "abilityName": "Brasa creciente",
+    "abilityText": "Cada golpe seguido al mismo objetivo hace un 15 % más de daño, hasta +45 %. Cambiar de objetivo reinicia la bonificación.",
+    "blurb": "Duelista que derrite tanques. Los enjambres le hacen perder la concentración."
+  }
+}

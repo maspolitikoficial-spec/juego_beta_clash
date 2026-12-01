@@ -1,0 +1,38 @@
+{
+  "id": "brontar",
+  "name": "Brontar",
+  "title": "el Coloso de Escarcha",
+  "flame": "cobalt",
+  "role": "tank",
+  "kind": "unit",
+  "cost": 6,
+  "count": 1,
+  "stats": {
+    "hp": 3600,
+    "damage": 200,
+    "attackInterval": 1.6,
+    "range": 0.5,
+    "moveSpeed": "slow",
+    "radius": 0.75,
+    "flying": false,
+    "targetsAir": false,
+    "onlyStructures": true
+  },
+  "abilities": [
+    {
+      "effect": "thresholdPulse",
+      "params": {
+        "every": 0.25,
+        "damage": 80,
+        "radius": 2.0,
+        "knockback": 1.0,
+        "maxTriggers": 3
+      }
+    }
+  ],
+  "ui": {
+    "abilityName": "Corazón de escarcha",
+    "abilityText": "Cada vez que pierde un 25 % de su vida, libera una onda helada que hace 80 de daño y empuja a los enemigos cercanos.",
+    "blurb": "Gólem de piedra y hielo que solo ataca estructuras. Lento, caro y casi imparable si nadie le frena."
+  }
+}
