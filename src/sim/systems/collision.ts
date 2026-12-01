@@ -1,7 +1,8 @@
 import { clamp, nearestBridge } from '../geometry';
 import type { Entity, World } from '../types';
 
-const isStatic = (e: Entity): boolean => e.kind !== 'unit';
+/** Faros, edificios y tropas congeladas (bloques de hielo) no ceden al chocar. */
+const isStatic = (e: Entity): boolean => e.kind !== 'unit' || e.frozenTicks > 0;
 
 /**
  * Separa cuerpos solapados (los ligeros ceden ante los pesados; edificios y faros no se mueven)

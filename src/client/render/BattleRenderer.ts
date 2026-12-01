@@ -16,6 +16,7 @@ import { getArt } from './characterArt';
 import { CombatFx } from './CombatFx';
 import { TEAM_COLORS, teamColor } from './constants';
 import { FaroView, type MapImage } from './FaroView';
+import { FrostEventView } from './FrostEventView';
 import { FxLayer } from './fx';
 import { bakeMap, radialTexture, vignetteTexture } from './hd2d';
 import { ProjectileView } from './units/ProjectileView';
@@ -40,6 +41,12 @@ interface StructureView {
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+/** Mezcla dos colores 0xRRGGBB. */
+function mixColor(a: number, b: number, t: number): number {
+  const ch = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s;
+  return ch(16) | ch(8) | ch(0);
+}
+
 export class BattleRenderer {
   readonly stage = new Container();
   private readonly scene = new Container();
@@ -51,6 +58,10 @@ export class BattleRenderer {
   private readonly units = new Container();
   private readonly projectilesLayer = new Container();
   private readonly ambientAir = new Container();
+  /** Capas de los eventos ambientales de la arena (suelo bajo las figuras y aire sobre ellas). */
+  private readonly eventGround = new Container();
+  private readonly eventAir = new Container();
+  private frost: FrostEventView | null = null;
   private readonly lights = new Container();
   private readonly vignette = new Sprite();
   private readonly overlay = new Graphics();
@@ -93,8 +104,8 @@ export class BattleRenderer {
     this.units.sortableChildren = true;
     this.lights.blendMode = 'add';
     this.scene.addChild(
-      this.mapLayer, this.decals, this.ambientGround, this.combat.sigils, this.zonesLayer, this.auras, this.units,
-      this.projectilesLayer, this.combat.physics.container, this.ambientAir, this.lights, this.vignette, this.fx.container,
+      this.mapLayer, this.decals, this.ambientGround, this.eventGround, this.combat.sigils, this.zonesLayer, this.auras, this.units,
+      this.projectilesLayer, this.combat.physics.container, this.ambientAir, this.eventAir, this.lights, this.vignette, this.fx.container,
     );
     this.stage.addChild(this.scene, this.overlay, this.ghostLayer);
     app.stage.addChild(this.stage);
@@ -182,6 +193,20 @@ export class BattleRenderer {
     this.ambient = new AmbientPhysics(biome, arena, this.proj, this.reducedMotion);
     this.ambientGround.addChild(this.ambient.groundLayer);
     this.ambientAir.addChild(this.ambient.airLayer);
+    // Evento ambiental de la arena (solo efectos visuales: la lógica está en la simulación).
+    this.frost?.destroy();
+    this.frost = null;
+    this.mapLayer.tint = 0xffffff;
+    this.decals.tint = 0xffffff;
+    if (biome.mapEvent === 'frost') {
+      this.frost = new FrostEventView(this.proj, this.combat, this.units, this.lightTex, this.combat.physics.tex.soft, this.reducedMotion);
+      this.frost.getUnit = (id) => {
+        const v = this.unitViews.get(id);
+        return v ? { x: v.root.x, y: v.root.y, height: v.heightPx } : null;
+      };
+      this.eventGround.addChild(this.frost.ground);
+      this.eventAir.addChild(this.frost.air);
+    }
     this.setPreview(null);
   }
 
@@ -206,6 +231,15 @@ export class BattleRenderer {
     this.time += dt;
     this.handleEvents(world, events);
     this.syncEntities(world, alpha, dt);
+    if (this.frost) {
+      this.frost.handle(events);
+      if (dt > 0) this.shake = Math.max(this.shake, this.frost.update(world, alpha, dt, this.time));
+      // Tinte frío sobre el escenario (mapa y faros), sin tocar a las figuras.
+      const k = Math.min(1, this.frost.tintAmount * 2.2);
+      const c = mixColor(0xffffff, 0x8cc4ff, k);
+      this.mapLayer.tint = c;
+      this.decals.tint = c;
+    }
     this.syncProjectiles(world, alpha, dt);
     this.syncZones(world);
     if (dt > 0) {

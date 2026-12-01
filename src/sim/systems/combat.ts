@@ -49,6 +49,8 @@ function attack(world: World, e: Entity, t: Entity): void {
 export function updateCombat(world: World): void {
   for (const e of world.entities) {
     if (e.dead || e.deployTimer > 0 || e.damage <= 0) continue;
+    // Congelada: ni ataca ni avanza su recarga (el golpe que preparaba queda en pausa).
+    if (e.frozenTicks > 0) continue;
     e.attackCooldown = Math.max(0, e.attackCooldown - world.dt);
     if (e.stunTimer > 0) continue;
     const t = getEntity(world, e.targetId);

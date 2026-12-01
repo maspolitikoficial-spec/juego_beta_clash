@@ -87,6 +87,7 @@ export class UnitView {
     this.baseScale = heightPx / tex.height;
 
     this.mesh = new MeshPlane({ texture: tex, verticesX: COLS, verticesY: ROWS });
+    this.mesh.geometry.batchMode = 'no-batch';
     this.mesh.autoResize = false;
     this.mesh.position.set(-tex.width / 2, -tex.height);
     this.rest = Float32Array.from(this.mesh.geometry.positions);
@@ -136,7 +137,16 @@ export class UnitView {
     this.drag.vel -= 1.2;
   }
 
+  /** Congelada por un evento del mapa: la animación se detiene en seco y la figura toma un tono helado. */
+  private frozenAt: number | null = null;
+
   update(dt: number, time: number, e: Entity, world: World, x: number, y: number, movedPx: number): void {
+    if (e.frozenTicks > 0) {
+      this.frozenAt ??= time;
+      time = this.frozenAt;
+      dt = 0;
+      movedPx = 0;
+    } else this.frozenAt = null;
     const dxPx = x - this.root.x;
     this.root.position.set(x, y);
     const H = this.heightPx;
@@ -155,7 +165,7 @@ export class UnitView {
       this.wasDeploying = false;
       this.deployRing.clear();
       this.body.position.set(0, 0);
-      this.mesh.tint = 0xffffff;
+      this.body.tint = 0xffffff;
       this.bob.vel -= 4; // aterriza con un pequeño rebote
       this.onArrive(x, y, H);
     }
@@ -241,7 +251,7 @@ export class UnitView {
       ox += Math.sin(time * 90) * 3 * (this.hitT / 0.16);
     }
     const slowed = e.modifiers.some((m) => m.stat === 'moveSpeed' && m.multiplier < 1);
-    this.mesh.tint = this.hitT > 0.06 ? 0xff9c9c : slowed ? 0xc4e6ff : 0xffffff;
+    this.body.tint = this.frozenAt !== null ? 0xa9d8ff : this.hitT > 0.06 ? 0xff9c9c : slowed ? 0xc4e6ff : 0xffffff;
 
     this.body.scale.set(sx * this.facing, sy);
     this.body.position.set(ox * this.facing, oy);
@@ -269,7 +279,7 @@ export class UnitView {
         this.body.position.set(0, -fall * fall * H * 2.2);
         const stretch = 1 + fall * 0.25;
         this.body.scale.set(f / Math.sqrt(stretch), stretch);
-        this.mesh.tint = fall > 0.05 ? 0xffc48a : 0xffffff;
+        this.body.tint = fall > 0.05 ? 0xffc48a : 0xffffff;
         break;
       }
       case 'cobalt': {
@@ -278,7 +288,7 @@ export class UnitView {
         this.root.alpha = 0.5 + 0.5 * g;
         this.body.position.set(0, 0);
         this.body.scale.set(f * (0.85 + 0.15 * g), 0.15 + 0.85 * (1 - Math.pow(1 - g, 3)));
-        this.mesh.tint = p < 0.85 ? 0xd6f3ff : 0xffffff;
+        this.body.tint = p < 0.85 ? 0xd6f3ff : 0xffffff;
         break;
       }
       case 'jade': {
@@ -288,7 +298,7 @@ export class UnitView {
         this.root.alpha = 0.6 + 0.4 * g;
         this.body.position.set(0, 0);
         this.body.scale.set(f * (0.5 + 0.5 * g), over);
-        this.mesh.tint = 0xe2ffd0;
+        this.body.tint = 0xe2ffd0;
         break;
       }
       case 'ash': {
@@ -297,7 +307,7 @@ export class UnitView {
         this.root.alpha = Math.max(0, Math.min(1, p * 1.1 + flicker));
         this.body.position.set(0, 0);
         this.body.scale.set(f, 1);
-        this.mesh.tint = p < 0.85 ? 0x8b5cf6 : 0xffffff;
+        this.body.tint = p < 0.85 ? 0x8b5cf6 : 0xffffff;
         break;
       }
     }

@@ -1,5 +1,7 @@
 import { spawnStructure } from '../entities';
 import type { GameContent, PlayerState, Team, World } from '../types';
+import { createMapEvent } from '../systems/mapEvents';
+import type { MapEventKind } from '../types';
 import { Rng } from './rng';
 
 export interface MatchOptions {
@@ -9,6 +11,8 @@ export interface MatchOptions {
   decks: [string[], string[]];
   /** Desactiva los faros (útil para pruebas y duelos aislados del simulador de balance). */
   withStructures?: boolean;
+  /** Evento ambiental de la arena en la que se juega (p. ej. 'frost' en Cobalto). Ninguno por defecto. */
+  mapEvent?: MapEventKind | null;
 }
 
 function createPlayer(world: World, deck: string[]): PlayerState {
@@ -47,7 +51,9 @@ export function createMatch(opts: MatchOptions): World {
     structureMaxTotal: [1, 1],
     events: [],
     result: null,
+    mapEvent: null,
   } satisfies World as World;
+  if (opts.mapEvent) world.mapEvent = createMapEvent(opts.mapEvent, opts.seed, content.arena);
   world.players = [createPlayer(world, opts.decks[0]), createPlayer(world, opts.decks[1])];
 
   if (opts.withStructures !== false) {

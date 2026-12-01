@@ -82,3 +82,20 @@ Advertencia: las IAs con el mismo mazo son más defensivas que las personas. Las
 | Todas las cifras se calculan de los datos reales (`src/data/characters`, `rules.json`); no hay números escritos a mano | "Que sea tal y como en el juego": si cambia el equilibrio, la Colección cambia sola |
 | Lo que antes era solo texto ahora lleva número: alcance en casillas ("Cuerpo" si es cuerpo a cuerpo), **cadencia** (segundos entre golpes), **velocidad** (Lenta/Media/Rápida con casillas por segundo de `rules.json`) y **radio del área** (Pira). No se ha cambiado ningún número de combate | Petición: numerar lo que no tenía cifra, sin inventar ni tocar el equilibrio |
 | Ilustraciones recortadas de la referencia con `tools/cut-cards.py` → `src/client/assets/cards/<id>.webp` (sin marco ni cifras; se borra la insignia de coste). Marcos, insignias y cifras se dibujan en la interfaz con el color de cada Llama | Así un Guardián nuevo solo necesita su JSON y su ilustración (si falta, se usa su retrato) |
+
+## Eventos ambientales de las arenas — 01: Cobalto, CONGELACIÓN (diseño oficial)
+
+Referencia: `docs/referencias/evento-cobalto.webp`. Lógica: `src/sim/systems/mapEvents.ts`. Efectos: `src/client/render/FrostEventView.ts`. Pruebas: `tests/frost.test.ts`.
+
+| Decisión | Motivo |
+|---|---|
+| Solo en la arena Cobalto (`biomes.ts` → `mapEvent: 'frost'`). Temporizador aleatorio con generador propio (sembrado desde la semilla de la partida): primera activación a los 10–40 s, cada siguiente 10–40 s después del inicio de la anterior, máximo 4 | Reglas del usuario. El generador propio evita que el evento cambie el resto de tiradas de la partida |
+| Secuencia: Aviso 0–0,5 s · Carga 0,5–1 s · Expansión 1–1,5 s · Congelación 3 s · grietas en el último 0,6 s · recuperación hasta 5 s | Lámina de referencia |
+| La onda es **lógica**: su radio crece paso a paso desde el centro y congela a cada tropa en cuanto la alcanza; el dibujo sigue ese mismo radio | "La aplicación debe hacerse por la lógica, no por la animación" |
+| Congelada = `frozenTicks` (60 pasos exactos = 3,0 s): no se mueve, no apunta, no ataca (su recarga queda en pausa), no usa habilidades (ninguna, tampoco las que se disparan al recibir daño o al morir) y no se la puede empujar | Reglas del usuario; "morir congelada no activa habilidades" confirmado por el usuario |
+| Inmunes: tropas de Llama Cobalto (se mira la Llama real del personaje). Afecta a los dos jugadores. No afecta a faros | Reglas del usuario |
+| **Provisional**: las tropas que aún se están invocando (su segundo de aparición) no se congelan, igual que no se las puede atacar | Pendiente de que el usuario indique la regla (eligió "otra opción" sin texto) |
+| Una tropa ya alcanzada no se vuelve a congelar en la misma activación; no se acumula | Requisito técnico |
+| Fuera de Cobalto el juego es idéntico: el informe de equilibrio sale igual byte a byte | Comprobado con `npm run balance` antes y después |
+| **Arreglo**: las figuras (mallas deformables) ya no se agrupan con otras al dibujarse y el tinte se aplica al contenedor | Fallo de PixiJS: teñir una malla agrupada (golpe, ralentización, invocación) la convertía en rayas por la pantalla. Lo destapó la Congelación |
+| El frío tiñe la imagen del mapa y los faros, no a los personajes | Una capa extra a pantalla completa también provocaba el fallo anterior, y así las figuras se reconocen mejor |

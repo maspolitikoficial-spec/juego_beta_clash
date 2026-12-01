@@ -35,7 +35,7 @@ function laneFallback(world: World, e: Entity): Entity | null {
 
 export function updateTargeting(world: World): void {
   for (const e of world.entities) {
-    if (e.dead || e.deployTimer > 0 || e.damage <= 0) continue;
+    if (e.dead || e.deployTimer > 0 || e.damage <= 0 || e.frozenTicks > 0) continue;
     let t = getEntity(world, e.targetId);
     if (t && !isTargetable(t)) t = undefined;
     const inRange = !!t && gap(e, t) <= e.range;

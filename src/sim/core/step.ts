@@ -3,6 +3,7 @@ import { resolveCollisions } from '../systems/collision';
 import { updateCombat, updateProjectiles } from '../systems/combat';
 import { processDeaths } from '../systems/deaths';
 import { updateEnergy } from '../systems/energy';
+import { updateMapEvents } from '../systems/mapEvents';
 import { checkTimeEnd, updateClock } from '../systems/match';
 import { updateMovement } from '../systems/movement';
 import { updateStatus } from '../systems/status';
@@ -27,6 +28,7 @@ export function step(world: World, actions: readonly Action[] = []): void {
   updateClock(world);
   for (const a of actions) if (a.type === 'deploy') applyDeploy(world, a);
   updateEnergy(world);
+  updateMapEvents(world);
   updateStatus(world);
   updateTargeting(world);
   updateMovement(world);

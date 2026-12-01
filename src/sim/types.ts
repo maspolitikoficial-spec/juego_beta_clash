@@ -175,6 +175,12 @@ export interface Entity {
   targetId: number | null;
   retargetTimer: number;
   stunTimer: number;
+  /**
+   * Pasos de simulación que le quedan congelada por un evento del mapa (0 = libre). Mientras sea > 0 no se
+   * mueve, no ataca, no apunta, no usa habilidades y no se la puede empujar. Se cuenta en pasos (enteros)
+   * para que la duración sea exacta.
+   */
+  frozenTicks: number;
   modifiers: Modifier[];
   abilities: AbilityInstance[];
   /** Invisible para el rival: no se le puede apuntar (p. ej. Vey hasta su primer golpe). */
@@ -255,6 +261,9 @@ export type GameEvent =
   | { type: 'leap'; team: Team; entityId: number; from: Vec; to: Vec }
   | { type: 'zone'; zoneId: number; team: Team; pos: Vec; radius: number }
   | { type: 'phase'; phase: 'double' | 'overtime' }
+  | { type: 'mapEvent'; kind: MapEventKind; activation: number }
+  | { type: 'frozen'; entityId: number; ticks: number }
+  | { type: 'thawed'; entityId: number }
   | { type: 'matchEnd'; result: MatchResult };
 
 export interface DeployAction {
@@ -265,6 +274,30 @@ export interface DeployAction {
   y: number;
 }
 export type Action = DeployAction;
+
+// ---------- Eventos ambientales de las arenas ----------
+
+export type MapEventKind = 'frost';
+
+/** Estado de un evento ambiental durante la partida (p. ej. la Congelación de Cobalto). */
+export interface MapEventState {
+  kind: MapEventKind;
+  /** Generador propio: el evento no altera el resto de la aleatoriedad de la partida. */
+  rng: Rng;
+  /** Momento (s) de la próxima activación; Infinity si ya no quedan. */
+  nextAt: number;
+  activations: number;
+  maxActivations: number;
+  /** Inicio (s) de la activación en curso, o null si no hay ninguna. */
+  activeSince: number | null;
+  /** Centro de la onda (casillas) y radio que ya ha recorrido en este paso. */
+  center: Vec;
+  waveRadius: number;
+  /** Entidades ya alcanzadas por la onda en esta activación (para no aplicar el efecto dos veces). */
+  hit: Set<number>;
+  /** Momentos (s) de todas las activaciones, para pruebas y depuración. */
+  history: number[];
+}
 
 export interface World {
   content: GameContent;
@@ -289,4 +322,6 @@ export interface World {
   /** Eventos producidos en el último paso. Se vacían al empezar cada paso. */
   events: GameEvent[];
   result: MatchResult | null;
+  /** Evento ambiental de la arena (solo algunas arenas tienen uno). */
+  mapEvent: MapEventState | null;
 }

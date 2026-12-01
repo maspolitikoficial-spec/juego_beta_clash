@@ -2,7 +2,7 @@
  * Configuración visual y ambiental de cada mapa. Solo afecta al aspecto: las reglas son idénticas en todos.
  * Referencias en docs/referencias/ y criterios en docs/direccion-de-arte.md.
  */
-import type { Flame } from '../../sim';
+import type { Flame, MapEventKind } from '../../sim';
 import jadeUrl from '../assets/maps/corazon-de-jade.webp';
 import cumbreUrl from '../assets/maps/cumbre-de-cobalto.webp';
 import ruinasUrl from '../assets/maps/ruinas-del-eclipse.webp';
@@ -68,6 +68,8 @@ export interface Biome {
   rune: number | null;
   islet: 'crystal' | 'lilies' | 'ice' | 'ruin';
   wind: { base: number; gust: number; angle: number };
+  /** Evento ambiental propio de la arena (lógica en src/sim/systems/mapEvents.ts). */
+  mapEvent?: MapEventKind;
   grass: { color: number; tip: number; count: number } | null;
   footprints: { color: number } | null;
   /** Polvo que levantan las tropas al caminar. */
@@ -143,6 +145,7 @@ export const BIOMES: Record<BiomeId, Biome> = {
   cumbre: {
     id: 'cumbre',
     image: cumbreUrl,
+    mapEvent: 'frost',
     knots: { x: COMMON_X, y: COMMON_Y },
     unit: 40,
     name: 'Cumbre de Cobalto',

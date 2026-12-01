@@ -29,7 +29,7 @@ export function pathGoal(world: World, e: Entity, target: Vec): Vec {
 
 export function updateMovement(world: World): void {
   for (const e of world.entities) {
-    if (e.kind !== 'unit' || e.dead || e.deployTimer > 0 || e.stunTimer > 0) continue;
+    if (e.kind !== 'unit' || e.dead || e.deployTimer > 0 || e.stunTimer > 0 || e.frozenTicks > 0) continue;
     const t = getEntity(world, e.targetId);
     if (!t || gap(e, t) <= e.range) continue;
     const goal = pathGoal(world, e, t.pos);

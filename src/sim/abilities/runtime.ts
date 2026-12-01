@@ -15,6 +15,8 @@ export function instantiateAbilities(def: CharacterDef): AbilityInstance[] {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function each(world: World, self: Entity, fn: (effect: EffectDefinition<any>, ctx: AbilityContext<any>) => void): void {
+  // Una tropa congelada no puede usar ninguna habilidad.
+  if (self.frozenTicks > 0) return;
   for (const inst of self.abilities) {
     const effect = getEffect(inst.effectId);
     if (effect) fn(effect, { world, self, params: inst.params, state: inst.state });

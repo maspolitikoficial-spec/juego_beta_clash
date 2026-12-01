@@ -133,9 +133,10 @@ export class App {
 
   private buildBattle(): void {
     const deck = STARTER_DECK;
-    this.session = new GameSession({ content: this.content, difficulty: this.prefs.difficulty, playerDeck: deck, aiDeck: deck });
-    this.resultShown = false;
     const mapId = this.prefs.map === 'aleatorio' ? BIOME_ORDER[Math.floor(Math.random() * BIOME_ORDER.length)] : this.prefs.map;
+    // Cada arena puede traer su evento ambiental (de momento solo Cobalto: Congelación).
+    this.session = new GameSession({ content: this.content, difficulty: this.prefs.difficulty, playerDeck: deck, aiDeck: deck, mapEvent: BIOMES[mapId].mapEvent ?? null });
+    this.resultShown = false;
     this.renderer.reset(BIOMES[mapId]);
 
     this.hud = new BattleHud(this.content, this.portraits, {

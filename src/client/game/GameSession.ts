@@ -2,7 +2,7 @@
  * Una partida en curso en el cliente: avanza la simulación a paso fijo, recoge las jugadas del
  * jugador y de la IA, y entrega los eventos de cada fotograma al renderizador y a la interfaz.
  */
-import { RuleBasedAI, createMatch, step, type Action, type Difficulty, type GameContent, type GameEvent, type World } from '../../sim';
+import { RuleBasedAI, createMatch, step, type Action, type Difficulty, type GameContent, type GameEvent, type MapEventKind, type World } from '../../sim';
 
 export interface SessionOptions {
   content: GameContent;
@@ -10,6 +10,8 @@ export interface SessionOptions {
   playerDeck: string[];
   aiDeck: string[];
   seed?: number;
+  /** Evento ambiental de la arena elegida (p. ej. la Congelación de Cobalto). */
+  mapEvent?: MapEventKind | null;
 }
 
 export class GameSession {
@@ -21,7 +23,7 @@ export class GameSession {
 
   constructor(opts: SessionOptions) {
     const seed = opts.seed ?? (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-    this.world = createMatch({ content: opts.content, seed, decks: [opts.playerDeck, opts.aiDeck] });
+    this.world = createMatch({ content: opts.content, seed, decks: [opts.playerDeck, opts.aiDeck], mapEvent: opts.mapEvent ?? null });
     this.ai = new RuleBasedAI(1, opts.difficulty, seed ^ 0x5bd1e995);
   }
 
