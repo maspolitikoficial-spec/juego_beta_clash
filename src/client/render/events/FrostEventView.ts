@@ -16,47 +16,42 @@ import { MAP_SIZE } from '../../ambient/biomes';
 import type { Projection } from '../../maps/projection';
 import type { CombatFx } from '../CombatFx';
 import { ArenaEventView, clamp01, rand, type EventViewDeps } from './ArenaEventView';
+import { frostPatch, iceShell, iceSpike, softRing } from './eventTextures';
 
 const ICE = [0xe0f7ff, 0xbae6fd, 0x7dd3fc, 0xffffff];
 
 /** Capa de hielo de una tropa congelada. */
 class IceShell {
   readonly root = new Container();
-  private readonly shell = new Graphics();
   private readonly cracks = new Graphics();
   private readonly gleam: Sprite;
   private age = 0;
   private crackLevel = 0;
   private sparkT = rand(0.1, 0.5);
 
+  private readonly block: Sprite;
+
   constructor(readonly entityId: number, readonly h: number, glow: Texture) {
-    const w = h * 0.4;
-    const top = -h * 1.08;
-    // Bloque de hielo facetado: más ancho abajo, punta irregular arriba. Relleno muy translúcido.
-    const pts = [-w * 0.95, 0, -w, top * 0.45, -w * 0.7, top * 0.82, -w * 0.25, top, w * 0.2, top * 0.93, w * 0.75, top * 0.8, w, top * 0.42, w * 0.92, 0];
-    const s = this.shell;
-    s.poly(pts).fill({ color: 0xa5ddff, alpha: 0.3 });
-    s.poly(pts).stroke({ width: 2.4, color: 0xe6f8ff, alpha: 0.9, join: 'round' });
-    // Facetas interiores y reflejos.
-    s.moveTo(-w * 0.25, top).lineTo(-w * 0.1, top * 0.5).lineTo(-w * 0.95, 0).stroke({ width: 1.4, color: 0xffffff, alpha: 0.35 });
-    s.moveTo(w * 0.75, top * 0.8).lineTo(w * 0.15, top * 0.45).lineTo(w * 0.92, 0).stroke({ width: 1.4, color: 0xffffff, alpha: 0.3 });
-    s.moveTo(-w * 0.1, top * 0.5).lineTo(w * 0.15, top * 0.45).stroke({ width: 1.2, color: 0xffffff, alpha: 0.3 });
-    s.poly([-w * 0.78, top * 0.7, -w * 0.62, top * 0.86, -w * 0.5, top * 0.3, -w * 0.66, top * 0.2]).fill({ color: 0xffffff, alpha: 0.35 });
-    // Cristales pequeños en la base.
-    for (const [x, sz] of [[-w * 1.05, 0.22], [-w * 0.55, 0.14], [w * 0.6, 0.18], [w * 1.08, 0.26]] as const) {
-      const ch = h * sz;
-      s.poly([x - ch * 0.22, 2, x, -ch, x + ch * 0.22, 2]).fill({ color: 0xcdeeff, alpha: 0.75 }).stroke({ width: 1.2, color: 0xffffff, alpha: 0.8 });
-    }
-    // Escarcha en el suelo, bajo el bloque.
-    s.ellipse(0, 1, w * 1.35, h * 0.12).fill({ color: 0xe6f6ff, alpha: 0.35 });
+    // Bloque de hielo de la lámina: cristal facetado y translúcido que envuelve a la tropa entera (se ve su silueta).
+    this.block = new Sprite(iceShell(h, entityId % 3));
+    this.block.anchor.set(0.5, 1);
+    this.block.position.set(0, h * 0.08);
+    this.block.alpha = 0.92;
+    // Escarcha a sus pies.
+    const base = new Sprite(frostPatch(entityId % 4));
+    base.anchor.set(0.5);
+    base.width = h * 1.4;
+    base.height = h * 0.45;
+    base.position.set(0, 2);
+    base.alpha = 0.9;
     this.gleam = new Sprite(glow);
     this.gleam.anchor.set(0.5);
     this.gleam.blendMode = 'add';
     this.gleam.tint = 0x9fdcff;
-    this.gleam.width = this.gleam.height = h * 1.1;
-    this.gleam.position.set(0, top * 0.5);
-    this.gleam.alpha = 0.25;
-    this.root.addChild(this.gleam, this.shell, this.cracks);
+    this.gleam.width = this.gleam.height = h * 1.5;
+    this.gleam.position.set(0, -h * 0.55);
+    this.gleam.alpha = 0.3;
+    this.root.addChild(base, this.gleam, this.block, this.cracks);
     this.root.scale.set(1, 0);
   }
 
@@ -64,9 +59,10 @@ class IceShell {
   update(dt: number, time: number, left: number, combat: CombatFx): void {
     this.age += dt;
     // Crece desde el suelo en 0,22 s con un pequeño rebote.
-    const g = clamp01(this.age / 0.22);
-    this.root.scale.set(1 + (1 - g) * 0.15, g < 1 ? g * (1.12 - 0.12 * g) : 1);
-    this.gleam.alpha = 0.2 + 0.1 * Math.sin(time * 3 + this.entityId);
+    const g = clamp01(this.age / 0.25);
+    this.root.scale.set(1 + (1 - g) * 0.2, g < 1 ? g * (1.14 - 0.14 * g) : 1);
+    this.gleam.alpha = 0.22 + 0.12 * Math.sin(time * 3 + this.entityId);
+    this.block.alpha = 0.86 + 0.08 * Math.sin(time * 2 + this.entityId);
     // Destellos sueltos.
     this.sparkT -= dt;
     if (this.sparkT <= 0) {
@@ -86,17 +82,20 @@ class IceShell {
   }
 
   private addCrack(): void {
-    const w = this.h * 0.4;
+    const w = this.h * 0.45;
     let x = rand(-0.6, 0.6) * w;
-    let y = -this.h * rand(0.25, 0.95);
+    let y = -this.h * rand(0.35, 1.15);
     const pts = [x, y];
     for (let i = 0; i < 4; i++) {
       x += rand(-0.25, 0.25) * w;
       y += rand(0.08, 0.16) * this.h;
       pts.push(x, y);
     }
-    this.cracks.poly(pts, false).stroke({ width: 2.2, color: 0xffffff, alpha: 0.95, cap: 'round', join: 'round' });
-    this.cracks.poly(pts.map((v, i) => (i % 2 ? v + 1.5 : v + 1)), false).stroke({ width: 1.2, color: 0x3b82f6, alpha: 0.6 });
+    this.cracks.poly(pts.map((v, i) => (i % 2 ? v + 1.5 : v + 1)), false).stroke({ width: 3, color: 0x1e3a8a, alpha: 0.55, cap: 'round', join: 'miter' });
+    this.cracks.poly(pts, false).stroke({ width: 2.4, color: 0xffffff, alpha: 1, cap: 'round', join: 'miter' });
+    // Ramita.
+    const m = 2 * 2;
+    this.cracks.moveTo(pts[m], pts[m + 1]).lineTo(pts[m] + rand(-0.3, 0.3) * w, pts[m + 1] + rand(0.05, 0.15) * this.h).stroke({ width: 1.6, color: 0xffffff, alpha: 0.9 });
   }
 
   /** Fase 6: el hielo estalla en esquirlas. */
@@ -120,31 +119,46 @@ class IceShell {
 export class FrostEventView extends ArenaEventView {
   private readonly wave = new Graphics();
   private readonly core: Sprite;
-  private frostPatches: Sprite[] = [];
+  private frostPatches: { s: Sprite; sx: number; sy: number; on: number }[] = [];
+  /** Muro de carámbanos que avanza con la onda (sprites reutilizados). */
+  private readonly spikeWall: { s: Sprite; a: number; h: number; ph: number }[] = [];
+  private readonly ringSprite: Sprite;
   private shells = new Map<number, IceShell>();
   private tintA = 0;
   private lastActivation = -1;
   private snowAcc = 0;
   private glitterAcc = 0;
-  private spikeAcc = 0;
   private readonly proj: Projection;
   private readonly combat: CombatFx;
   private readonly units: Container;
   private readonly glow: Texture;
-  private readonly soft: Texture;
   private readonly reduced: boolean;
 
   constructor(d: EventViewDeps) {
     super(d);
-    ({ proj: this.proj, combat: this.combat, units: this.units, glow: this.glow, soft: this.soft, reduced: this.reduced } = d);
+    ({ proj: this.proj, combat: this.combat, units: this.units, glow: this.glow, reduced: this.reduced } = d);
     this.tintColor = 0x8cc4ff;
     this.core = new Sprite(this.glow);
     this.core.anchor.set(0.5);
     this.core.blendMode = 'add';
     this.core.tint = 0x8fd6ff;
     this.core.alpha = 0;
+    this.ringSprite = new Sprite(softRing());
+    this.ringSprite.anchor.set(0.5);
+    this.ringSprite.blendMode = 'add';
+    this.ringSprite.tint = 0x7cc8ff;
+    this.ringSprite.alpha = 0;
     this.air.addChild(this.core);
-    this.ground.addChild(this.wave);
+    this.ground.addChild(this.ringSprite, this.wave);
+    // Carámbanos del muro: tantos como quepan alrededor del anillo.
+    const n = this.reduced ? 40 : 84;
+    for (let i = 0; i < n; i++) {
+      const sp = new Sprite(iceSpike());
+      sp.anchor.set(0.5, 1);
+      sp.visible = false;
+      this.units.addChild(sp);
+      this.spikeWall.push({ s: sp, a: (i / n) * Math.PI * 2 + rand(-0.03, 0.03), h: rand(0.6, 1.25), ph: rand(0, 6.3) });
+    }
   }
 
   private getUnit(id: number) {
@@ -224,7 +238,6 @@ export class FrostEventView extends ArenaEventView {
     // Carga: escarcha en el suelo, cristales en el aire y brillo creciente en el centro.
     if (active && t >= P1 && t < P3) {
       const k = clamp01((t - P1) / FROST.charge);
-      for (const p of this.frostPatches) p.alpha = Math.max(p.alpha, 0.55 * k);
       this.glitterAcc += 40 * density * dt;
       while (this.glitterAcc >= 1) {
         this.glitterAcc -= 1;
@@ -236,6 +249,19 @@ export class FrostEventView extends ArenaEventView {
       }
       this.core.position.set(cx, cy);
       this.core.width = this.core.height = 80 + 260 * k;
+      // Remolinos de energía gélida que giran y se cierran sobre el centro (fase de carga de la lámina).
+      this.wave.clear();
+      for (let i = 0; i < 4; i++) {
+        const base = time * 3.2 + (i * Math.PI) / 2;
+        const rad = this.proj.unit * (7 - 4 * k) * (0.85 + i * 0.1);
+        const pts: number[] = [];
+        for (let j = 0; j <= 16; j++) {
+          const a = base + (j / 16) * 1.6;
+          pts.push(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.5);
+        }
+        this.wave.poly(pts, false).stroke({ width: 10, color: 0x3b9dff, alpha: 0.18 * k, cap: 'round' });
+        this.wave.poly(pts, false).stroke({ width: 3.5, color: 0xbfe9ff, alpha: 0.85 * k, cap: 'round' });
+      }
       this.core.alpha = 0.25 + 0.5 * k;
       shake = 2 + 2 * k;
     } else {
@@ -243,29 +269,24 @@ export class FrostEventView extends ArenaEventView {
     }
 
     // Expansión: la onda dibujada sigue exactamente al radio lógico de la simulación.
-    this.wave.clear();
+    if (!(active && t >= P1 && t < P2)) this.wave.clear();
     if (active && t >= P2 && t < P3 + 0.25) {
       const k = clamp01((t - P2) / FROST.expand);
       const R = k * this.fullRadius(world);
       const fade = t < P3 ? 1 : 1 - (t - P3) / 0.25;
-      this.drawWave(world, R, fade);
-      if (t < P3) {
-        shake = 6;
-        this.spikeAcc += 50 * density * dt;
-        while (this.spikeAcc >= 1) {
-          this.spikeAcc -= 1;
-          const a = rand(0, Math.PI * 2);
-          const sx = (ev?.center.x ?? 9) + Math.cos(a) * R;
-          const sy = (ev?.center.y ?? 15) + Math.sin(a) * R;
-          if (sx < 0 || sy < 0 || sx > world.arena.width || sy > world.arena.height) continue;
-          this.combat.spikes(this.proj.x(sx), this.proj.y(sy), 2, rand(0.5, 0.9), [0x7dd3fc, 0xe0f2fe, 0xbae6fd], 10);
-        }
-      }
+      this.drawWave(world, R, fade, time);
+      if (t < P3) shake = 6;
+      // La escarcha aparece donde ya ha pasado la onda.
+      for (const p of this.frostPatches) if (!p.on && Math.hypot(p.sx - (ev?.center.x ?? 9), p.sy - (ev?.center.y ?? 15)) <= R) p.on = 1;
+    } else {
+      for (const w of this.spikeWall) w.s.visible = false;
+      this.ringSprite.alpha = Math.max(0, this.ringSprite.alpha - dt * 3);
     }
+    for (const p of this.frostPatches) if (p.on && active && t < P4) p.s.alpha = Math.min(0.85, p.s.alpha + dt * 3);
 
     // Recuperación: la escarcha se funde poco a poco.
     if (!active || t > P4) {
-      for (const p of this.frostPatches) p.alpha = Math.max(0, p.alpha - dt * 0.6);
+      for (const p of this.frostPatches) p.s.alpha = Math.max(0, p.s.alpha - dt * 0.6);
       if (!active) this.clearPatches(false);
     }
 
@@ -293,44 +314,72 @@ export class FrostEventView extends ArenaEventView {
     return Math.hypot(dx, dy) + 1;
   }
 
-  /** Onda helada: anillo proyectado sobre la imagen del mapa, con halo, filo blanco y estela de escarcha. */
-  private drawWave(world: World, R: number, fade: number): void {
+  /**
+   * Onda helada de la lámina: anillo de luz azul y, sobre él, un muro de carámbanos que brotan del suelo, se
+   * alzan y se rompen mientras avanza. El radio es exactamente el de la onda lógica.
+   */
+  private drawWave(world: World, R: number, fade: number, time: number): void {
     const ev = world.mapEvent!;
+    const g = this.wave;
     const ring = (r: number): number[] => {
       const pts: number[] = [];
-      for (let i = 0; i < 64; i++) {
-        const a = (i / 64) * Math.PI * 2;
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
         pts.push(this.proj.x(ev.center.x + Math.cos(a) * r), this.proj.y(ev.center.y + Math.sin(a) * r));
       }
       return pts;
     };
-    const g = this.wave;
-    if (R > 0.6) g.poly(ring(Math.max(0, R - 1.6))).fill({ color: 0xbfe6ff, alpha: 0.12 * fade });
-    g.poly(ring(R)).stroke({ width: 26, color: 0x3b9dff, alpha: 0.18 * fade });
-    g.poly(ring(R)).stroke({ width: 12, color: 0x7dd3fc, alpha: 0.5 * fade });
-    g.poly(ring(R)).stroke({ width: 4, color: 0xffffff, alpha: 0.95 * fade });
-    if (R > 1.2) g.poly(ring(R - 1)).stroke({ width: 2, color: 0xe0f2fe, alpha: 0.4 * fade });
+    // Zona ya helada (dentro del anillo): velo azul claro.
+    if (R > 0.6) g.poly(ring(R)).fill({ color: 0xcfe9ff, alpha: 0.1 * fade });
+    // Anillo luminoso (sprite suave, en perspectiva).
+    const rx = Math.abs(this.proj.x(ev.center.x + R) - this.proj.x(ev.center.x - R)) / 2;
+    const ry = Math.abs(this.proj.y(ev.center.y + R) - this.proj.y(ev.center.y - R)) / 2;
+    this.ringSprite.position.set(this.proj.x(ev.center.x), this.proj.y(ev.center.y));
+    this.ringSprite.width = rx * 2.12;
+    this.ringSprite.height = ry * 2.12;
+    this.ringSprite.alpha = 0.7 * fade;
+    g.poly(ring(R)).stroke({ width: 3, color: 0xffffff, alpha: 0.9 * fade });
+    // Muro de carámbanos sobre el anillo (solo los que caen dentro del campo).
+    const unit = this.proj.unit;
+    for (const w of this.spikeWall) {
+      const sx = ev.center.x + Math.cos(w.a) * R;
+      const sy = ev.center.y + Math.sin(w.a) * R;
+      const inside = sx > 0.2 && sy > 0.2 && sx < world.arena.width - 0.2 && sy < world.arena.height - 0.2;
+      w.s.visible = inside && fade > 0.02;
+      if (!w.s.visible) continue;
+      const x = this.proj.x(sx);
+      const y = this.proj.y(sy);
+      const grow = 0.75 + 0.25 * Math.sin(time * 14 + w.ph);
+      w.s.position.set(x, y);
+      w.s.zIndex = y;
+      w.s.height = unit * 2.6 * w.h * grow * (0.4 + 0.6 * fade);
+      w.s.width = unit * 0.8 * w.h;
+      w.s.rotation = Math.cos(w.a) * 0.25;
+      w.s.alpha = Math.min(1, fade * 1.2);
+    }
   }
 
   private startFrost(): void {
     this.clearPatches(true);
-    const n = this.reduced ? 14 : 28;
+    // Escarcha cristalina repartida por el campo; se revela cuando la onda pasa por encima.
+    const n = this.reduced ? 18 : 36;
     for (let i = 0; i < n; i++) {
-      const s = new Sprite(this.soft);
+      const s = new Sprite(frostPatch(i % 4));
       s.anchor.set(0.5);
-      s.tint = i % 3 ? 0xe8f6ff : 0xbfe3ff;
-      s.position.set(rand(0.05, 0.95) * MAP_SIZE.width, rand(0.08, 0.92) * MAP_SIZE.height);
-      s.width = rand(90, 220);
-      s.height = s.width * rand(0.35, 0.55);
+      const sx = rand(0.5, 17.5);
+      const sy = rand(1, 29);
+      s.position.set(this.proj.x(sx), this.proj.y(sy));
+      s.width = rand(130, 260);
+      s.height = s.width * 0.5;
       s.alpha = 0;
       this.ground.addChildAt(s, 0);
-      this.frostPatches.push(s);
+      this.frostPatches.push({ s, sx, sy, on: 0 });
     }
   }
 
   private clearPatches(force: boolean): void {
-    if (!force && this.frostPatches.some((p) => p.alpha > 0)) return;
-    for (const p of this.frostPatches) p.destroy();
+    if (!force && this.frostPatches.some((p) => p.s.alpha > 0)) return;
+    for (const p of this.frostPatches) p.s.destroy();
     this.frostPatches = [];
   }
 
@@ -338,6 +387,7 @@ export class FrostEventView extends ArenaEventView {
     for (const s of this.shells.values()) s.destroy();
     this.shells.clear();
     this.clearPatches(true);
+    for (const w of this.spikeWall) w.s.destroy();
     super.destroy();
   }
 }
