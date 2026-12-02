@@ -1,9 +1,9 @@
 {
  "note": "Valores del Maestro entrenados por autojuego (tools/train-ai.ts). Vacío = valores de siempre.",
- "winRateVsPrevious": 0.496,
- "games": 768,
+ "winRateVsPrevious": 0.517,
+ "games": 18576,
  "attackAt": 7.3,
- "defendDepth": 1,
+ "defendDepth": -0.4,
  "tuning": {
   "horizon": 4,
   "elixirHp": 260,
@@ -11,7 +11,7 @@
   "wPost": 1.5,
   "wUnit": 0.6,
   "wScore": 3000,
-  "minThreatValue": 2,
+  "minThreatValue": 1.67,
   "minThreatEnergy": 6,
   "rangedBehind": 4,
   "meleeBehind": 1.8,
@@ -19,8 +19,8 @@
   "counterPushHp": 1200,
   "counterPushEnergy": 5,
   "tankMargin": 1.5,
-  "slowY": 25.8,
-  "fastY": 18,
-  "laneTie": 200
+  "slowY": 25.76,
+  "fastY": 18.54,
+  "laneTie": 277.8
  }
 }

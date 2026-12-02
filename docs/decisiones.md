@@ -346,3 +346,15 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   fotogramas por segundo). En móvil el lienzo de la apertura usa densidad 1,5× (fluidez y batería).
 - **Faros laterales +20 %** (pedido del usuario): 1.800 → **2.160** en los dos equipos. `npm run balance`: duración
   media 196 → 203 s; faros apagados por partida 2,06 → 1,76.
+
+## IA Maestro entrenada por autojuego (diciembre 2026)
+- Pedido del usuario: entrenar la IA en dificultad máxima. `tools/train-ai.ts`: 120 rondas, **18.576 partidas** Maestro
+  contra Maestro en las seis variantes de arena y los dos bandos; cada cambio se adopta solo si gana ≥ 56 % y se
+  confirma con partidas nuevas. Resultado en `src/sim/ai/maestro-tuning.json` e informe en `docs/ai-training.md`.
+- Adoptado: defiende antes (`defendDepth` 1 → −0,4), responde a amenazas algo menores, suelta las tropas rápidas un
+  poco más atrás y elige carril con más margen. Prueba final: **51,7 %** contra el Maestro anterior (720 partidas;
+  mejora pequeña, casi en el margen de azar). Maestro contra Aprendiz: 88 % → **94 %**.
+- Las partidas también buscaban fallos (valores imposibles, tropas fuera del mapa o atascadas, partidas sin fin):
+  **ninguno** en las 18.576.
+- Límite real: la IA decide con reglas y una simulación corta; para dar un salto mayor haría falta otra forma de
+  decidir (búsqueda más larga o aprendizaje con redes), que es más cara en el móvil.
