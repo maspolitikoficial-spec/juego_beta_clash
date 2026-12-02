@@ -48,14 +48,6 @@ const NAV_Y1 = 1416;
 /** Zona de las pestañas (paneles). */
 const PANEL = [16, 200, 1070, 1258] as const;
 
-const ICONS = {
-  trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5c542" stroke="#5a3a0a" stroke-width="1.5" d="M7 3h10v4a5 5 0 0 1-10 0V3Z"/><path fill="none" stroke="#f5c542" stroke-width="2" d="M7 5H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3"/><path fill="#d49a2a" stroke="#5a3a0a" stroke-width="1.5" d="M10 12h4v4h3v4H7v-4h3z"/></svg>',
-  faro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#c084fc" stroke="#3b0764" stroke-width="1.5" d="M12 2l4 7-4 4-4-4z"/><path fill="#9ca3af" stroke="#1f2937" stroke-width="1.5" d="M8 13h8l1 9H7z"/><path fill="#fde68a" d="M11 15h2v3h-2z"/></svg>',
-  swords: '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="#e5e7eb" stroke-width="2.4" d="M4 4l11 11M20 4L9 15"/><path stroke="#f5c542" stroke-width="2.6" d="M13 17l4 4M11 17l-4 4"/></svg>',
-  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="#f5c542" stroke="#5a3a0a" stroke-width="1.5"/><path fill="none" stroke="#f5c542" stroke-width="2.4" d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
-  crown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5c542" stroke="#5a3a0a" stroke-width="1.5" d="M3 8l5 4 4-7 4 7 5-4-2 11H5z"/></svg>',
-};
-
 export interface MenuOptions {
   content: GameContent;
   portraits: Portraits;
@@ -121,17 +113,10 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     render();
   };
 
-  function chip(x0: number, x1: number, icon: string, value: string, label: string): HTMLElement {
-    // El icono está pintado en la maqueta: aquí solo va la cifra real.
-    void icon;
+  /** Cifra real sobre una ficha pintada de la maqueta (el icono ya está pintado). */
+  function chip(x0: number, x1: number, value: string, label: string): HTMLElement {
     return h('div', { class: 'm-chip', 'data-fx': 'coin', style: box(x0, 28, x1, 78), title: label, 'aria-label': `${label}: ${value}` },
       h('span', { class: 'm-chip-value' }, value));
-  }
-
-  function span(html: string, cls: string): HTMLElement {
-    const s = h('span', { class: cls });
-    s.innerHTML = html;
-    return s;
   }
 
   function hotspot(coords: string, label: string, onClick: () => void, cls = '', fx = 'spark'): HTMLButtonElement {
@@ -170,8 +155,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     nodes.push(hotspot(box(332, 898, 754, 1078), `Jugar contra la IA (${DIFFICULTIES.find((d) => d.id === difficulty)!.name}, ${map.name})`, () => opts.onPlay(difficulty, currentMap()), 'm-play', 'gold'));
     nodes.push(hotspot(box(214, 1082, 512, 1196), 'Duelo 1 contra 1: elegir rival y arena', () => { modal = 'duelo'; render(); }, 'm-duel', 'clash'));
     nodes.push(h('button', { class: 'm-locked', 'data-fx': 'locked', style: box(574, 1082, 868, 1196), type: 'button', 'aria-label': 'Arena clasificatoria: próximamente',
-      onclick: () => flash('La Arena clasificatoria llegará con las partidas en línea.') },
-      span(ICONS.lock, 'm-lock'), h('span', { class: 'm-soon' }, 'Próximamente')));
+      onclick: () => flash('La Arena clasificatoria llegará con las partidas en línea.') }));
     return nodes;
   }
 
@@ -329,9 +313,9 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         h('span', { class: 'm-level' }, h('span', { class: 'm-gold' }, `Nv. ${lvl.level}`),
           h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })))),
       // Estadísticas reales en las fichas superiores.
-      chip(508, 562, ICONS.trophy, String(profile.wins), 'Victorias'),
-      chip(708, 792, ICONS.faro, String(profile.faros), 'Faros apagados'),
-      chip(936, 1012, ICONS.swords, String(profile.matches), 'Partidas jugadas'),
+      chip(508, 562, String(profile.wins), 'Victorias'),
+      chip(708, 792, String(profile.faros), 'Faros apagados'),
+      chip(936, 1012, String(profile.matches), 'Partidas jugadas'),
       // Buzón (novedades) y ajustes.
       hotspot(box(20, 118, 96, 186), 'Novedades de la versión', () => {
         modal = 'novedades';

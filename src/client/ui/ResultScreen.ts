@@ -23,6 +23,7 @@ export function resultPanel(
       h('h2', { id: 'result-title', class: 'result-title' }, title),
       h('p', { class: 'muted' }, REASONS[result.reason](won)),
       h('p', { class: 'reward' }, `+${reward.xp} PX` + (reward.levelUp ? ' · ¡Subes de nivel!' : '')),
+      h('p', { class: 'muted small' }, 'También avanza tu Ruta de Velaria.'),
       h('dl', { class: 'result-stats' },
         h('div', {}, h('dt', {}, 'Faros apagados'), h('dd', {}, `${result.score[0]} – ${result.score[1]}`)),
         h('div', {}, h('dt', {}, 'Vida de tus faros'), h('dd', {}, pct(result.structureHealth[0]))),

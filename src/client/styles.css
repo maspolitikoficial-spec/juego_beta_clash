@@ -781,3 +781,16 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .rt-state, .rt-claim { top: calc(var(--by) + 18cqh); }
 .rt-item { -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); }
 .rt-final .rt-item { width: 40cqh; height: 44cqh; bottom: -26cqh; }
+
+/* Resultado: cabe siempre en el campo (en móviles pequeños se compacta y, si hace falta, se desplaza). */
+.overlay { overflow-y: auto; padding: 10px; }
+.overlay .panel { max-height: 100%; overflow-y: auto; }
+@media (max-height: 760px), (max-width: 420px) {
+  .result .panel { padding: 14px 14px; gap: 8px; }
+  .result .result-title { font-size: 30px !important; }
+  .result .result-stats div { padding: 5px 6px; }
+  .result .actions { flex-direction: row; }
+  .result .actions button { flex: 1; padding-block: 10px; }
+}
+/* Menú v2: el candado y "Próximamente" están pintados en la maqueta. */
+.m-locked { background: transparent; backdrop-filter: none; }
