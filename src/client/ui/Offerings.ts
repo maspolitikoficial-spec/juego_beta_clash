@@ -6,8 +6,8 @@
  * saltarla o recargar la página no concede nada más.
  */
 import type { Flame, GameContent } from '../../sim';
-import { FLAMES, OFFERINGS, OFFERING_ORDER, COSMETICS, type OfferingKind } from '../../economy/config';
-import type { Economy, OpeningRecord, Reward } from '../../economy/economy';
+import { FLAMES, OFFERINGS, OFFERING_ORDER, OFFERING_SLOTS, OFFERING_STORAGE_CAP, COSMETICS, openingTime, type OfferingKind } from '../../economy/config';
+import { slotProgress, slotRemaining, type Economy, type OpeningRecord, type Reward } from '../../economy/economy';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import { h } from './dom';
@@ -25,6 +25,16 @@ const ESSENCE_ICON: Record<Flame, string> = { amber: 'esencia-ambar', cobalt: 'e
 export const fmt = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const pct = (p: number): string => `${(p * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`;
 const range = ([a, b]: [number, number]): string => `${fmt(a)}–${fmt(b)}`;
+/** Duración legible: 3 h, 9 h 30 min, 45 min, 20 s. */
+export function fmtTime(ms: number): string {
+  const s = Math.ceil(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return m ? `${h} h ${m} min` : `${h} h`;
+  if (m > 0) return `${m} min ${String(s % 60).padStart(2, '0')} s`;
+  return `${s} s`;
+}
+
 const diamonds = (kind: OfferingKind): string => '◆'.repeat(kind === 'celestial' ? 5 : kind === 'primordial' ? 4 : 2);
 
 export interface OfferingsUi {
@@ -32,6 +42,9 @@ export interface OfferingsUi {
   portraits: Portraits;
   economy: Economy;
   onView(kind: OfferingKind): void;
+  /** Hora de confianza (ms). */
+  now(): number;
+  onClaimSlot(slot: number): void;
   onTestGrant(): void;
   onTestChallenges(): void;
 }
@@ -60,16 +73,38 @@ export function offeringsPanel(ui: OfferingsUi, style: string): HTMLElement {
       h('img', { src: art(`${k}-icono`), alt: '' }),
       h('span', { class: 'of-count' }, `×${counts.get(k)}`),
       h('span', { class: 'of-tile-name' }, OFFERINGS[k].name.replace('Ofrenda ', '')),
-      h('span', { class: 'of-tile-rarity' }, diamonds(k))));
+      h('span', { class: 'of-tile-rarity' }, diamonds(k)),
+      h('span', { class: 'of-tile-time' }, fmtTime(openingTime(k)))));
+  // Ranuras de apertura.
+  const now = ui.now();
+  const slots = h('div', { class: 'of-slots' }, ...Array.from({ length: OFFERING_SLOTS }, (_, i) => {
+    const sl = e.slots[i];
+    if (!sl) return h('div', { class: 'of-slot empty' }, h('span', { class: 'of-slot-num' }, String(i + 1)), h('span', { class: 'of-slot-empty' }, 'Ranura libre'), h('span', { class: 'm-muted small' }, 'Elige una Ofrenda del almacén'));
+    const k = sl.item.kind;
+    const left = slotRemaining(sl, now);
+    const done = left <= 0;
+    return h('div', { class: `of-slot of-${k}${done ? ' ready' : ''}`, style: `--c:${OFFERING_COLOR[k]}`, 'data-slot': i },
+      h('span', { class: 'of-slot-num' }, String(i + 1)),
+      h('img', { src: art(`${k}-icono`), alt: '' }),
+      h('span', { class: 'of-slot-name' }, OFFERINGS[k].name.replace('Ofrenda ', '')),
+      h('span', { class: 'of-slot-bar' }, h('span', { style: `width:${slotProgress(sl, now) * 100}%` })),
+      done
+        ? h('button', { class: 'btn-primary of-slot-claim', type: 'button', 'data-fx': 'chest', onclick: () => ui.onClaimSlot(i) }, 'Reclamar')
+        : h('span', { class: 'of-slot-time', 'data-ends': sl.endsAt }, fmtTime(left)));
+  }));
   return h('section', { class: 'm-panel of-panel', style, 'aria-label': 'Ofrendas' },
     h('h2', { class: 'm-panel-title' }, 'Ofrendas'),
-    resources(e),
+    h('h3', { class: 'of-h3' }, 'Aperturas', h('small', {}, ` ${e.slots.filter(Boolean).length} / ${OFFERING_SLOTS}`)),
+    slots,
+    h('h3', { class: 'of-h3' }, 'Almacén', h('small', {}, ` ${e.offerings.length} / ${OFFERING_STORAGE_CAP}${e.offerings.length >= OFFERING_STORAGE_CAP ? ' · lleno' : ''}`)),
     e.pendingCompensations > 0 ? h('p', { class: 'm-muted small' }, `Cosméticos repetidos pendientes de compensar: ${e.pendingCompensations} (la compensación se fijará más adelante).`) : null,
     owned.length
       ? h('div', { class: 'of-grid' }, ...tiles)
       : h('div', { class: 'of-empty' },
         h('p', {}, 'No tienes Ofrendas.'),
         h('p', { class: 'm-muted' }, 'Se consiguen en eventos, misiones, logros y recompensas de temporada (próximamente). Contienen fragmentos de Guardianes, oro, esencias y, con suerte, reliquias y cosméticos.')),
+    h('h3', { class: 'of-h3' }, 'Recursos'),
+    resources(e),
     h('details', { class: 'of-test' },
       h('summary', {}, 'Pruebas (temporal)'),
       h('p', { class: 'm-muted small' }, 'Mientras no existan eventos ni desafíos, estos botones permiten probar el sistema. Se quitarán al implementarlos.'),
@@ -80,9 +115,11 @@ export function offeringsPanel(ui: OfferingsUi, style: string): HTMLElement {
 }
 
 /** Ficha de una Ofrenda: ilustración, contenido posible y botón de abrir. */
-export function offeringSheet(kind: OfferingKind, count: number, onOpen: () => void, onClose: () => void): HTMLElement {
+export function offeringSheet(kind: OfferingKind, count: number, freeSlot: number, onOpen: () => void, onClose: () => void): HTMLElement {
   const d = OFFERINGS[kind];
   const rows: [string, string][] = [
+    ['Apertura', `${fmtTime(openingTime(kind))}${kind === 'primordial' ? ' (3 veces la elemental)' : kind === 'celestial' ? ' (5 veces la elemental)' : ''}`],
+    ['Requisitos', 'Ninguno'],
     ['Fragmentos', `${range(d.fragments)} · ${d.flame ? `80 % de un Guardián de ${FLAME_NAMES[d.flame]}, 20 % de otro` : 'de cualquier Guardián'}`],
     ['Oro', range(d.gold)],
     ['Esencia', `${range(d.essence.amount)} · ${pct(d.essence.chance)}${d.flame ? ` · solo de ${FLAME_NAMES[d.flame]}` : ' · de cualquier elemento'}`],
@@ -97,7 +134,8 @@ export function offeringSheet(kind: OfferingKind, count: number, onOpen: () => v
       h('p', { class: 'm-muted' }, d.description),
       h('dl', { class: 'of-table' }, ...rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
       h('div', { class: 'm-actions' },
-        h('button', { class: 'btn-primary', id: 'of-open', type: 'button', onclick: onOpen, disabled: count <= 0 }, count > 0 ? `Abrir (tienes ${count})` : 'No te quedan'),
+        h('button', { class: 'btn-primary', id: 'of-open', type: 'button', onclick: onOpen, disabled: count <= 0 || freeSlot < 0 },
+          count <= 0 ? 'No te quedan' : freeSlot < 0 ? 'Las 3 ranuras están ocupadas' : `Empezar a abrir en la ranura ${freeSlot + 1} (tienes ${count})`),
         h('button', { class: 'btn-ghost', type: 'button', onclick: onClose }, 'Volver'))));
   return wrap;
 }

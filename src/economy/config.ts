@@ -157,3 +157,18 @@ export const ROUTE_REWARDS: RouteReward[] = [
  * pero aparte del nivel de cuenta). **Provisional, pendiente del usuario**: 450 por hito ≈ 50 partidas ≈ 2–3 horas.
  */
 export const ROUTE_XP_PER_LEVEL = 450;
+
+// ---------- Almacén, ranuras y tiempos de apertura ----------
+
+/** Ofrendas guardadas como máximo (de cualquier tipo). */
+export const OFFERING_STORAGE_CAP = 10;
+/** Aperturas simultáneas. */
+export const OFFERING_SLOTS = 3;
+/**
+ * Tiempo base de apertura (X), en milisegundos. **Valor provisional pendiente del usuario** (3 horas): se cambia
+ * solo aquí y todos los tiempos se recalculan.
+ */
+export const BASE_OFFERING_TIME = 3 * 60 * 60 * 1000;
+/** Multiplicador de X por tipo: elementales X, Primordial 3X, Celestial 5X. */
+export const OPENING_TIME_FACTOR: Record<OfferingKind, number> = { ambar: 1, cobalto: 1, jade: 1, ceniza: 1, primordial: 3, celestial: 5 };
+export const openingTime = (kind: OfferingKind): number => BASE_OFFERING_TIME * OPENING_TIME_FACTOR[kind];

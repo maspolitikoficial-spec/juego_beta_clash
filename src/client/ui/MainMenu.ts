@@ -16,9 +16,11 @@ import { collectionPanel, guardianSheet } from './Collection';
 import { offeringSheet, offeringsPanel, openingScene } from './Offerings';
 import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER, type OfferingKind } from '../../economy/config';
-import { addRouteXp, claimRoute, routeUnlocked, completeChallenge, grantOffering, openOffering, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { addRouteXp, claimRoute, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
 import { OFFERINGS, ROUTE_REWARDS, ROUTE_XP_PER_LEVEL } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
+import { trustedNow } from '../meta/clock';
+import { fmtTime } from './Offerings';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
 const IW = 1086;
@@ -180,7 +182,10 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   /** Reclama un hito de la Ruta: se guarda primero y luego se muestra la escena de recompensa. */
   function claimLevel(lv: number): void {
     const r = claimRoute(economy, lv, roster);
-    if ('error' in r) return;
+    if ('error' in r) {
+      if (r.error === 'storage_full') flash('Tu almacén de Ofrendas está lleno (10). Abre alguna para hacer sitio.');
+      return;
+    }
     setEconomy(r.economy);
     const rw = ROUTE_REWARDS[lv - 1];
     const w = r.reward;
@@ -210,11 +215,21 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       return offeringsPanel({
         content: opts.content, portraits: opts.portraits, economy,
         onView: (k) => { offerView = k; render(); },
+        now: trustedNow,
+        onClaimSlot: (i) => {
+          // Se calcula y guarda antes de la animación; reclamar otra vez la misma ranura ya no da nada.
+          const r = claimSlot(economy, i, trustedNow(), roster);
+          if ('error' in r) { flash('Aún no ha terminado.'); return; }
+          setEconomy(r.economy);
+          opening = r.opening;
+          render();
+        },
         onTestGrant: () => {
           let e = economy;
           for (const k of OFFERING_ORDER) e = grantOffering(e, k, freshSeed());
+          const got = e.offerings.length - economy.offerings.length;
           setEconomy(e);
-          flash('Has recibido una Ofrenda de cada tipo (pruebas).');
+          flash(got < OFFERING_ORDER.length ? `Almacén lleno: solo cabían ${got}.` : 'Has recibido una Ofrenda de cada tipo (pruebas).');
         },
         onTestChallenges: () => {
           let e = economy;
@@ -389,15 +404,15 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     if (tab === 'ofrendas' && offerView && !opening) {
       const kind = offerView;
       const items = economy.offerings.filter((o) => o.kind === kind);
-      nodes.push(offeringSheet(kind, items.length, () => {
+      const free = economy.slots.findIndex((x) => !x);
+      nodes.push(offeringSheet(kind, items.length, free, () => {
         const item = economy.offerings.find((o) => o.kind === kind);
-        if (!item) return;
-        // Se abre y se guarda ANTES de la animación: la animación solo muestra el resultado.
-        const r = openOffering(economy, item.uid, roster);
-        if ('error' in r) return;
-        setEconomy(r.economy);
-        opening = r.opening;
-        render();
+        if (!item || free < 0) return;
+        const next = startOpening(economy, item.uid, free, trustedNow());
+        if (typeof next === 'string') return;
+        setEconomy(next);
+        offerView = null;
+        flash(`${OFFERINGS[kind].name}: se abrirá en ${fmtTime(next.slots[free]!.endsAt - next.slots[free]!.startedAt)}.`);
       }, () => { offerView = null; render(); }));
     }
     if (tab === 'ruta' && routeView !== null) {
@@ -420,6 +435,23 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     if (note) nodes.push(h('div', { class: 'm-note', role: 'status' }, note));
     content.replaceChildren(...nodes);
   }
+
+  // Temporizadores de las ranuras: se actualizan cada segundo; al terminar uno, se redibuja (aparece "Reclamar").
+  const timer = window.setInterval(() => {
+    if (!root.isConnected) { window.clearInterval(timer); return; }
+    if (tab !== 'ofrendas' || opening) return;
+    const now = trustedNow();
+    let finished = false;
+    content.querySelectorAll<HTMLElement>('.of-slot-time').forEach((el) => {
+      const left = Number(el.dataset.ends) - now;
+      if (left <= 0) finished = true;
+      else el.textContent = fmtTime(left);
+      const bar = el.parentElement?.querySelector<HTMLElement>('.of-slot-bar span');
+      const sl = economy.slots[Number(el.parentElement?.dataset.slot)];
+      if (bar && sl) bar.style.width = `${Math.min(100, ((now - sl.startedAt) / (sl.endsAt - sl.startedAt)) * 100)}%`;
+    });
+    if (finished) render();
+  }, 1000);
 
   // Escape cierra lo que esté abierto (ventana, ficha o pestaña), mientras el menú siga en pantalla.
   const onKey = (ev: KeyboardEvent) => {

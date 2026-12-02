@@ -980,3 +980,23 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .rc-prize { width: 40cqw; height: 40cqw; }
 .rc-prize.fx-fragments .rc-icon, .rc-icon[src*="portraits"] { border-radius: 50%; }
 .rc-scene.fx-fragments .rc-icon { border-radius: 50%; box-shadow: 0 0 0 1cqw #b47cff, 0 0 4cqw #b47cff; width: 80%; height: 80%; object-fit: cover; }
+
+/* Ofrendas: ranuras de apertura y almacén */
+.of-h3 { margin: .6cqw 0 0; font: 900 4cqw var(--serif); color: #ffe08a; text-shadow: 0 .3cqw 0 #120c1c; }
+.of-h3 small { font-size: 3cqw; color: #cdbfa6; font-weight: 700; }
+.of-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; }
+.of-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: .8cqw; padding: 1.6cqw 1cqw 1.8cqw; border-radius: 1.8cqw; min-height: 40cqw;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c, #6b5a85) 26%, #120c1c), #120c1c 70%); box-shadow: inset 0 0 0 .45cqw #c99a3a, inset 0 0 0 .9cqw #1a1020; }
+.of-slot.empty { justify-content: center; text-align: center; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 .35cqw #4a3a5a; }
+.of-slot-empty { font: 800 3.2cqw var(--serif); color: #cdb8e6; }
+.of-slot-num { position: absolute; top: 1cqw; left: 1.4cqw; font: 900 3cqw var(--serif); color: #8a7aa0; }
+.of-slot img { width: 80%; aspect-ratio: 1.1; object-fit: contain; filter: drop-shadow(0 0 1.4cqw var(--c)); }
+.of-slot:not(.ready) img { animation: of-bob 3s ease-in-out infinite; }
+.of-slot.ready img { animation: of-shake .25s linear infinite; filter: drop-shadow(0 0 3cqw var(--c)) brightness(1.2); }
+.of-slot.ready { box-shadow: inset 0 0 0 .45cqw #ffe08a, 0 0 3cqw color-mix(in srgb, var(--c) 70%, transparent); }
+.of-slot-name { font: 800 3cqw var(--serif); color: #ffe08a; }
+.of-slot-bar { width: 90%; height: 1.8cqw; border-radius: 99px; background: #0d0915; box-shadow: inset 0 0 0 .25cqw #4a3a5a; overflow: hidden; }
+.of-slot-bar span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #000), var(--c)); transition: width 1s linear; }
+.of-slot-time { font: 800 3cqw var(--serif); color: #fff3dc; font-variant-numeric: tabular-nums; }
+.of-slot-claim { font-size: 3.2cqw; padding: 1.2cqw 2.4cqw; animation: m-bob 1.2s ease-in-out infinite; }
+.of-tile-time { font-size: 2.6cqw; color: #cdbfa6; }

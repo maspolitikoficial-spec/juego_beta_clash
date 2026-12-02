@@ -13,7 +13,7 @@ import { Rng } from '../sim/core/rng';
 import type { Flame } from '../sim/types';
 import {
   COSMETICS, DUPLICATE_COSMETIC_COMPENSATION, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
-  ROUTE_REWARDS, ROUTE_XP_PER_LEVEL, upgradeCost, type OfferingKind,
+  OFFERING_SLOTS, OFFERING_STORAGE_CAP, ROUTE_REWARDS, ROUTE_XP_PER_LEVEL, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
 /** Guardianes del juego y su Llama (se toma de los datos de personajes). */
@@ -59,6 +59,14 @@ export interface Economy {
   routeXp: number;
   routeClaimed: number[];
   routeSeed: number;
+  /** Las tres ranuras de apertura: Ofrenda dentro, cuándo empezó y cuándo termina (marcas de tiempo, ms). */
+  slots: (OpeningSlot | null)[];
+}
+
+export interface OpeningSlot {
+  item: OfferingItem;
+  startedAt: number;
+  endsAt: number;
 }
 
 const zeroFlames = (): Record<Flame, number> => ({ amber: 0, cobalt: 0, jade: 0, ash: 0 });
@@ -68,6 +76,7 @@ export function newEconomy(): Economy {
     version: 1, gold: 0, fragments: {}, essences: zeroFlames(), relics: zeroFlames(), cosmetics: [], pendingCompensations: 0,
     levels: {}, challenges: {}, offerings: [], openings: [], nextUid: 1,
     routeXp: 0, routeClaimed: [], routeSeed: 0,
+    slots: Array.from({ length: OFFERING_SLOTS }, () => null),
   };
 }
 
@@ -99,13 +108,31 @@ export function sanitize(raw: unknown): Economy {
   e.routeXp = nonNeg(r.routeXp);
   e.routeClaimed = [...new Set((r.routeClaimed ?? []).filter((n) => Number.isInteger(n) && n >= 1 && n <= ROUTE_REWARDS.length))].sort((a, b) => a - b);
   e.routeSeed = Number(r.routeSeed) >>> 0;
+  // Ranuras: solo Ofrendas válidas y sin repetir con el almacén ni entre sí.
+  e.slots = Array.from({ length: OFFERING_SLOTS }, (_, i) => {
+    const sl = r.slots?.[i];
+    if (!sl || !sl.item || !(sl.item.kind in OFFERINGS) || seen.has(sl.item.uid)) return null;
+    seen.add(sl.item.uid);
+    const startedAt = Number(sl.startedAt);
+    if (!Number.isFinite(startedAt)) return null;
+    // La duración se recalcula siempre desde la configuración: no se puede acortar editando el guardado.
+    return { item: { uid: sl.item.uid, kind: sl.item.kind, seed: Number(sl.item.seed) >>> 0 }, startedAt, endsAt: startedAt + openingTime(sl.item.kind) };
+  });
+  // Nunca se pierden Ofrendas al reparar: si el guardado tenía más de la cuenta, se conservan (no se añaden más).
   return e;
 }
 
 export const levelOf = (e: Economy, id: string): number => e.levels[id] ?? 1;
 
-/** Añade una Ofrenda al inventario. `seed` decide de antemano lo que contiene. */
+/** ¿Cabe otra Ofrenda en el almacén? (Las que se están abriendo no cuentan: ya están en una ranura.) */
+export const storageFree = (e: Economy): number => Math.max(0, OFFERING_STORAGE_CAP - e.offerings.length);
+
+/**
+ * Añade una Ofrenda al almacén. Si está lleno no se añade nada y el estado no cambia: quien la conceda debe
+ * comprobarlo antes (storageFree) y no consumir la recompensa que la daba. Nunca se borra nada automáticamente.
+ */
 export function grantOffering(e: Economy, kind: OfferingKind, seed: number): Economy {
+  if (storageFree(e) <= 0) return e;
   const uid = `of-${e.nextUid}-${(seed >>> 0).toString(36)}`;
   return { ...e, offerings: [...e.offerings, { uid, kind, seed: seed >>> 0 }], nextUid: e.nextUid + 1 };
 }
@@ -285,13 +312,15 @@ export function routeGuardian(e: Economy, level: number, roster: Roster): string
   return rng.pick(roster).id;
 }
 
-export type ClaimError = 'locked' | 'claimed';
+export type ClaimError = 'locked' | 'claimed' | 'storage_full';
 
 /** Reclama un hito: entrega su recompensa por el sistema de inventario existente y lo marca. */
 export function claimRoute(e: Economy, level: number, roster: Roster): { economy: Economy; reward: Reward | { type: 'offering'; kind: OfferingKind } } | { error: ClaimError } {
   const st = routeState(e, level);
   if (st !== 'claimable') return { error: st === 'claimed' ? 'claimed' : 'locked' };
   const r = ROUTE_REWARDS[level - 1];
+  // Almacén lleno: no se reclama (la recompensa se queda esperando, no se pierde).
+  if (r.type === 'offering' && storageFree(e) <= 0) return { error: 'storage_full' };
   let next: Economy = { ...e, routeClaimed: [...e.routeClaimed, level] };
   if (r.type === 'gold') {
     next.gold += r.amount;
@@ -307,4 +336,35 @@ export function claimRoute(e: Economy, level: number, roster: Roster): { economy
   }
   next = grantOffering(next, r.kind, (e.routeSeed ^ Math.imul(level + 77, 0x85ebca6b)) >>> 0);
   return { economy: next, reward: { type: 'offering', kind: r.kind } };
+}
+
+// ---------- Ranuras de apertura ----------
+
+export type SlotError = 'not_found' | 'no_slot' | 'busy' | 'not_ready' | 'empty';
+
+/** Coloca a mano una Ofrenda del almacén en una ranura libre; su temporizador empieza en `now`. */
+export function startOpening(e: Economy, uid: string, slot: number, now: number): Economy | SlotError {
+  if (slot < 0 || slot >= OFFERING_SLOTS) return 'no_slot';
+  if (e.slots[slot]) return 'busy';
+  const item = e.offerings.find((o) => o.uid === uid);
+  if (!item) return 'not_found';
+  const slots = [...e.slots];
+  slots[slot] = { item, startedAt: now, endsAt: now + openingTime(item.kind) };
+  return { ...e, offerings: e.offerings.filter((o) => o.uid !== uid), slots };
+}
+
+export const slotRemaining = (s: OpeningSlot, now: number): number => Math.max(0, s.endsAt - now);
+export const slotProgress = (s: OpeningSlot, now: number): number => Math.min(1, Math.max(0, (now - s.startedAt) / (s.endsAt - s.startedAt)));
+
+/** Reclama una ranura terminada: calcula y aplica las recompensas y deja la ranura libre. No abre otra sola. */
+export function claimSlot(e: Economy, slot: number, now: number, roster: Roster): { economy: Economy; opening: OpeningRecord } | { error: SlotError } {
+  const sl = e.slots[slot];
+  if (!sl) return { error: 'empty' };
+  if (now < sl.endsAt) return { error: 'not_ready' };
+  const slots = [...e.slots];
+  slots[slot] = null;
+  // Se reutiliza la apertura normal pasando la Ofrenda por el almacén (sin contar el límite).
+  const r = openOffering({ ...e, slots, offerings: [...e.offerings, sl.item] }, sl.item.uid, roster);
+  if ('error' in r) return { error: 'not_found' };
+  return r;
 }

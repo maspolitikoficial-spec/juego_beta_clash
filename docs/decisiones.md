@@ -199,3 +199,13 @@ Referencias: `docs/referencias/ofrendas/` (6 láminas). Configuración única: `
 | Escena de recompensa propia: el sello dorado de la Ruta aparece girando, se carga de luz y tiembla, estalla con un destello y aparecen la recompensa (con partículas de su tipo y rayos de su color), "¡Recompensa obtenida!" y la cantidad contando. Los fragmentos muestran el retrato del Guardián que ha tocado | Petición: animación de creación propia según lo conseguido |
 | La recompensa se guarda antes de la escena (la escena solo la muestra) | Sin duplicados al repetir o cerrar |
 | Hito conseguido: icono en gris, marca verde y sin "¡Reclamar!" | Petición del usuario |
+
+## Ofrendas: almacén de 10, tres ranuras y tiempos de apertura
+
+| Decisión | Motivo |
+|---|---|
+| Almacén de 10 Ofrendas (cualquier tipo). Lleno: no se añade ninguna y nada se borra; la Ruta no deja reclamar un hito de Ofrenda hasta que haya sitio (no se pierde) | Diseño del usuario |
+| Tres ranuras: el jugador elige a mano qué Ofrenda poner; cada una con su temporizador; al terminar, "Reclamar" calcula y guarda la recompensa y deja la ranura libre; no empieza otra sola | Diseño del usuario |
+| Tiempos: `BASE_OFFERING_TIME` (X) en `src/economy/config.ts`; elementales X, Primordial 3X, Celestial 5X. **X provisional = 3 h** (pendiente del usuario) | Un único valor central |
+| Temporizadores con marcas de tiempo guardadas: siguen con el juego cerrado o tras reiniciar. La duración se recalcula siempre desde la configuración (no se acorta editando el guardado). Reloj (`src/client/meta/clock.ts`): atrasar la hora no sirve y, con el juego abierto, cambiar la hora tampoco; **adelantarla con el juego cerrado solo lo puede impedir un servidor** (preparado con `setServerOffset`) | Sin servidor no hay autoridad completa |
+| Cambiar de dispositivo: necesita cuenta en servidor (hoy todo se guarda en el navegador) | Pendiente |
