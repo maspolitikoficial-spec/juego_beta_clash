@@ -14,7 +14,7 @@ import type { Portraits } from '../../render/portraits';
 import { TEST_TOOLS, h } from '../dom';
 import { fmt, fmtTime } from '../Offerings';
 import sceneUrl from '../../assets/sanctuary/escena.webp';
-import { drawCrystal } from './crystal';
+import { offeringImage, offeringUrl } from './offering';
 import { AltarStage, OpeningStage, keyTime, type KeyName } from './stage';
 import { ALTARS, THEMES, SCENE_ASPECT } from './themes';
 
@@ -80,20 +80,10 @@ export function pushHistory(rec: OpeningRecord, at: number): void {
   }
 }
 
-// ---------------- Iconos de cristal (el mismo dibujo que en los altares) ----------------
+// ---------------- Iconos: la imagen oficial de cada Ofrenda ----------------
 
-const iconCache = new Map<string, string>();
-export function crystalIcon(kind: OfferingKind, px = 96): HTMLImageElement {
-  const key = `${kind}|${px}`;
-  let url = iconCache.get(key);
-  if (!url) {
-    const c = document.createElement('canvas');
-    c.width = c.height = px * 2;
-    drawCrystal(c.getContext('2d')!, THEMES[kind], px, px * 1.72, px * 1.05, 0.6, { glow: 0.75, inner: 0.35 });
-    url = c.toDataURL();
-    iconCache.set(key, url);
-  }
-  return h('img', { class: 'sn-crystal-ico', src: url, alt: '', draggable: 'false' });
+export function crystalIcon(kind: OfferingKind, _px = 96): HTMLImageElement {
+  return h('img', { class: 'sn-crystal-ico', src: offeringUrl(kind), alt: '', draggable: 'false' });
 }
 
 const svgIcon = (d: string): SVGSVGElement => {
@@ -123,6 +113,7 @@ export class Sanctuary {
   private stage = new AltarStage();
 
   render(ui: SanctuaryUi, style: string): HTMLElement {
+    for (const k of OFFERING_ORDER) offeringImage(k);
     const e = ui.economy;
     const now = ui.now();
     const total = e.offerings.length;
@@ -460,7 +451,7 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
   };
   const showFinal = () => {
     if (!rewards.dataset.placed) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = stage.canvas.width / Math.max(1, stage.canvas.getBoundingClientRect().width);
       const ob = overlay.getBoundingClientRect();
       const fy = stage.focus[1] ? stage.focus[1] / dpr : ob.height * 0.45;
       rewards.style.top = `${Math.max(ob.height * 0.16, Math.min(ob.height * 0.62, fy - rewards.offsetHeight / 2))}px`;
@@ -490,7 +481,7 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
     if (c >= K('release')) set('release');
     if (c >= K('dissipate') && !rewards.dataset.placed) {
       // Las cartas se forman donde estaba el cristal, justo encima del altar (vídeo de referencia).
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = stage.canvas.width / Math.max(1, stage.canvas.getBoundingClientRect().width);
       const ob = overlay.getBoundingClientRect();
       const top = stage.focus[1] / dpr - rewards.offsetHeight / 2;
       rewards.style.top = `${Math.max(ob.height * 0.16, Math.min(ob.height * 0.62, top))}px`;
@@ -499,7 +490,7 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
     if (c >= K('form')) {
       if (!stage.targets.length) {
         const ob = overlay.getBoundingClientRect();
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const dpr = stage.canvas.width / Math.max(1, stage.canvas.getBoundingClientRect().width);
         stage.targets = tiles.map((x) => {
           const r = x.el.getBoundingClientRect();
           return [(r.left + r.width / 2 - ob.left) * dpr, (r.top + r.height / 2 - ob.top) * dpr];

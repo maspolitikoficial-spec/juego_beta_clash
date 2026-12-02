@@ -2,7 +2,6 @@
  * Efectos del Santuario en lienzo 2D: partículas de cada elemento, círculos de runas, emblemas de los altares,
  * fragmentos del cristal y ondas. Lo usan la vista de los altares (menú) y la apertura. Solo dibuja.
  */
-import { centroid, facetsOf, type Facet } from './crystal';
 import { mix, rgba, type OfferingTheme } from './themes';
 
 export const rand = (a: number, b: number): number => a + Math.random() * (b - a);
@@ -52,7 +51,7 @@ function smokeSprite(color: string): HTMLCanvasElement {
 
 // ---------------- Partículas ----------------
 
-export type PKind = 'mote' | 'ember' | 'spark' | 'frost' | 'leaf' | 'flake' | 'smoke' | 'glyph' | 'star' | 'shard' | 'ring' | 'flash' | 'petal';
+export type PKind = 'mote' | 'ember' | 'spark' | 'frost' | 'leaf' | 'flake' | 'smoke' | 'glyph' | 'star' | 'tile' | 'ring' | 'flash' | 'petal';
 
 export interface Part {
   kind: PKind;
@@ -72,7 +71,11 @@ export interface Part {
   alpha: number;
   /** Partícula que gira alrededor de un punto (vórtice). */
   orbit?: { cx: number; cy: number; r: number; ang: number; vang: number; vr: number; flat: number };
-  facet?: Facet;
+  /** Trozo de la imagen de la Ofrenda (fragmento de la ruptura): imagen y rectángulo de origen. */
+  img?: CanvasImageSource;
+  src?: [number, number, number, number];
+  /** Forma irregular del trozo (puntos en −0,5…0,5 de la celda). */
+  shape?: [number, number][];
   scale?: number;
   glyph?: number;
 }
@@ -115,7 +118,7 @@ export class Particles {
     for (const pass of [0, 1]) {
       ctx.globalCompositeOperation = pass ? 'lighter' : 'source-over';
       for (const p of this.list) {
-        const additive = !(p.kind === 'smoke' || p.kind === 'leaf' || p.kind === 'flake' || p.kind === 'petal' || p.kind === 'shard');
+        const additive = !(p.kind === 'smoke' || p.kind === 'leaf' || p.kind === 'flake' || p.kind === 'petal' || p.kind === 'tile');
         if (additive !== !!pass) continue;
         const k = p.age / p.life;
         const fade = k < 0.12 ? k / 0.12 : 1 - Math.max(0, (k - 0.55) / 0.45);
@@ -234,21 +237,26 @@ function drawPart(ctx: CanvasRenderingContext2D, p: Part, size: number): void {
       ctx.ellipse(p.x, p.y, size, size * (p.orbit?.flat ?? 0.32), 0, 0, Math.PI * 2);
       ctx.stroke();
       break;
-    case 'shard': {
-      const f = p.facet!;
-      const c = centroid(f.pts);
-      const s = p.scale ?? 1;
+    case 'tile': {
+      const [sx, sy, sw, sh] = p.src!;
+      const k = p.scale ?? 1;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
-      ctx.beginPath();
-      f.pts.forEach(([x, y], i) => (i ? ctx.lineTo((x - c[0]) * s, (y - c[1]) * s) : ctx.moveTo((x - c[0]) * s, (y - c[1]) * s)));
-      ctx.closePath();
-      ctx.fillStyle = f.fill;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.75)';
-      ctx.lineWidth = Math.max(0.8, s * 0.012);
-      ctx.stroke();
+      if (p.shape) {
+        ctx.beginPath();
+        p.shape.forEach(([px, py], i) => (i ? ctx.lineTo(px * sw * k, py * sh * k) : ctx.moveTo(px * sw * k, py * sh * k)));
+        ctx.closePath();
+        ctx.save();
+        ctx.clip();
+      }
+      ctx.drawImage(p.img!, sx - sw * 0.25, sy - sh * 0.25, sw * 1.5, sh * 1.5, (-sw * 1.5 * k) / 2, (-sh * 1.5 * k) / 2, sw * 1.5 * k, sh * 1.5 * k);
+      if (p.shape) {
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,240,210,.55)';
+        ctx.lineWidth = Math.max(0.8, sw * k * 0.04);
+        ctx.stroke();
+      }
       ctx.restore();
       break;
     }
@@ -270,8 +278,8 @@ export function emitElement(ps: Particles, t: OfferingTheme, x: number, y: numbe
       else ps.add({ kind: 'mote', x: x + rand(-0.4, 0.4) * u, y, vy: -rand(0.2, 0.5) * u, life: rand(1, 2), size: rand(0.02, 0.035) * u, color: '#8dff9a' });
       break;
     case 'ash':
-      if (Math.random() < 0.45) ps.add({ kind: 'smoke', x: x + rand(-0.3, 0.3) * u, y: y + rand(-0.2, 0.1) * u, vx: rand(-0.1, 0.1) * u, vy: -rand(0.12, 0.3) * u, drag: 0.3, life: rand(1.8, 3), size: rand(0.12, 0.2) * u, size1: rand(0.3, 0.45) * u, color: Math.random() < 0.5 ? '#6a6570' : '#9c968f', alpha: 0.75 });
-      else ps.add({ kind: Math.random() < 0.2 ? 'ember' : 'flake', x: x + rand(-0.45, 0.45) * u, y, vx: rand(-0.15, 0.15) * u, vy: -rand(0.2, 0.55) * u, drag: 0.4, vrot: rand(-4, 4), life: rand(1.4, 2.6), size: rand(0.01, 0.018) * u, color: Math.random() < 0.3 ? '#ff8a4a' : '#cfc8c0' });
+      if (Math.random() < 0.45) ps.add({ kind: 'smoke', x: x + rand(-0.3, 0.3) * u, y: y + rand(-0.2, 0.1) * u, vx: rand(-0.1, 0.1) * u, vy: -rand(0.12, 0.3) * u, drag: 0.3, life: rand(1.8, 3), size: rand(0.12, 0.2) * u, size1: rand(0.3, 0.45) * u, color: Math.random() < 0.5 ? '#3e2f52' : '#7d6a92', alpha: 0.75 });
+      else ps.add({ kind: Math.random() < 0.2 ? 'ember' : 'flake', x: x + rand(-0.45, 0.45) * u, y, vx: rand(-0.15, 0.15) * u, vy: -rand(0.2, 0.55) * u, drag: 0.4, vrot: rand(-4, 4), life: rand(1.4, 2.6), size: rand(0.01, 0.018) * u, color: Math.random() < 0.3 ? '#d08cff' : '#cfc3d8' });
       break;
     case 'arcane':
       if (Math.random() < 0.35) ps.add({ kind: 'glyph', glyph: Math.floor(rand(0, 5)), x: x + rand(-0.45, 0.45) * u, y, vy: -rand(0.15, 0.35) * u, vrot: rand(-1, 1), life: rand(1.4, 2.4), size: rand(0.025, 0.04) * u, color: Math.random() < 0.7 ? '#c08cff' : '#ffd56a' });
@@ -398,14 +406,35 @@ export function drawEmblem(ctx: CanvasRenderingContext2D, t: OfferingTheme, x: n
   ctx.restore();
 }
 
-/** Ráfaga de fragmentos: cada faceta del cristal sale despedida desde su sitio. */
-export function shatter(ps: Particles, t: OfferingTheme, x: number, y: number, s: number, power: number): void {
-  for (const f of facetsOf(t)) {
-    const c = centroid(f.pts);
-    const dx = c[0];
-    const dy = c[1] + 0.45;
-    const len = Math.hypot(dx, dy) || 0.1;
-    const sp = rand(0.9, 1.7) * s * power;
-    ps.add({ kind: 'shard', facet: f, scale: s * rand(0.85, 1), x: x + c[0] * s, y: y + c[1] * s, vx: (dx / len) * sp + rand(-0.2, 0.2) * s, vy: (dy / len) * sp - rand(0.2, 0.6) * s, ay: 1.4 * s, drag: 1.2, vrot: rand(-7, 7), rot: 0, life: rand(0.9, 1.4), size: 1, color: f.fill });
+/**
+ * Ruptura: la imagen de la Ofrenda se parte en trozos (rejilla irregular) que salen despedidos desde su sitio.
+ * `x, y` = base de la Ofrenda en pantalla; `h` = alto con que se dibuja; `cover` = qué trozos tienen dibujo.
+ */
+export function shatterImage(ps: Particles, img: HTMLImageElement, cover: boolean[][], x: number, y: number, h: number, power: number): void {
+  const N = cover.length;
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const k = h / ih;
+  const w = iw * k;
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (!cover[r][c]) continue;
+      const sw = iw / N;
+      const sh = ih / N;
+      const cx = x - w / 2 + (c + 0.5) * sw * k;
+      const cy = y - h + (r + 0.5) * sh * k;
+      const dx = cx - x;
+      const dy = cy - (y - h * 0.5);
+      const len = Math.hypot(dx, dy) || 1;
+      const sp = rand(0.9, 1.8) * h * power;
+      // Polígono irregular de 4–6 vértices: trozos con aristas de rotura, no cuadrados.
+      const nv = 4 + Math.floor(rand(0, 3));
+      const shape: [number, number][] = Array.from({ length: nv }, (_, i) => {
+        const a = (i / nv) * Math.PI * 2 + rand(-0.35, 0.35);
+        const rr = rand(0.42, 0.72);
+        return [Math.cos(a) * rr, Math.sin(a) * rr];
+      });
+      ps.add({ kind: 'tile', img, shape, src: [c * sw, r * sh, sw, sh], scale: k * rand(0.9, 1.05), x: cx, y: cy, vx: (dx / len) * sp + rand(-0.2, 0.2) * h, vy: (dy / len) * sp - rand(0.3, 0.8) * h, ay: 1.6 * h, drag: 1.1, vrot: rand(-6, 6), rot: 0, life: rand(0.9, 1.4), size: 1, color: '#ffffff' });
+    }
   }
 }

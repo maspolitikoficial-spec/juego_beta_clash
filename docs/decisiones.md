@@ -333,3 +333,16 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   520 px: en un monitor el campo se ve a ~700 px y salía borroso).
 - Revisión de código: el bucle animado de los altares no se reanudaba al volver al Santuario (corregido); en la
   apertura, Esc/Espacio no respondían hasta que el botón tenía el foco (corregido).
+
+## Ofrendas oficiales en el Santuario y faros laterales +20 % (diciembre 2026)
+- El usuario indicó que el diseño oficial de las Ofrendas es el de la Ruta de Velaria (láminas de
+  `docs/referencias/ofrendas/`). Los cristales dibujados por código se sustituyen por esas Ofrendas: vista frontal de
+  cada lámina recortada (GrabCut) y ampliada con Real-ESRGAN (`tools/cut-offering-models.py` →
+  `src/client/assets/sanctuary/ofrenda-*.webp`). Las animaciones (siguiendo el vídeo del usuario) se aplican sobre
+  la propia imagen: brillo interior, grietas de luz, elevación, y la ruptura parte la imagen en trozos irregulares.
+- Colores de los efectos ajustados al arte oficial: Ceniza violeta, Primordial blanco y oro, Celestial violeta
+  cósmico con oro (antes seguían la descripción escrita, que no coincidía con el arte).
+- Apertura elemental: 4 s (antes 3,5), Primordial 5 s y Celestial 6 s. Humo de Ceniza corregido (dependía de los
+  fotogramas por segundo). En móvil el lienzo de la apertura usa densidad 1,5× (fluidez y batería).
+- **Faros laterales +20 %** (pedido del usuario): 1.800 → **2.160** en los dos equipos. `npm run balance`: duración
+  media 196 → 203 s; faros apagados por partida 2,06 → 1,76.

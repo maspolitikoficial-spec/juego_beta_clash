@@ -6,8 +6,8 @@
  * Las dos solo dibujan; las recompensas ya están calculadas y guardadas antes de empezar.
  */
 import type { OfferingKind } from '../../../economy/config';
-import { drawCrystal } from './crystal';
-import { Particles, clamp01, drawEmblem, drawRuneCircle, emitElement, glowSprite, rand, seg, shatter, smooth } from './fx';
+import { coverOf, drawOffering, offeringImage } from './offering';
+import { Particles, clamp01, drawEmblem, drawRuneCircle, emitElement, glowSprite, rand, seg, shatterImage, smooth } from './fx';
 import { ALTARS, ALTAR_EMBLEM_DY, ALTAR_RX, THEMES, rgba, type OfferingTheme } from './themes';
 
 const reducedMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -51,7 +51,8 @@ abstract class CanvasLoop {
 
   private resize(): void {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // En móvil, 1,5× basta para verse nítido y ahorra un 44 % de píxeles (fluidez y batería).
+    const dpr = Math.min(document.documentElement.classList.contains('is-touch') ? 1.5 : 2, window.devicePixelRatio || 1);
     const W = Math.max(1, Math.round(r.width * dpr));
     const H = Math.max(1, Math.round(r.height * dpr));
     if (W !== this.canvas.width || H !== this.canvas.height) {
@@ -129,7 +130,7 @@ export class AltarStage extends CanvasLoop {
       const s = rx * 1.45;
       const bob = Math.sin(this.time * 1.6 + i * 1.3) * s * 0.035;
       const lift = a.ready ? s * 0.18 : s * 0.05;
-      drawCrystal(ctx, t, x, y - lift + bob, s, this.time + i, { glow: a.ready ? 0.9 : 0.55, inner: a.ready ? 0.6 : 0.15 + a.progress * 0.3 });
+      drawOffering(ctx, t, x, y + rx * 0.06 - lift + bob, s * 1.12, this.time + i, { glow: a.ready ? 0.9 : 0.5, inner: a.ready ? 0.55 : 0.05 + a.progress * 0.25 });
       this.emit(`p${i}`, (a.ready ? 9 : 3.5) * t.density * this.density, dt, () => emitElement(this.ps, t, x, y - s * 0.3, s, a.ready ? 1.3 : 0.8));
     });
     this.ps.draw(ctx);
@@ -160,7 +161,9 @@ export const KEY = {
   end: 3.5,
 } as const;
 export type KeyName = keyof typeof KEY;
-export const keyTime = (t: OfferingTheme, k: KeyName): number => KEY[k] * t.pace;
+/** Duración de la apertura elemental: 4 s (petición del usuario); los momentos de KEY están medidos sobre 3,5 s. */
+export const ELEMENTAL_SECONDS = 4;
+export const keyTime = (t: OfferingTheme, k: KeyName): number => KEY[k] * t.pace * (ELEMENTAL_SECONDS / KEY.end);
 
 /**
  * Apertura de una Ofrenda. Dibuja el fondo (la misma escena del Santuario, acercada al altar) en un lienzo con
@@ -336,11 +339,11 @@ export class OpeningStage extends CanvasLoop {
           const r = rand(0.9, 1.5) * s;
           this.ps.add({ kind: t.particle === 'ash' ? 'mote' : 'spark', x: ax + Math.cos(a) * r, y: coreY + Math.sin(a) * r * 0.7, vx: -Math.cos(a) * r * 2.4, vy: -Math.sin(a) * r * 1.7, life: 0.38, size: 0.016 * s, size1: 0.006 * s, color: Math.random() < 0.5 ? t.core : t.main });
         });
-        this.drawElementCharge(ctx, ax, ay, s, charge, c);
+        this.drawElementCharge(ctx, ax, ay, s, charge, c, dt);
       }
       // 9–10. Ruptura: el cristal tiembla y se agrieta.
       const tremble = crack * s * 0.025;
-      drawCrystal(ctx, t, ax + rand(-1, 1) * tremble, crystalY + rand(-1, 1) * tremble, s, c, { glow: 0.5 + energy * 0.7 + crack * 0.5, inner: energy * 0.6 + crack * 0.4, crack, holder: 1 - crack * 0.5, open: smooth(crack) });
+      drawOffering(ctx, t, ax + rand(-1, 1) * tremble, crystalY + rx * 0.06 + rand(-1, 1) * tremble, s * 1.12, c, { glow: 0.5 + energy * 0.7 + crack * 0.5, inner: energy * 0.75 + crack * 0.5, crack });
       if (crack > 0) this.shake = Math.max(this.shake, crack * t.shake * 0.35);
       if (c >= K('release')) this.release(ax, crystalY, s);
     }
@@ -419,7 +422,7 @@ export class OpeningStage extends CanvasLoop {
   }
 
   /** Lo propio de cada elemento mientras se carga (púas de hielo, raíces que trepan, humo que se arremolina...). */
-  private drawElementCharge(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k: number, c: number): void {
+  private drawElementCharge(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k: number, c: number, dt: number): void {
     const t = this.t;
     ctx.save();
     if (t.particle === 'frost') {
@@ -460,7 +463,7 @@ export class OpeningStage extends CanvasLoop {
     } else if (t.particle === 'ash') {
       // Humo que se arremolina y se oscurece alrededor.
       for (let i = 0; i < 2; i++) {
-        this.emit(`sm${i}`, 10 * k * this.density, 1 / 60, () => {
+        this.emit(`sm${i}`, 7 * k * this.density, dt, () => {
           const a = rand(0, Math.PI * 2);
           this.ps.add({ kind: 'smoke', x: x + Math.cos(a) * s * 0.9, y: y - s * 0.4 + Math.sin(a) * s * 0.3, vx: -Math.sin(a) * s * 0.8, vy: Math.cos(a) * s * 0.25 - s * 0.1, drag: 0.8, life: 1.4, size: 0.2 * s, size1: 0.45 * s, color: Math.random() < 0.5 ? '#4a4550' : '#7b766f', alpha: 0.8 });
         });
@@ -505,7 +508,7 @@ export class OpeningStage extends CanvasLoop {
     this.burst = true;
     const t = this.t;
     const d = this.density;
-    shatter(this.ps, t, x, y, s, 1 + t.tier * 0.3);
+    shatterImage(this.ps, offeringImage(t.kind), coverOf(t.kind), x, y + s * 0.06, s * 1.12, 1 + t.tier * 0.3);
     this.shake = t.shake;
     this.ps.add({ kind: 'flash', x, y: y - s * 0.5, life: 0.45 + t.tier * 0.15, size: s * (1.4 + t.tier * 0.7), size1: s * (3 + t.tier * 1.5), color: t.core });
     this.ps.add({ kind: 'flash', x, y: y - s * 0.5, life: 0.9, size: s * 0.8, size1: s * 2.2, color: t.glow, alpha: 0.8 });
@@ -535,7 +538,7 @@ export class OpeningStage extends CanvasLoop {
           this.ps.add({ kind: Math.random() < 0.6 ? 'leaf' : 'petal', x, y: y - s * 0.5, vx, vy, ay: s * 0.35, drag: 1.6, vrot: rand(-6, 6), life: rand(1, 1.8), size: 0.04 * s, color: ['#6fdc4a', '#b7f36a', '#2f9a3a', '#f9d8ff'][i % 4] });
           break;
         case 'ash':
-          this.ps.add(i % 3 ? { kind: 'flake', x, y: y - s * 0.5, vx, vy, ay: s * 0.2, drag: 1.6, vrot: rand(-6, 6), life: rand(1, 2), size: 0.02 * s, color: Math.random() < 0.25 ? '#ff8a4a' : '#d8d1c8' } : { kind: 'smoke', x: x + vx * 0.1, y: y - s * 0.5 + vy * 0.1, vx: vx * 0.4, vy: vy * 0.4, drag: 1.2, life: rand(1.4, 2.2), size: 0.3 * s, size1: 0.8 * s, color: Math.random() < 0.5 ? '#3c3842' : '#8a847c', alpha: 0.85 });
+          this.ps.add(i % 5 ? { kind: 'flake', x, y: y - s * 0.5, vx, vy, ay: s * 0.2, drag: 1.6, vrot: rand(-6, 6), life: rand(1, 2), size: 0.02 * s, color: Math.random() < 0.25 ? '#ff8a4a' : '#d8d1c8' } : { kind: 'smoke', x: x + vx * 0.1, y: y - s * 0.5 + vy * 0.1, vx: vx * 0.4, vy: vy * 0.4, drag: 1.2, life: rand(1.4, 2.2), size: 0.3 * s, size1: 0.8 * s, color: Math.random() < 0.5 ? '#3c3842' : '#8a847c', alpha: 0.85 });
           break;
         case 'arcane':
           this.ps.add(i % 4 ? { kind: 'spark', x, y: y - s * 0.5, vx, vy, drag: 1.8, life: rand(0.6, 1.2), size: 0.02 * s, size1: 0.006 * s, color: Math.random() < 0.65 ? '#c08cff' : '#ffd56a' } : { kind: 'glyph', glyph: i, x, y: y - s * 0.5, vx: vx * 0.6, vy: vy * 0.6, drag: 1.4, vrot: rand(-3, 3), life: rand(1, 1.6), size: 0.06 * s, color: '#e6ccff' });

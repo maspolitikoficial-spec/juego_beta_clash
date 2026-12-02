@@ -37,12 +37,13 @@ export interface OfferingTheme {
 const base = { tier: 0 as const, pace: 1, density: 1, shake: 6, runeRings: 1, sideGems: 0, gemWidth: 0.64, smoky: false };
 
 export const THEMES: Record<OfferingKind, OfferingTheme> = {
+  // Colores del arte oficial de cada Ofrenda (docs/referencias/ofrendas/, el de la Ruta de Velaria).
   ambar: { ...base, kind: 'ambar', core: '#fff4c8', main: '#ff951f', deep: '#7a2a05', glow: '#ff9a2a', accent: '#ffd56a', holder: 'claws', particle: 'ember' },
-  cobalto: { ...base, kind: 'cobalto', core: '#eef8ff', main: '#4fb4ff', deep: '#0b2a75', glow: '#3d8bff', accent: '#d8f1ff', holder: 'ice', particle: 'frost', gemWidth: 0.48 },
+  cobalto: { ...base, kind: 'cobalto', core: '#eef8ff', main: '#4fb4ff', deep: '#0b2a75', glow: '#3d8bff', accent: '#d8f1ff', holder: 'ice', particle: 'frost' },
   jade: { ...base, kind: 'jade', core: '#efffe0', main: '#5fe07a', deep: '#07502a', glow: '#3fdc6a', accent: '#b7f36a', holder: 'roots', particle: 'leaf' },
-  ceniza: { ...base, kind: 'ceniza', core: '#fbf9f6', main: '#bdb7b0', deep: '#26232b', glow: '#d9d3cb', accent: '#ff7a3a', holder: 'charred', particle: 'ash', smoky: true },
-  primordial: { ...base, kind: 'primordial', core: '#f8ecff', main: '#b46bff', deep: '#2c0b66', glow: '#a855f7', accent: '#ffd56a', holder: 'horns', particle: 'arcane', tier: 1, pace: 1.25, density: 1.6, shake: 11, runeRings: 2 },
-  celestial: { ...base, kind: 'celestial', core: '#ffffff', main: '#ffe8a3', deep: '#8a5c14', glow: '#fff1bf', accent: '#ffffff', holder: 'halo', particle: 'star', tier: 2, pace: 1.5, density: 2.3, shake: 15, runeRings: 3 },
+  ceniza: { ...base, kind: 'ceniza', core: '#f6e8ff', main: '#b46bff', deep: '#2a0f45', glow: '#a855f7', accent: '#8a847c', holder: 'charred', particle: 'ash', smoky: true },
+  primordial: { ...base, kind: 'primordial', core: '#ffffff', main: '#ffe39a', deep: '#8a5c14', glow: '#ffd56a', accent: '#ffffff', holder: 'halo', particle: 'star', tier: 1, pace: 1.25, density: 1.6, shake: 11, runeRings: 2 },
+  celestial: { ...base, kind: 'celestial', core: '#f8ecff', main: '#a77bff', deep: '#24104f', glow: '#9d6bff', accent: '#ffd56a', holder: 'horns', particle: 'arcane', tier: 2, pace: 1.5, density: 2.3, shake: 15, runeRings: 3 },
 };
 
 /** "#rrggbb" + alfa → "rgba(...)". */
