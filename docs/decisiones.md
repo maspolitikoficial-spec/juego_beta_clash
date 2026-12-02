@@ -209,3 +209,14 @@ Referencias: `docs/referencias/ofrendas/` (6 láminas). Configuración única: `
 | Tiempos: `BASE_OFFERING_TIME` (X) en `src/economy/config.ts`; elementales X, Primordial 3X, Celestial 5X. **X provisional = 3 h** (pendiente del usuario) | Un único valor central |
 | Temporizadores con marcas de tiempo guardadas: siguen con el juego cerrado o tras reiniciar. La duración se recalcula siempre desde la configuración (no se acorta editando el guardado). Reloj (`src/client/meta/clock.ts`): atrasar la hora no sirve y, con el juego abierto, cambiar la hora tampoco; **adelantarla con el juego cerrado solo lo puede impedir un servidor** (preparado con `setServerOffset`) | Sin servidor no hay autoridad completa |
 | Cambiar de dispositivo: necesita cuenta en servidor (hoy todo se guarda en el navegador) | Pendiente |
+
+## Matchmaking y Ranked (base, sin servidor)
+
+Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matchmaking-report.md` (resultados).
+| Decisión | Motivo |
+|---|---|
+| Glicko-2 con ratings independientes para públicas y Ranked | Incertidumbre por jugador; 1 contra 1 |
+| Públicas: habilidad 0,55 · poder 0,20 · cuenta 0,15 · experiencia 0,10 · ping como límite y desempate; búsqueda que se amplía en 45 s; espera máxima 90 s | Simulaciones: 45 % de partidas igualadas en fase estable (35 % con más peso al poder) |
+| Ranked: 5 rangos × 3 divisiones, nivel competitivo normalizado por rango, puntos que convergen al rating oculto | Sin convergencia nadie subía; con ella el rango refleja la habilidad (correlación 0,98) |
+| Efecto del nivel en el poder: 6 % por nivel, **provisional** | El nivel aún no cambia el combate; pendiente del usuario |
+| **No implementado**: tablas de tropas por rareza en las Ofrendas | Conflicto con el diseño aprobado y no existen rarezas ni legendarios (ver documento) |

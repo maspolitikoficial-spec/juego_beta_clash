@@ -12,7 +12,8 @@
     "test": "vitest run",
     "validate-data": "tsx tools/validate-data.ts",
     "balance": "tsx tools/balance-sim.ts",
-    "meta": "tsx tools/meta-report.ts"
+    "meta": "tsx tools/meta-report.ts",
+    "matchmaking": "tsx tools/matchmaking-sim.ts"
   },
   "dependencies": {
     "pixi-filters": "^6.0.5",
