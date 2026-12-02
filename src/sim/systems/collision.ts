@@ -1,5 +1,10 @@
 import { clamp, nearestBridge } from '../geometry';
+import { STUCK_RELIEF_TICKS, canFight } from './movement';
 import type { Entity, World } from '../types';
+
+/** Fracción del tamaño con la que chocan dos tropas que están las dos sobre un puente. */
+const BRIDGE_SQUEEZE = 0.75;
+const inRiverBand = (world: World, e: Entity): boolean => e.pos.y > world.arena.river.top - 0.3 && e.pos.y < world.arena.river.bottom + 0.3;
 
 /** Faros, edificios y tropas congeladas o atrapadas por raíces no ceden al chocar. */
 const isStatic = (e: Entity): boolean => e.kind !== 'unit' || e.frozenTicks > 0 || e.rootedTicks > 0;
@@ -16,12 +21,16 @@ export function resolveCollisions(world: World): void {
     for (let j = i + 1; j < list.length; j++) {
       const b = list[j];
       if (b.dead || a.flying !== b.flying) continue;
+      // Alivio de atascos: quien lleva 1 s sin poder avanzar atraviesa a sus aliadas y a rivales con los que no pelea.
+      if (a.kind === 'unit' && b.kind === 'unit' && Math.max(a.stuckTicks, b.stuckTicks) >= STUCK_RELIEF_TICKS && (a.team === b.team || !canFight(a, b))) continue;
       const aStatic = isStatic(a);
       const bStatic = isStatic(b);
       if (aStatic && bStatic) continue;
       const dx = b.pos.x - a.pos.x;
       const dy = b.pos.y - a.pos.y;
-      const minD = a.radius + b.radius;
+      // Sobre el puente las tropas se aprietan para poder cruzarse (si no, dos grandes no caben y se atascan).
+      const onBridge = !aStatic && !bStatic && inRiverBand(world, a) && inRiverBand(world, b);
+      const minD = (a.radius + b.radius) * (onBridge ? BRIDGE_SQUEEZE : 1);
       const d2 = dx * dx + dy * dy;
       if (d2 >= minD * minD) continue;
       const d = Math.sqrt(d2);

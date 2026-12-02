@@ -33,6 +33,7 @@ function baseEntity(world: World, team: Team, pos: Vec): Omit<Entity, 'kind' | '
     stunTimer: 0,
     frozenTicks: 0,
     rootedTicks: 0,
+    stuckTicks: 0,
     toxic: null,
     modifiers: [],
     abilities: [],

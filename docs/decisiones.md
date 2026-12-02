@@ -220,3 +220,13 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 | Ranked: 5 rangos × 3 divisiones, nivel competitivo normalizado por rango, puntos que convergen al rating oculto | Sin convergencia nadie subía; con ella el rango refleja la habilidad (correlación 0,98) |
 | Efecto del nivel en el poder: 6 % por nivel, **provisional** | El nivel aún no cambia el combate; pendiente del usuario |
 | **No implementado**: tablas de tropas por rareza en las Ofrendas | Conflicto con el diseño aprobado y no existen rarezas ni legendarios (ver documento) |
+
+## Arreglos de movimiento y ritmo de la Ruta
+
+| Decisión | Motivo |
+|---|---|
+| **Esquivar obstáculos**: las tropas se desvían para rodear faros, edificios, tropas quietas y rivales con los que no van a pelear; de frente, cada una pasa por su derecha (`steer` en `src/sim/systems/movement.ts`) | Fallo: saliendo justo detrás de un Farol propio la tropa se quedaba empujándolo (> 30 s). Ahora tarda casi lo mismo que saliendo al lado (Kaelo 6,7 s frente a 6,2 s) |
+| **Puentes**: dos tropas sobre el puente chocan al 75 % de su tamaño (pueden cruzarse) y la que lleva 1 s sin avanzar atraviesa a sus aliadas y a rivales con los que no pelea | Fallo: dos Brontar enfrentados (solo atacan faros) se quedaban empujándose para siempre; tropas grandes no cabían. En 1.000 mezclas aleatorias de 6 tropas en los puentes: 1 atasco (antes, todos los Brontar contra Brontar) |
+| Equilibrio tras el cambio: 52 % / 47 % de lado y Guardianes entre 44 % y 55 % | Sin efectos secundarios en el meta |
+| **Ruta**: experiencia acumulada por hito 100 · 300 · 600 · 1.000 · 1.450 · 1.950 · 2.500 · 3.100 · 3.750 · 4.400 (curva creciente) | Petición: la Primordial en ≈ 2–3 h. Con ≈ 100 PX y ≈ 3,7 min por partida: 44 partidas ≈ 2 h 45 min. Dos partidas dan como mucho 2 hitos |
+| Los botones "Pruebas (temporal)" solo aparecen en desarrollo o con `?pruebas` en la dirección | Daban hitos y Ofrendas gratis en la versión publicada (probable causa de "3 recompensas en 2 partidas") |

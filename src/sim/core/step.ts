@@ -5,7 +5,7 @@ import { processDeaths } from '../systems/deaths';
 import { updateEnergy } from '../systems/energy';
 import { updateMapEvents } from '../systems/mapEvents';
 import { checkTimeEnd, updateClock } from '../systems/match';
-import { updateMovement } from '../systems/movement';
+import { measureProgress, updateMovement } from '../systems/movement';
 import { updateStatus } from '../systems/status';
 import { updateTargeting } from '../systems/targeting';
 import { updateZones } from '../systems/zones';
@@ -33,6 +33,7 @@ export function step(world: World, actions: readonly Action[] = []): void {
   updateTargeting(world);
   updateMovement(world);
   resolveCollisions(world);
+  measureProgress(world);
   updateCombat(world);
   updateProjectiles(world);
   updateZones(world);

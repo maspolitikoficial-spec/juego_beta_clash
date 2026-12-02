@@ -183,6 +183,10 @@ export interface Entity {
   frozenTicks: number;
   /** Pasos que le quedan atrapada por raíces (Jade): no se mueve y tarda el doble entre ataques. */
   rootedTicks: number;
+  /** Pasos seguidos que lleva sin avanzar queriendo andar (para el alivio de atascos). */
+  stuckTicks: number;
+  /** Lo que quiso andar en este paso (solo para medir el avance). */
+  wantedStep?: number;
   /** Niebla tóxica (Ceniza): daño pendiente, repartido en pasos fijos. El último paso aplica el resto exacto. */
   toxic: { total: number; left: number; perTick: number; ticksLeft: number } | null;
   modifiers: Modifier[];
