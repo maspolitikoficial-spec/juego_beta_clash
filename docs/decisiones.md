@@ -180,3 +180,13 @@ Referencias: `docs/referencias/ofrendas/` (6 láminas). Configuración única: `
 | **Nerea** alcance 7 → 6,5 | Con la IA nueva volvía a dominar (≈ 427 de daño por Lumbre, 369 a faros por carta). Su alcance era igual al de los Faroles (7): les disparaba sin desventaja. Ahora el Farol la alcanza antes |
 | **Brontar** daño 200 → 230 · **Vey** vida 700 → 760 · **Kaelo** vida 1.600 → 1.700 | Sus bandos ganaban el 44–45 % |
 | Resultado (`npm run meta`, 300 partidas): todos entre el 45 % y el 53 % | Horquilla sana; Kaelo sigue el más bajo (45 %), a vigilar |
+
+## Ruta de Velaria: arreglos visuales y efectos
+
+| Decisión | Motivo |
+|---|---|
+| El recorrido se ve entero (los 10 hitos) sin desplazar, con la cabecera encima del paisaje | Petición: se veía cortado hasta el nivel 5 y por arriba |
+| La esquina superior izquierda ya no sale difuminada: solo se borran las letras de la referencia, no un bloque entero | Petición del usuario |
+| Rótulos bajo los hitos sin caja, en crema con contorno marrón (el tono de los textos pintados de la ilustración); nombres cortos | Petición: que no parezca texto añadido |
+| Marcas y candados junto al número; "¡Reclamar!" encima de la recompensa | No se cortan en el borde |
+| Efectos por tipo de recompensa al pasar por encima (halo y destellos de su color), al pulsar, al abrir la ficha y al reclamar: monedas que saltan (oro), esquirlas de carta violetas (fragmentos), ascuas (Ámbar), esquirlas de hielo (Cobalto), hojas (Jade), humo violeta (Ceniza), estrellas doradas (Primordial) | Petición del usuario |

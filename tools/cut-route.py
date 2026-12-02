@@ -32,8 +32,32 @@ def text(x0, y0, x1, y1, thr=170):
 
 
 # Cabecera de la ruta y "10 niveles".
-block(140, 82, 745, 245)
-block(1040, 128, 1248, 198)
+def glyphs(x0, y0, x1, y1, thr=140, grow=7):
+    """Letras de cualquier color (claras), sin tocar el cielo de alrededor."""
+    roi = img[y0:y1, x0:x1]
+    v = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)[:, :, 2]
+    m = (v > thr).astype(np.uint8) * 255
+    m = cv2.dilate(m, np.ones((grow, grow), np.uint8))
+    mask[y0:y1, x0:x1] = np.maximum(mask[y0:y1, x0:x1], m)
+
+
+# Cabecera de la referencia: solo las letras y el emblema (antes se borraba el bloque entero y quedaba una mancha).
+glyphs(270, 100, 735, 152, 150)
+glyphs(270, 152, 690, 205, 160)
+glyphs(280, 205, 570, 235, 120)
+block(150, 85, 268, 205)
+# "10 niveles": el cielo de justo encima se copia y se funde con bordes suaves; la base, con relleno automático.
+src = img[44:134, 1020:1268].astype(np.float32)
+dst = img[118:208, 1020:1268].astype(np.float32)
+alpha = np.zeros(src.shape[:2], np.float32)
+cv2.rectangle(alpha, (16, 12), (alpha.shape[1] - 17, alpha.shape[0] - 13), 1.0, -1)
+alpha = cv2.GaussianBlur(alpha, (0, 0), 5)[..., None]
+img[118:208, 1020:1268] = (src * alpha + dst * (1 - alpha)).astype(np.uint8)
+# Filo superior del marco de la etiqueta.
+edge = img[110:132, 1028:1262]
+hsv = cv2.cvtColor(edge, cv2.COLOR_BGR2HSV)
+m = ((hsv[:, :, 1] < 110) & (hsv[:, :, 2] > 95)).astype(np.uint8) * 255
+mask[110:132, 1028:1262] = np.maximum(mask[110:132, 1028:1262], cv2.dilate(m, np.ones((5, 5), np.uint8)))
 # Textos bajo cada hito.
 for b in [(225, 668, 315, 720), (430, 655, 530, 720), (630, 642, 735, 705), (552, 456, 645, 520), (760, 448, 825, 494),
           (935, 458, 1030, 520), (1095, 478, 1200, 545), (1270, 586, 1345, 648), (1495, 525, 1585, 590), (1415, 298, 1505, 358)]:

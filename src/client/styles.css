@@ -794,3 +794,134 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 }
 /* Menú v2: el candado y "Próximamente" están pintados en la maqueta. */
 .m-locked { background: transparent; backdrop-filter: none; }
+
+/* ===== Ruta v2: recorrido entero, textos con el tono de la ilustración y efectos por recompensa ===== */
+.rt { grid-template-columns: 12cqw 1fr; gap: 1cqw; padding: 0 1cqw 1cqw; }
+.rt-nav { font-size: 2.1cqw; padding: 1cqw .2cqw; }
+.rt-nav img { width: 8cqw; height: 6.6cqw; }
+/* Recorrido completo, sin cortes ni desplazamiento: el paisaje ocupa todo el ancho. */
+.rt-scroll { position: relative; overflow: hidden; }
+.rt-scene { width: 100%; height: auto; }
+.rt-fade { display: none; }
+/* Cabecera pintada sobre el cielo, como en la referencia (sin caja). */
+.rt-scroll > .rt-head { position: absolute; left: 1.6cqw; top: 1.2cqw; right: 1.6cqw; grid-template-columns: 6.4cqw 1fr auto; gap: 1cqw; align-items: start; pointer-events: none; }
+.rt-scroll > .rt-head .rt-emblem { width: 6.4cqw; }
+.rt-scroll > .rt-head h2 { font-size: 3.2cqw; }
+.rt-scroll > .rt-head h2 small { font-size: 2.2cqw; }
+.rt-scroll > .rt-head p { font-size: 1.7cqw; margin-top: .2cqw; max-width: 40cqw; }
+.rt-scroll > .rt-head .rt-time { font-size: 1.7cqw; }
+.rt-scroll > .rt-head .rt-ico { width: 1.9cqw; height: 1.9cqw; }
+.rt-scroll > .rt-head .rt-levels { font-size: 1.9cqw; padding: .5cqw 1.2cqw; margin-right: 9cqw; margin-top: 1cqw; background: rgba(28, 19, 40, .75); }
+.rt-head h2, .rt-head p { text-shadow: 0 .25cqw 0 #1a0f08, 0 0 .6cqw #12081c, 0 0 1.2cqw rgba(18, 8, 28, .9); }
+
+/* Hitos, a la escala del paisaje entero */
+.rt-item { width: 26cqh; height: 34cqh; bottom: -10cqh; }
+.rt-node:not(.rt-offering) .rt-item { width: 26cqh; height: 22cqh; bottom: -8cqh; }
+.rt-final .rt-item { width: 46cqh; height: 50cqh; bottom: -30cqh; }
+.rt-badge { width: 8.6cqh; height: 8.6cqh; top: calc(var(--by) - 4.3cqh); font-size: 5cqh; }
+.rt-final .rt-badge { width: 10cqh; height: 10cqh; font-size: 6cqh; }
+/* Rótulos con el tono de la ilustración: letras crema con contorno marrón oscuro, sin caja. */
+.rt-label { top: calc(var(--by) + 4.6cqh); background: none; box-shadow: none; padding: 0; white-space: nowrap; font: 800 5cqh/1.02 var(--serif); color: #f4e2bd;
+  text-shadow: 0 .4cqh 0 #2b170a, .35cqh 0 0 #2b170a, -.35cqh 0 0 #2b170a, 0 -.35cqh 0 #2b170a, 0 0 1.4cqh rgba(20, 10, 4, .8); }
+.rt-label b { font-size: 5.6cqh; color: #f4e2bd; }
+.rt-state { top: calc(var(--by) + 16cqh); width: 7cqh; height: 7cqh; }
+.rt-claim { top: calc(var(--by) + 16cqh); font-size: 4cqh; }
+
+/* Al pasar por encima: halo del color de la recompensa y destellos */
+.rt-node { --fx: #ffd76a; }
+.rt-node[data-kind="fragments"] { --fx: #b47cff; }
+.rt-node[data-kind="ambar"] { --fx: #ff8a2a; }
+.rt-node[data-kind="cobalto"] { --fx: #6fc2ff; }
+.rt-node[data-kind="jade"] { --fx: #7ee05a; }
+.rt-node[data-kind="ceniza"] { --fx: #c27bff; }
+.rt-node[data-kind="primordial"] { --fx: #ffe7a0; }
+.rt-node::before { content: ''; position: absolute; left: 0; top: calc(var(--by) - 9cqh); width: 34cqh; height: 16cqh; transform: translateX(-50%) scale(.4);
+  border-radius: 50%; background: radial-gradient(closest-side, var(--fx), transparent); opacity: 0; transition: opacity .2s, transform .25s; pointer-events: none; mix-blend-mode: screen; }
+.rt-node::after { content: ''; position: absolute; left: 0; top: -14cqh; width: 30cqh; height: 30cqh; transform: translateX(-50%); pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff 0 .6cqh, transparent .9cqh) 20% 30% / 9cqh 9cqh, radial-gradient(circle, var(--fx) 0 .5cqh, transparent .8cqh) 70% 60% / 11cqh 11cqh;
+  transition: opacity .2s; animation: rt-twinkle 1.2s linear infinite; }
+@keyframes rt-twinkle { to { background-position: 20% -10%, 70% 20%; } }
+.rt-node:hover::before, .rt-node:focus-visible::before { opacity: .85; transform: translateX(-50%) scale(1); }
+.rt-node:hover::after, .rt-node:focus-visible::after { opacity: 1; }
+.rt-node:hover .rt-item, .rt-node:focus-visible .rt-item { transform: translateX(-50%) translateY(-1.6cqh) scale(1.08); filter: drop-shadow(0 0 2.4cqh var(--fx)) brightness(1.12); }
+.rt-node:active .rt-item { transform: translateX(-50%) scale(.94); }
+
+/* Estallidos (al pulsar un hito, al abrir su ficha y al reclamar) */
+.rt-burst { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 6; font-size: 9cqh; }
+.rt-sheet-art .rt-burst { left: 50%; top: 50%; font-size: 10cqw; }
+.rt-p { position: absolute; left: 0; top: 0; width: .16em; height: .16em; transform: translate(-50%, -50%) scale(var(--s)); animation: rt-pop var(--t) cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes rt-pop { from { opacity: 1; transform: translate(-50%, -50%) scale(var(--s)) rotate(0); } to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(calc(var(--s) * .6)) rotate(var(--r)); } }
+/* Oro: monedas que saltan y caen */
+.fx-gold .rt-p { border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6c4, #f5c542 45%, #a8680e); box-shadow: 0 0 .06em #ffd76a; animation-name: rt-coin; }
+@keyframes rt-coin { 0% { opacity: 1; transform: translate(-50%, -50%) scale(var(--s)); } 45% { transform: translate(calc(-50% + var(--dx) * .6), calc(-50% + var(--dy) - .5em)) scale(var(--s)) rotateY(180deg); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + .6em)) scale(var(--s)) rotateY(360deg); } }
+/* Fragmentos: esquirlas de carta violetas */
+.fx-fragments .rt-p { width: .12em; height: .18em; border-radius: .02em; background: linear-gradient(160deg, #e9d5ff, #8b5cf6 55%, #3b1a6e); box-shadow: 0 0 .08em #b47cff; }
+/* Ámbar: ascuas */
+.fx-ambar .rt-p { border-radius: 50%; background: radial-gradient(circle, #fff1c2, #ff8a2a 50%, transparent 72%); width: .2em; height: .2em; animation-name: rt-rise; }
+/* Cobalto: esquirlas de hielo */
+.fx-cobalto .rt-p { width: .08em; height: .22em; background: linear-gradient(#ffffff, #8fd6ff 60%, #3b82f6); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 .05em #bfe9ff); }
+/* Jade: hojas */
+.fx-jade .rt-p { width: .2em; height: .1em; border-radius: 100% 0; background: linear-gradient(135deg, #bef264, #4d9c3e); animation-name: rt-leaf; }
+/* Ceniza: humo y chispas violetas */
+.fx-ceniza .rt-p { border-radius: 50%; width: .26em; height: .26em; background: radial-gradient(circle, rgba(216, 180, 254, .9), rgba(126, 34, 206, .5) 50%, transparent 72%); animation-name: rt-rise; }
+/* Primordial: estrellas y rayos dorados */
+.fx-primordial .rt-p { width: .22em; height: .22em; background: radial-gradient(circle, #fff, #ffe7a0 30%, transparent 62%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.fx-celestial .rt-p { width: .2em; height: .2em; border-radius: 50%; background: radial-gradient(circle, #fff, #a78bfa 50%, transparent 70%); }
+@keyframes rt-rise { from { opacity: 1; transform: translate(-50%, -50%) scale(var(--s)); } to { opacity: 0; transform: translate(calc(-50% + var(--dx) * .7), calc(-50% + var(--dy) - .8em)) scale(calc(var(--s) * .4)); } }
+@keyframes rt-leaf { 0% { opacity: 1; transform: translate(-50%, -50%) scale(var(--s)) rotate(0); } 50% { transform: translate(calc(-50% + var(--dx) * .7 + .2em), calc(-50% + var(--dy) * .5)) scale(var(--s)) rotate(calc(var(--r) * .5)); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + .5em)) scale(var(--s)) rotate(var(--r)); } }
+/* Ficha del hito: halo del tipo de recompensa */
+.rt-sheet-art { position: relative; }
+.rt-sheet-glow { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, var(--fx, #ffd76a), transparent); opacity: .45; animation: m-pulse 2s ease-in-out infinite; }
+.rt-sheet-art.fx-fragments { --fx: #b47cff; } .rt-sheet-art.fx-ambar { --fx: #ff8a2a; } .rt-sheet-art.fx-cobalto { --fx: #6fc2ff; }
+.rt-sheet-art.fx-jade { --fx: #7ee05a; } .rt-sheet-art.fx-ceniza { --fx: #c27bff; } .rt-sheet-art.fx-primordial { --fx: #ffe7a0; }
+.rt-sheet-art img { position: relative; }
+@media (prefers-reduced-motion: reduce) { .rt-node::after { animation: none; } }
+
+/* Tarjeta de la Ruta en el menú: mismo tono que los textos pintados de la maqueta */
+.m-pass .m-pass-row, .m-chest .m-chest-row { font-weight: 800; color: #f4e2bd; text-shadow: 0 .25cqw 0 #2b170a, .2cqw 0 0 #2b170a, -.2cqw 0 0 #2b170a; }
+.m-pass .m-gold { color: #f5c542; }
+/* Cabecera encima del paisaje (no tapa ningún hito). */
+.rt-main > .rt-head { grid-template-columns: 7cqw 1fr auto; gap: 1.2cqw; }
+.rt-main > .rt-head .rt-emblem { width: 7cqw; }
+.rt-main > .rt-head h2 { font-size: 3.8cqw; }
+.rt-main > .rt-head h2 small { font-size: 2.6cqw; }
+.rt-main > .rt-head p { font-size: 2.3cqw; }
+.rt-main > .rt-head .rt-levels { font-size: 2.3cqw; }
+/* Marca/candado junto al número y "¡Reclamar!" encima de la recompensa: nada se corta en el borde. */
+.rt-state { top: calc(var(--by) - 3.5cqh); left: calc(var(--bx) + 7.4cqh); width: 6.4cqh; height: 6.4cqh; }
+.rt-claim { top: -30cqh; left: 0; font-size: 4.2cqh; z-index: 3; }
+.rt-final .rt-claim { top: -16cqh; }
+/* Partículas por delante y visibles */
+.rt-sheet-art { overflow: visible; }
+.rt-sheet-art .rt-burst { z-index: 4; font-size: 16cqw; }
+.rt-node .rt-burst { z-index: 6; font-size: 14cqh; top: -8cqh; }
+.rt-p { filter: drop-shadow(0 0 .05em currentColor); }
+.rt-sheet-art img { z-index: 2; }
+.rt-sheet.claiming .rt-sheet-art img { animation: rt-claim-pop .45s ease-out; }
+@keyframes rt-claim-pop { 40% { transform: scale(1.18); filter: brightness(1.6); } }
+/* Tamaño de partícula en píxeles reales (el em heredado salía minúsculo dentro del lienzo de la escena). */
+.rt-burst { font-size: 22px !important; }
+.rt-sheet-art .rt-burst { font-size: 34px !important; }
+.rt-p { width: 9px; height: 9px; }
+.fx-gold .rt-p { width: 12px; height: 12px; }
+.fx-fragments .rt-p { width: 8px; height: 12px; }
+.fx-ambar .rt-p, .fx-ceniza .rt-p { width: 14px; height: 14px; }
+.fx-cobalto .rt-p { width: 6px; height: 16px; }
+.fx-jade .rt-p { width: 13px; height: 7px; }
+.fx-primordial .rt-p, .fx-celestial .rt-p { width: 15px; height: 15px; }
+.rt-sheet-art .rt-p { transform-origin: center; }
+.rt-sheet-art .fx-gold .rt-p, .rt-sheet-art.fx-gold .rt-p { width: 18px; height: 18px; }
+/* Ficha del hito: la imagen siempre dentro de su caja; partículas grandes y brillantes */
+.rt-sheet-art { width: 40cqw; height: 40cqw; }
+.rt-sheet-art img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
+.rt-sheet-art .rt-p { width: 18px; height: 18px; }
+.rt-sheet-art.fx-gold .rt-p { width: 24px; height: 24px; }
+.rt-sheet-art.fx-fragments .rt-p { width: 16px; height: 22px; }
+.rt-sheet-art.fx-cobalto .rt-p { width: 10px; height: 26px; }
+.rt-sheet-art.fx-jade .rt-p { width: 22px; height: 12px; }
+.rt-sheet-art.fx-ambar .rt-p, .rt-sheet-art.fx-ceniza .rt-p, .rt-sheet-art.fx-primordial .rt-p { width: 24px; height: 24px; }
+.rt-p { filter: drop-shadow(0 0 4px var(--fx, #ffd76a)) brightness(1.15); }
+.rt-sheet.claiming .rt-sheet-glow { opacity: 1; transform: scale(1.5); transition: transform .4s, opacity .4s; }
+.rt-sheet-art { display: grid; place-items: center; grid-template: 100% / 100%; }
+.rt-sheet-art > img { width: 100% !important; height: 100% !important; max-height: 40cqw; min-height: 0; grid-area: 1 / 1; }
+.rt-sheet-glow { grid-area: 1 / 1; }

@@ -44,6 +44,35 @@ export function rewardIcon(rw: RouteReward, big = false): string {
   return of(`${rw.kind}-${big ? 1 : 'icono'}`);
 }
 
+/** Tipo de efecto de cada recompensa: oro, fragmentos o la Ofrenda concreta. */
+export type FxKind = 'gold' | 'fragments' | OfferingKind;
+export const fxKind = (rw: RouteReward): FxKind => (rw.type === 'offering' ? rw.kind : rw.type);
+
+/**
+ * Estallido de partículas con la estética de la recompensa: monedas que saltan y caen (oro), esquirlas de carta
+ * violetas (fragmentos), ascuas (Ámbar), copos y esquirlas de hielo (Cobalto), hojas (Jade), humo y chispas violetas
+ * (Ceniza) y rayos y estrellas doradas (Primordial).
+ */
+export function burst(host: HTMLElement, kind: FxKind, n: number, spread = 1): void {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = h('span', { class: `rt-burst fx-${kind}`, 'aria-hidden': 'true' });
+  host.append(layer);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+    const d = (0.6 + Math.random() * 0.7) * spread;
+    const p = h('span', { class: 'rt-p', style: `--dx:${Math.cos(a) * d}em;--dy:${Math.sin(a) * d * 0.7 - 0.6 * spread}em;--r:${Math.round(Math.random() * 360)}deg;--t:${0.55 + Math.random() * 0.45}s;--s:${0.6 + Math.random() * 0.7}` });
+    layer.append(p);
+  }
+  window.setTimeout(() => layer.remove(), 1200);
+}
+
+/** Rótulo corto bajo cada hito (como en la referencia). */
+function shortLabel(rw: RouteReward): string {
+  if (rw.type === 'gold') return 'Oro';
+  if (rw.type === 'fragments') return 'Fragmentos';
+  return rw.kind === 'primordial' ? 'Primordial' : OFFERINGS[rw.kind].name.replace('Ofrenda de ', '');
+}
+
 export function rewardLabel(rw: RouteReward): [string, string] {
   if (rw.type === 'gold') return ['Oro', `×${fmt(rw.amount)}`];
   if (rw.type === 'fragments') return ['Fragmentos (aleatorio)', `×${rw.amount}`];
@@ -104,21 +133,23 @@ export function routeScreen(ui: RouteUi, style: string): HTMLElement {
       'data-fx': st === 'claimable' ? 'gold' : st === 'locked' ? 'locked' : 'spark',
       'aria-label': `Nivel ${level}: ${title} ${amount}. ${st === 'claimed' ? 'Reclamado' : st === 'claimable' ? 'Disponible' : 'Bloqueado'}`,
       style: `left:${px(n.item[0])};top:${py(n.item[1])};--bx:${((n.badge[0] - n.item[0]) / SCENE.h) * 100}cqh;--by:${((n.badge[1] - n.item[1]) / SCENE.h) * 100}cqh`,
-      onclick: () => ui.onSelect(level),
+      'data-kind': fxKind(rw),
+      onclick: (ev: Event) => {
+        const node = ev.currentTarget as HTMLElement;
+        burst(node, fxKind(rw), 14);
+        window.setTimeout(() => ui.onSelect(level), 260);
+      },
     },
     h('span', { class: 'rt-aura' }),
     h('img', { class: 'rt-item', src: rewardIcon(rw, true), alt: '', style: offering ? `--glow:${OFFER_GLOW[(rw as { kind: OfferingKind }).kind]}` : '' }),
     h('span', { class: 'rt-badge' }, String(level)),
-    h('span', { class: 'rt-label' }, h('span', {}, title.replace('Ofrenda de ', 'Ofrenda de\n').replace('Ofrenda Primordial', 'Ofrenda\nPrimordial').replace(' (aleatorio)', '\n(aleatorio)')), h('b', {}, amount)),
+    h('span', { class: 'rt-label' }, h('span', {}, shortLabel(rw)), h('b', {}, amount)),
     st === 'claimed' ? svg(CHECK, 'rt-state') : st === 'locked' ? svg(LOCK, 'rt-state') : h('span', { class: 'rt-claim' }, '¡Reclamar!'));
   });
-  const scene = h('div', { class: 'rt-scene', style: `background-image:url(${r('escenario')})` }, h('span', { class: 'rt-fade' }), ...nodes);
+  const scene = h('div', { class: 'rt-scene', style: `background-image:url(${r('escenario')})` }, ...nodes);
+  // La cabecera va sobre el paisaje, arriba a la izquierda, como en la referencia.
   const scroller = h('div', { class: 'rt-scroll' }, scene);
-  // Al abrir, centrar el hito actual.
-  requestAnimationFrame(() => {
-    const target = scene.querySelector<HTMLElement>(`[data-level="${current}"]`);
-    if (target) scroller.scrollLeft = Math.max(0, target.offsetLeft - scroller.clientWidth / 2);
-  });
+
 
   const nextXp = claimed >= total ? null : (Math.max(claimed, unlocked) + 1) * ROUTE_XP_PER_LEVEL;
   const progress = h('section', { class: 'rt-panel rt-progress' },
@@ -167,16 +198,24 @@ export function routeNodeSheet(level: number, economy: Economy, onClaim: () => v
     : st === 'claimable' ? '¡Disponible! Reclámala para añadirla a tu inventario.'
       : level > economy.routeClaimed.length + 1 ? `Primero reclama el nivel ${economy.routeClaimed.length + 1}.`
         : `Se desbloquea con ${fmt(level * ROUTE_XP_PER_LEVEL)} PX de Ruta (tienes ${fmt(economy.routeXp)}).`;
+  const kind = fxKind(rw);
+  const art = h('div', { class: `rt-sheet-art fx-${kind}` }, h('span', { class: 'rt-sheet-glow' }), h('img', { src: rewardIcon(rw, true), alt: '' }));
+  requestAnimationFrame(() => burst(art, kind, 22, 1.8));
+  const claim = () => {
+    art.closest('.rt-sheet')?.classList.add('claiming');
+    burst(art, kind, 40, 3);
+    window.setTimeout(onClaim, 450);
+  };
   const wrap = h('div', { class: 'm-modal', role: 'dialog', 'aria-label': `Nivel ${level}`, onclick: (ev: Event) => { if (ev.target === wrap) onClose(); } },
     h('div', { class: `m-modal-box rt-sheet rt-${st}` },
       h('p', { class: 'rt-progress-kicker' }, `Ruta de Velaria · Nivel ${level} de ${ROUTE_REWARDS.length}`),
-      h('div', { class: 'rt-sheet-art' }, h('img', { src: rewardIcon(rw, true), alt: '' })),
+      art,
       h('h2', { class: 'm-panel-title' }, `${title} ${amount}`),
       rw.type === 'fragments' ? h('p', { class: 'm-muted' }, 'Fragmentos de un Guardián al azar. Si ya está al nivel 15, se convierten en oro (15 por fragmento).') : null,
       rw.type === 'offering' ? h('p', { class: 'm-muted' }, `${OFFERINGS[rw.kind].description} Se guarda en tu inventario de Ofrendas.`) : null,
       h('p', { class: 'rt-why' }, why),
       h('div', { class: 'm-actions' },
-        st === 'claimable' ? h('button', { class: 'btn-primary', id: 'rt-claim', type: 'button', onclick: onClaim }, 'Reclamar') : null,
+        st === 'claimable' ? h('button', { class: 'btn-primary', id: 'rt-claim', type: 'button', onclick: claim }, 'Reclamar') : null,
         h('button', { class: 'btn-ghost', type: 'button', onclick: onClose }, 'Volver'))));
   return wrap;
 }
