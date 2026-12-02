@@ -12,8 +12,9 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 ## Decisiones del usuario que hay que respetar
 - **Mapas = las imágenes de referencia tal cual** (`src/client/assets/maps/`). No redibujarlos por código. La lógica es simétrica y `src/client/maps/projection.ts` la proyecta sobre cada imagen.
 - Estilo **pixel art HD-2D** (tipo remakes HD-2D): desenfoque de cámara, resplandor, luces, sombras suaves, física ambiental (solo visual).
-- **Menú principal = la maqueta** (`docs/referencias/menu-inicio.webp`), con datos reales encima. No mostrar cifras inventadas: lo que no existe se marca "Próximamente".
+- **Menú principal = la maqueta v2** (`docs/referencias/menu-inicio-v2.webp`, limpiada con `tools/clean-menu.py`), con datos reales encima. No mostrar cifras inventadas: lo que no existe se marca "Próximamente".
 - Personajes con los **sprites del usuario** (`src/client/assets/sprites/`, preparados con `tools/cut-sprites.py`). Brontar es el gigante de escarcha con martillo (Cobalto).
+- **Ofrendas** (diseño económico aprobado, `src/economy/`; arte de `docs/referencias/ofrendas/` recortado con `tools/cut-offerings.py`) y **Ruta de Velaria (Beta)** (`src/client/ui/Route.ts`, escenario de `docs/referencias/ruta-de-velaria.webp` con `tools/cut-route.py`). No cambiar cantidades ni probabilidades sin el usuario.
 - **Colección = plantilla oficial** (`docs/referencias/coleccion.webp`, código en `src/client/ui/Collection.ts`): cartas con Lumbre, Vida y DPS; ficha ampliada al pulsar. Cifras siempre calculadas de los datos reales.
 - **Eventos de arena (diseño oficial, no cambiar reglas ni tiempos sin el usuario)**: Cobalto Congelación, Ámbar Terremoto, Ceniza Niebla tóxica, Jade Raíces. Lógica en `src/sim/systems/mapEvents.ts`, efectos en `src/client/render/events/`, pruebas en `tests/*.test.ts`, demostraciones en `docs/demos/`.
 - Efectos de ataque según `docs/referencias/efectos-ataque.webp` (Corte Solar, Bomba de Brasa, Flecha Glacial, Impacto Rúnico, Liana Viviente, Daga Umbría).
@@ -44,6 +45,7 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts` + ilustración de carta en `assets/cards/<id>.webp` + id en `data/decks.ts`.
 
 ## Pendiente (por orden sugerido)
+- Decisiones pendientes del usuario: compensación de cosméticos repetidos, catálogo de cosméticos, desafíos individuales, cómo se consiguen las Ofrendas, PX por hito de la Ruta (provisional 450), si el nivel del Guardián cambia el combate. Quitar los botones "Pruebas (temporal)" cuando existan esos sistemas.
 0. **Preguntar al usuario**: ¿a las tropas que se están invocando (su segundo de aparición) les afectan los eventos de arena? Hoy, provisionalmente, no.
 1. **Fallo reportado: en el móvil del usuario la partida no arrancaba.** No se pudo reproducir en emulación; se añadieron pantalla de carga, respaldos y avisos de error visibles. Confirmar con el usuario (dispositivo, navegador, texto del error).
 2. Decidir con el usuario si las mecánicas sugeridas en la hoja de efectos se vuelven habilidades reales (pinchos de hielo en área de Nerea, enraizar de Ombú, efecto de sombra de Vey). Hoy solo son visuales.
