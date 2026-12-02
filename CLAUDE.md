@@ -38,6 +38,11 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - Antes de cambiar números o mecánicas de combate: pasar `npm run balance` y anotar el porqué en `docs/decisiones.md`.
 - Las decisiones nuevas se apuntan en `docs/decisiones.md`.
 
+## Habilidades y agentes del proyecto
+- Guardados en el repositorio para que estén en cada sesión: habilidades en `.claude/skills/` (las de `npx skills` son enlaces a `.agents/skills/`, registradas en `skills-lock.json`) y agentes en `.claude/agents/`.
+- three.js (`threejs-*`, `three-best-practices`, `shader-techniques`), animación web (`gsap-*`, `motion-design`), diseño (`design-dna`), juego (`game-developer`) y 3D (`3d-modeling`, `modeling`, `blender`, `texturing`, `rigging`, `animation`, `asset-optimization`, `unity`, `vroid`, `omniverse`, `r3f-best-practices`); agentes del equipo 3D (`3d-modeler`, `3d-texturer`, `3d-rigger`, `3d-animator`, `3d-asset-optimizer`, `3d-3d-analyst`, `3d-vtuber-specialist`).
+- Son de terceros: el juego usa PixiJS (2D); las de Unity, Blender, VRoid o React solo aplican si se trabaja con esas herramientas.
+
 ## Arquitectura (resumen)
 - `src/sim/`: simulación determinista a 20 pasos/s, sin DOM. Nada de `Math.random()` ni del reloj del navegador dentro: usar `world.rng`. El orden de los sistemas en `core/step.ts` es parte de las reglas.
 - `src/sim/abilities/effects/`: efectos de habilidad reutilizables, registrados en `registry.ts`.
