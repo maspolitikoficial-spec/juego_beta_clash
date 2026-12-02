@@ -26,7 +26,8 @@ function onScroll() {
   requestAnimationFrame(() => {
     ticking = false;
     const p = scrollProgress();
-    hero.style.setProperty('--progress', p.toFixed(4)); // el texto se desvanece con CSS
+    hero.style.setProperty('--progress', p.toFixed(4)); // texto y cartas siguen al scroll en CSS
+    hero.classList.toggle('is-revealed', p > 0.88); // el botón solo se pulsa cuando ya se ve
     handle?.setProgress(p);
   });
 }

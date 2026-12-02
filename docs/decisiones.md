@@ -302,5 +302,7 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 
 ## Portada 3D (landing.html)
 - Página aparte `landing.html` (código en `src/landing/`) con una portada 3D a pantalla completa hecha con three.js: el Cristal de Velaria gira despacio, con luz de estudio suave, y la cámara se acerca al bajar la página.
+- **Rehecha según el vídeo de referencia del usuario** (apertura de reliquia): cripta con velas y estalactitas de cristal, pedestal octogonal con vetas de oro y emblema de llama, cristal de ámbar en jaula dorada. Al bajar: se carga de energía, aparecen anillos de luz, la jaula estalla en esquirlas con un haz de luz y se revelan tres cartas reales (Kaelo, Nerea, Vey) con el botón «Jugar ahora». Sin cifras inventadas en las cartas.
+- Nitidez: todo en 3D a la resolución real (tope 2×), suavizado MSAA ×4, texturas generadas a 1024 px y resplandor solo en lo que emite luz (umbral alto).
 - three.js se carga solo cuando hace falta (trozo aparte); mientras tanto se ve un cristal dibujado con CSS. Densidad de píxeles limitada a 2; la escena se pausa fuera de pantalla y libera toda la memoria de la GPU al cerrarse.
 - No afecta al juego ni al artefacto publicado (que sigue siendo solo `index.html`).

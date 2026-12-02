@@ -1,18 +1,17 @@
 :root {
-  --ink: #eef4ff;
-  --ink-soft: #a9b8d6;
-  --bg-0: #070a14;
-  --bg-1: #121a33;
-  --accent: #ffc46b;
-  --cyan: #5fd3ff;
+  --ink: #f6eedd;
+  --ink-soft: #c9b9a0;
+  --bg-0: #07050c;
+  --gold: #ffc45a;
+  --amber: #ff9a2e;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg-0); color: var(--ink); }
 body { font-family: 'Alegreya Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 
-/* Portada: más alta que la pantalla para dar recorrido al dolly de la cámara. */
-.hero { position: relative; height: 240vh; --progress: 0; }
+/* Portada: mucho más alta que la pantalla; el scroll recorre la secuencia (0 → 1). */
+.hero { position: relative; height: 420vh; --progress: 0; }
 
 .hero__stage {
   position: sticky;
@@ -20,14 +19,10 @@ body { font-family: 'Alegreya Sans', system-ui, sans-serif; -webkit-font-smoothi
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  /* Fondo de estudio: degradado suave, visible a través del lienzo transparente. */
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 42%, #1f3160 0%, transparent 70%),
-    radial-gradient(ellipse 120% 80% at 50% 110%, #2a1636 0%, transparent 60%),
-    linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  background: radial-gradient(ellipse 60% 50% at 50% 55%, #2a1a14 0%, var(--bg-0) 70%);
 }
 
-/* Póster mientras carga three.js (o si no hay WebGL): un cristal dibujado con CSS. */
+/* Póster mientras carga three.js (o si no hay WebGL): reliquia dibujada con CSS. */
 .hero__poster {
   position: absolute;
   inset: 0;
@@ -38,12 +33,12 @@ body { font-family: 'Alegreya Sans', system-ui, sans-serif; -webkit-font-smoothi
 }
 .hero__poster::before {
   content: '';
-  width: min(22vh, 34vw);
-  aspect-ratio: 0.55;
-  clip-path: polygon(50% 0, 100% 30%, 92% 78%, 50% 100%, 8% 78%, 0 30%);
-  background: linear-gradient(160deg, #bff0ff 0%, var(--cyan) 35%, #1b5a92 100%);
-  filter: drop-shadow(0 0 40px rgba(95, 211, 255, 0.55));
-  opacity: 0.85;
+  width: min(16vh, 30vw);
+  aspect-ratio: 0.72;
+  margin-top: -8vh;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 60%, #fff3d0 0%, #ffb347 30%, #c2560a 75%, #5a2200 100%);
+  box-shadow: 0 0 60px 10px rgba(255, 140, 40, 0.45);
 }
 
 .hero__canvas {
@@ -58,62 +53,152 @@ body { font-family: 'Alegreya Sans', system-ui, sans-serif; -webkit-font-smoothi
 .hero.is-3d-ready .hero__canvas { opacity: 1; }
 .hero.is-3d-ready .hero__poster { opacity: 0; }
 
-/* Texto: se desvanece y sube conforme avanza la cámara. */
+/* Texto de entrada: se desvanece al empezar a bajar. */
 .hero__copy {
-  z-index: 2;
   position: absolute;
+  z-index: 2;
   inset: auto 0 0 0;
-  padding: 0 16px max(9vh, 48px);
+  padding: 0 16px max(7vh, 40px);
   text-align: center;
-  opacity: calc(1 - var(--progress) * 2.2);
-  transform: translateY(calc(var(--progress) * -60px));
+  opacity: clamp(0, 1 - var(--progress) * 9, 1);
+  transform: translateY(calc(var(--progress) * -120px));
   pointer-events: none;
 }
-.hero__copy > * { pointer-events: auto; }
 .hero__eyebrow {
-  margin: 0 0 8px;
-  font: 700 13px/1 'Alegreya Sans', sans-serif;
+  margin: 0 0 6px;
+  font: 800 13px/1 'Alegreya Sans', sans-serif;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--gold);
 }
 .hero__title {
   margin: 0;
-  font: 900 clamp(48px, 11vw, 132px)/0.9 'Alegreya', serif;
+  font: 900 clamp(44px, 9vw, 112px)/0.95 'Alegreya', serif;
   letter-spacing: 0.02em;
-  text-shadow: 0 6px 40px rgba(95, 211, 255, 0.35);
+  color: #fff4dc;
+  text-shadow: 0 0 2px rgba(255, 200, 120, 0.9), 0 4px 30px rgba(255, 140, 40, 0.45);
 }
 .hero__tagline {
-  margin: 14px auto 26px;
-  max-width: 34ch;
-  font-size: clamp(16px, 2.2vw, 21px);
+  margin: 10px auto 0;
+  max-width: 36ch;
+  font-size: clamp(15px, 2vw, 20px);
   color: var(--ink-soft);
 }
-.hero__cta {
-  display: inline-block;
-  padding: 14px 30px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffd796, var(--accent));
-  color: #2a1600;
-  font-weight: 800;
-  text-decoration: none;
-  box-shadow: 0 10px 30px rgba(255, 196, 107, 0.3);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-.hero__cta:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(255, 196, 107, 0.45); }
-.hero__cta:active { transform: translateY(1px) scale(0.98); }
-
 .hero__hint {
-  z-index: 2;
   position: absolute;
+  z-index: 2;
   top: 18px;
   right: 16px;
   font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-soft);
-  opacity: calc(0.8 - var(--progress) * 3);
+  opacity: clamp(0, 0.85 - var(--progress) * 12, 1);
 }
+
+/* Revelado de cartas (mismas fases que la escena 3D: estallido en 0,56). */
+.reveal {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 4vh, 36px);
+  padding: 0 16px;
+  pointer-events: none;
+}
+.reveal__cards {
+  display: flex;
+  gap: clamp(10px, 2.4vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  --start: calc(0.66 + var(--i) * 0.045);
+  --k: clamp(0, (var(--progress) - var(--start)) * 9, 1); /* 0 → 1 por carta, escalonado */
+  --glow: var(--gold);
+  position: relative;
+  width: clamp(96px, 22vw, 210px);
+  aspect-ratio: 0.8;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1a1218;
+  border: 2px solid var(--glow);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.25) inset,
+    0 0 18px 2px color-mix(in srgb, var(--glow) 70%, transparent),
+    0 0 60px 6px color-mix(in srgb, var(--glow) 35%, transparent);
+  opacity: var(--k);
+  transform: translateY(calc((1 - var(--k)) * 60px)) scale(calc(0.7 + var(--k) * 0.3));
+}
+.card--cobalto { --glow: #6fb6ff; }
+.card--ceniza { --glow: #b77cff; }
+.card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  image-rendering: auto;
+}
+/* Destello que barre la carta al aparecer. */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 245, 220, 0.85) 50%, transparent 65%);
+  transform: translateX(calc(-120% + var(--k) * 240%));
+  opacity: calc(1 - var(--k) * var(--k));
+}
+.card__name,
+.card__flame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  text-shadow: 0 2px 6px #000, 0 0 2px #000;
+}
+.card__name {
+  bottom: 22%;
+  font: 900 clamp(16px, 2.6vw, 26px)/1 'Alegreya', serif;
+  color: #fff;
+}
+.card__flame {
+  bottom: 9%;
+  font: 800 clamp(10px, 1.3vw, 13px)/1 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--glow);
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 45% 0 0 0;
+  background: linear-gradient(180deg, transparent, rgba(8, 4, 10, 0.92));
+}
+
+.reveal__cta {
+  --k: clamp(0, (var(--progress) - 0.84) * 10, 1);
+  display: inline-block;
+  padding: 14px 32px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe0a3, var(--gold) 55%, #e0902a);
+  color: #2a1600;
+  font-weight: 800;
+  font-size: 17px;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5) inset, 0 10px 34px rgba(255, 150, 40, 0.45);
+  opacity: var(--k);
+  transform: translateY(calc((1 - var(--k)) * 20px));
+  transition: box-shadow 0.15s ease, filter 0.15s ease;
+}
+.reveal__cta:hover { filter: brightness(1.08); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6) inset, 0 14px 40px rgba(255, 150, 40, 0.6); }
+.reveal__cta:active { filter: brightness(0.95); }
+/* Solo se puede pulsar cuando ya es visible. */
+.hero.is-revealed .reveal__cta { pointer-events: auto; }
 
 /* Sección siguiente, para que el scroll tenga destino. */
 .next {
@@ -126,5 +211,5 @@ body { font-family: 'Alegreya Sans', system-ui, sans-serif; -webkit-font-smoothi
 .next p { margin: 0 auto; max-width: 48ch; color: var(--ink-soft); font-size: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero__canvas, .hero__poster, .hero__cta { transition: none; }
+  .hero__canvas, .hero__poster { transition: none; }
 }

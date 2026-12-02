@@ -12,12 +12,31 @@
     <section class="hero" aria-label="Portada">
       <div class="hero__stage">
         <div class="hero__poster" aria-hidden="true"></div>
-        <span class="hero__hint" aria-hidden="true">Desliza ↓</span>
+        <span class="hero__hint" aria-hidden="true">Desliza para abrir ↓</span>
+
         <div class="hero__copy">
           <p class="hero__eyebrow">Beta jugable</p>
           <h1 class="hero__title">Velaria</h1>
           <p class="hero__tagline">Invoca Guardianes, defiende tus faros y conquista la arena en duelos en tiempo real.</p>
-          <a class="hero__cta" href="./">Jugar ahora</a>
+        </div>
+
+        <!-- Revelado: aparecen al romperse la jaula (controlado por el scroll en CSS). -->
+        <div class="reveal">
+          <ul class="reveal__cards">
+            <li class="card card--ambar" style="--i: 0">
+              <img src="/src/client/assets/cards/kaelo.webp" alt="" width="408" height="424" />
+              <span class="card__name">Kaelo</span><span class="card__flame">Llama Ámbar</span>
+            </li>
+            <li class="card card--cobalto" style="--i: 1">
+              <img src="/src/client/assets/cards/nerea.webp" alt="" width="374" height="424" />
+              <span class="card__name">Nerea</span><span class="card__flame">Llama Cobalto</span>
+            </li>
+            <li class="card card--ceniza" style="--i: 2">
+              <img src="/src/client/assets/cards/vey.webp" alt="" width="378" height="424" />
+              <span class="card__name">Vey</span><span class="card__flame">Llama Ceniza</span>
+            </li>
+          </ul>
+          <a class="reveal__cta" href="./">Jugar ahora</a>
         </div>
       </div>
     </section>
