@@ -299,3 +299,8 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   carta y su ficha, con el daño por segundo recalculado. Ya era así (la Colección calcula todo de los datos); ahora
   el alcance se muestra con dos decimales (Nerea: 5,85) y la descripción de Nerea dice "el mayor alcance de los
   Guardianes" (la Atalaya, que no es un Guardián, tiene 6).
+
+## Portada 3D (landing.html)
+- Página aparte `landing.html` (código en `src/landing/`) con una portada 3D a pantalla completa hecha con three.js: el Cristal de Velaria gira despacio, con luz de estudio suave, y la cámara se acerca al bajar la página.
+- three.js se carga solo cuando hace falta (trozo aparte); mientras tanto se ve un cristal dibujado con CSS. Densidad de píxeles limitada a 2; la escena se pausa fuera de pantalla y libera toda la memoria de la GPU al cerrarse.
+- No afecta al juego ni al artefacto publicado (que sigue siendo solo `index.html`).

@@ -1,0 +1,130 @@
+:root {
+  --ink: #eef4ff;
+  --ink-soft: #a9b8d6;
+  --bg-0: #070a14;
+  --bg-1: #121a33;
+  --accent: #ffc46b;
+  --cyan: #5fd3ff;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg-0); color: var(--ink); }
+body { font-family: 'Alegreya Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* Portada: más alta que la pantalla para dar recorrido al dolly de la cámara. */
+.hero { position: relative; height: 240vh; --progress: 0; }
+
+.hero__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  /* Fondo de estudio: degradado suave, visible a través del lienzo transparente. */
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, #1f3160 0%, transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 110%, #2a1636 0%, transparent 60%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-0));
+}
+
+/* Póster mientras carga three.js (o si no hay WebGL): un cristal dibujado con CSS. */
+.hero__poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+.hero__poster::before {
+  content: '';
+  width: min(22vh, 34vw);
+  aspect-ratio: 0.55;
+  clip-path: polygon(50% 0, 100% 30%, 92% 78%, 50% 100%, 8% 78%, 0 30%);
+  background: linear-gradient(160deg, #bff0ff 0%, var(--cyan) 35%, #1b5a92 100%);
+  filter: drop-shadow(0 0 40px rgba(95, 211, 255, 0.55));
+  opacity: 0.85;
+}
+
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.hero.is-3d-ready .hero__canvas { opacity: 1; }
+.hero.is-3d-ready .hero__poster { opacity: 0; }
+
+/* Texto: se desvanece y sube conforme avanza la cámara. */
+.hero__copy {
+  z-index: 2;
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 0 16px max(9vh, 48px);
+  text-align: center;
+  opacity: calc(1 - var(--progress) * 2.2);
+  transform: translateY(calc(var(--progress) * -60px));
+  pointer-events: none;
+}
+.hero__copy > * { pointer-events: auto; }
+.hero__eyebrow {
+  margin: 0 0 8px;
+  font: 700 13px/1 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.hero__title {
+  margin: 0;
+  font: 900 clamp(48px, 11vw, 132px)/0.9 'Alegreya', serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 6px 40px rgba(95, 211, 255, 0.35);
+}
+.hero__tagline {
+  margin: 14px auto 26px;
+  max-width: 34ch;
+  font-size: clamp(16px, 2.2vw, 21px);
+  color: var(--ink-soft);
+}
+.hero__cta {
+  display: inline-block;
+  padding: 14px 30px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd796, var(--accent));
+  color: #2a1600;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(255, 196, 107, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.hero__cta:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(255, 196, 107, 0.45); }
+.hero__cta:active { transform: translateY(1px) scale(0.98); }
+
+.hero__hint {
+  z-index: 2;
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  opacity: calc(0.8 - var(--progress) * 3);
+}
+
+/* Sección siguiente, para que el scroll tenga destino. */
+.next {
+  position: relative;
+  padding: 18vh 16px;
+  text-align: center;
+  background: var(--bg-0);
+}
+.next h2 { margin: 0 0 12px; font: 800 clamp(28px, 5vw, 48px)/1.1 'Alegreya', serif; }
+.next p { margin: 0 auto; max-width: 48ch; color: var(--ink-soft); font-size: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__canvas, .hero__poster, .hero__cta { transition: none; }
+}
