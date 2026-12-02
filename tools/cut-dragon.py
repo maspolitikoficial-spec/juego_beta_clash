@@ -6,7 +6,7 @@ Fuentes (docs/referencias/draco/, del usuario):
   - hoja-ataque.webp: 6 × 4 celdas de 250 × 125 con número, fondo de humo semitransparente y el fuego pintado.
 
 Resultado (src/client/assets/events/):
-  - draco-vuelo.png y draco-aliento.png: tiras de 24 celdas iguales, sin fondo ni números.
+  - draco-vuelo.webp y draco-aliento.webp: tiras de 24 celdas iguales, sin fondo ni números.
   - draco.json: tamaño de celda, punto de anclaje (hocico) y escala para que los dos juegos de fotogramas
     tengan el mismo tamaño en pantalla.
 En los fotogramas de ataque se QUITA el fuego (píxeles de llama conectados a la llamarada): el juego dibuja el
@@ -100,11 +100,11 @@ def strip(frames, w, h, path):
     s = Image.new('RGBA', (w * len(frames), h))
     for i, a in enumerate(frames):
         s.paste(Image.fromarray(a), (i * w, 0))
-    s.save(path, optimize=True)
+    s.save(path, lossless=True, quality=100, method=6)
 
 
-strip(fly, fw, fh, f'{OUT}/draco-vuelo.png')
-strip(atk, aw, ah, f'{OUT}/draco-aliento.png')
+strip(fly, fw, fh, f'{OUT}/draco-vuelo.webp')
+strip(atk, aw, ah, f'{OUT}/draco-aliento.webp')
 meta = {
     'fly': {'w': int(fw), 'h': int(fh), 'frames': 24, 'anchor': snout(fly[0]), 'scale': 1},
     'breath': {'w': int(aw), 'h': int(ah), 'frames': 24, 'anchor': snout(atk[0]), 'scale': round(float(scale_atk), 4),

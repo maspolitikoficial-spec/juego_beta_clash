@@ -272,7 +272,7 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   4,8–5,8 · sale por la derecha hasta 7,2. Lógica: `src/sim/systems/mapEvents.ts` (`DRAGON`, `dragonDamage`).
   Imagen: `src/client/render/events/DragonEventView.ts`; el incendio del suelo arranca con el aviso `mapImpact`
   del mismo paso en que se aplica el daño.
-- Sprites: `tools/cut-dragon.py` → `src/client/assets/events/draco-{vuelo,aliento}.png` + `draco.json`.
+- Sprites: `tools/cut-dragon.py` → `src/client/assets/events/draco-{vuelo,aliento}.webp` + `draco.json`.
   Vuelo: de la GIF del usuario (24 fotogramas con transparencia real). Ataque: hoja de 6 × 4 sin números ni humo de
   fondo y **sin el fuego pintado** (fotogramas 7–18): el fuego es una capa aparte (bocanadas, lenguas de fuego,
   brasas, explosiones). Las dos series se igualan en tamaño (×1,19 el ataque) y se anclan por el hocico.
