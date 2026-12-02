@@ -88,7 +88,7 @@ const svg = (markup: string, cls: string): HTMLElement => {
   return el;
 };
 
-const num = (n: number): string => n.toLocaleString('es-ES', { maximumFractionDigits: 1, useGrouping: n >= 10000 ? true : false });
+const num = (n: number): string => n.toLocaleString('es-ES', { maximumFractionDigits: 2, useGrouping: n >= 10000 ? true : false });
 /** Las cifras de 4 dígitos llevan punto de millar, como en la referencia (1.500). */
 const big = (n: number): string => (n >= 1000 ? `${Math.floor(n / 1000)}.${String(n % 1000).padStart(3, '0')}` : String(n));
 

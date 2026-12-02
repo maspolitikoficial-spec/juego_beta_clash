@@ -181,12 +181,14 @@ describe('habilidades', () => {
     const b = place(w, 0, 'brontar', 9, 20);
     b.baseMoveSpeed = 0;
     const pulses: number[] = [];
-    for (const dmg of [800, 200, 900, 900, 600]) {
+    // Fracciones de su vida máxima (lee el dato real): acumula 22 % · 28 % · 53 % · 78 % · 94 %.
+    const H = b.maxHp;
+    for (const frac of [0.22, 0.06, 0.25, 0.25, 0.16]) {
       w.events = [];
-      dealDamageForTest(w, b, dmg);
+      dealDamageForTest(w, b, frac * H);
       pulses.push(w.events.filter((e) => e.type === 'pulse').length);
     }
-    // 800 (22 %) nada · 1000 (28 %) pulso · 1900 (53 %) pulso · 2800 (78 %) pulso · 3400 ya no (máximo 3)
+    // 22 % nada · 28 % pulso · 53 % pulso · 78 % pulso · 94 % ya no (máximo 3)
     expect(pulses).toEqual([0, 1, 1, 1, 0]);
   });
 

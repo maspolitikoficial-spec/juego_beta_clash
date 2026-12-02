@@ -13,6 +13,7 @@ En los fotogramas de ataque se QUITA el fuego (píxeles de llama conectados a la
 fuego como una capa aparte, como pidió el usuario. Uso: python3 tools/cut-dragon.py
 """
 import json
+import sys
 import numpy as np
 from PIL import Image, ImageSequence
 import cv2
@@ -96,21 +97,83 @@ atk = [a[ay0:ay1 + 1, ax0:ax1 + 1] for a in atk]
 ah, aw = atk[0].shape[:2]
 
 
-def strip(frames, w, h, path):
-    s = Image.new('RGBA', (w * len(frames), h))
+# ---------- Nitidez: ampliación con Real-ESRGAN ----------
+# Los originales miden ~250 px y en pantalla el dragón ocupa ~640 px. Ampliarlos píxel a píxel los hacía ver
+# toscos; se amplían ×4 con Real-ESRGAN (red neuronal de ampliación, no redibuja: conserva forma y colores) y se
+# reducen con Lanczos al tamaño EXACTO de pantalla. Modelo: realesrgan-x4 en ONNX (no se guarda en el repositorio,
+# 67 MB): https://huggingface.co/imgdesignart/realesrgan-x4-onnx → onnx/model.onnx. Uso:
+#   python3 tools/cut-dragon.py ruta/al/model.onnx
+# Sin modelo se amplía con Lanczos (más suave, menos nítido).
+DISPLAY = 2.5  # píxeles del mapa por píxel del fotograma de vuelo original
+COLS = 6
+
+
+def upscaler():
+    if len(sys.argv) < 2:
+        return None
+    import onnxruntime as ort
+    sess = ort.InferenceSession(sys.argv[1], providers=['CPUExecutionProvider'])
+    name = sess.get_inputs()[0].name
+
+    def run(rgb):
+        h, w = rgb.shape[:2]
+        T, O = 64, 8
+        S = T - 2 * O
+        pad = cv2.copyMakeBorder(rgb, O, O + (-h) % S, O, O + (-w) % S, cv2.BORDER_REFLECT)
+        out = np.zeros(((pad.shape[0] - 2 * O) * 4, (pad.shape[1] - 2 * O) * 4, 3), np.float32)
+        for y in range(0, pad.shape[0] - 2 * O, S):
+            for x in range(0, pad.shape[1] - 2 * O, S):
+                t = pad[y:y + T, x:x + T].astype(np.float32) / 255
+                r = sess.run(None, {name: t.transpose(2, 0, 1)[None]})[0][0].transpose(1, 2, 0)
+                out[y * 4:(y + S) * 4, x * 4:(x + S) * 4] = r[O * 4:(O + S) * 4, O * 4:(O + S) * 4]
+        return (np.clip(out[:h * 4, :w * 4], 0, 1) * 255).astype(np.uint8)
+    return run
+
+
+SR = upscaler()
+
+
+def enlarge(a, factor):
+    """Fotograma RGBA → ampliado `factor` veces, nítido, con borde limpio (sin halo)."""
+    h, w = a.shape[:2]
+    W, H = round(w * factor), round(h * factor)
+    rgb = cv2.inpaint(np.ascontiguousarray(a[:, :, :3]), (a[:, :, 3] == 0).astype(np.uint8), 3, cv2.INPAINT_TELEA)
+    if SR:
+        big = SR(rgb)
+        rgb = np.array(Image.fromarray(big).resize((W, H), Image.LANCZOS))
+    else:
+        rgb = np.array(Image.fromarray(rgb).resize((W, H), Image.LANCZOS))
+    al = cv2.resize(a[:, :, 3], (W, H), interpolation=cv2.INTER_CUBIC)
+    al = cv2.GaussianBlur(al, (3, 3), 0)
+    # Borde con un píxel de suavizado (antialias) en vez de escalones.
+    al = np.clip((al.astype(np.float32) - 96) * 255 / 64, 0, 255).astype(np.uint8)
+    return np.dstack([rgb, al])
+
+
+def grid(frames, path):
+    h, w = frames[0].shape[:2]
+    rows = (len(frames) + COLS - 1) // COLS
+    s = Image.new('RGBA', (w * COLS, h * rows))
     for i, a in enumerate(frames):
-        s.paste(Image.fromarray(a), (i * w, 0))
-    s.save(path, lossless=True, quality=100, method=6)
+        s.paste(Image.fromarray(a), ((i % COLS) * w, (i // COLS) * h))
+    s.save(path, quality=92, method=6, alpha_quality=100)
+    return w, h
 
 
-strip(fly, fw, fh, f'{OUT}/draco-vuelo.webp')
-strip(atk, aw, ah, f'{OUT}/draco-aliento.webp')
+fly_f = DISPLAY
+atk_f = DISPLAY * scale_atk
+fly_big = [enlarge(a, fly_f) for a in fly]
+atk_big = [enlarge(a, atk_f) for a in atk]
+FW, FH = grid(fly_big, f'{OUT}/draco-vuelo.webp')
+AW, AH = grid(atk_big, f'{OUT}/draco-aliento.webp')
+sc = lambda p, f: [round(p[0] * f), round(p[1] * f)]
 meta = {
-    'fly': {'w': int(fw), 'h': int(fh), 'frames': 24, 'anchor': snout(fly[0]), 'scale': 1},
-    'breath': {'w': int(aw), 'h': int(ah), 'frames': 24, 'anchor': snout(atk[0]), 'scale': round(float(scale_atk), 4),
+    # Tamaños ya en píxeles del mapa (escala 1 en el juego).
+    'fly': {'w': FW, 'h': FH, 'cols': COLS, 'frames': 24, 'anchor': sc(snout(fly[0]), fly_f), 'scale': 1},
+    'breath': {'w': AW, 'h': AH, 'cols': COLS, 'frames': 24, 'anchor': sc(snout(atk[0]), atk_f), 'scale': 1,
                # Boca abierta de cada fotograma (punto de salida del fuego), en píxeles de su celda.
-               'mouth': [snout(a) for a in atk]},
+               'mouth': [sc(snout(a), atk_f) for a in atk]},
 }
 json.dump(meta, open(f'{OUT}/draco.json', 'w'), indent=1)
-print('vuelo', fw, fh, '· aliento', aw, ah, 'escala', round(scale_atk, 3))
+print('vuelo', FW, FH, '· aliento', AW, AH, '· escala ataque', round(scale_atk, 3), '· Real-ESRGAN' if SR else '· Lanczos')
 print('píxeles de fuego quitados por fotograma', fire_px)

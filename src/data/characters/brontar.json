@@ -8,8 +8,8 @@
   "cost": 6,
   "count": 1,
   "stats": {
-    "hp": 3600,
-    "damage": 230,
+    "hp": 3880,
+    "damage": 216,
     "attackInterval": 1.6,
     "range": 0.5,
     "moveSpeed": "slow",

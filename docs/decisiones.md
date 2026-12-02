@@ -280,3 +280,22 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 - Decisiones tomadas por coherencia con los otros eventos (cambiables): no afecta a faros ni a tropas que aún se
   están invocando; el daño pasa por la vía normal (no hay escudos en el juego, así que es exacto).
 - `npm run meta`: Nido 15/15 entre bandos, el evento causa ~3 % del daño y ~1 % de las muertes.
+
+## Draco Infernal nítido, daño doble y ajuste de tanques y Nerea (diciembre 2026)
+- **Dragón más nítido** (pedido del usuario): los fotogramas originales miden ~250 px y se veían toscos ampliados
+  píxel a píxel. `tools/cut-dragon.py` ahora los amplía ×4 con **Real-ESRGAN** (red de ampliación: conserva forma y
+  colores, no redibuja) y los reduce al tamaño exacto de pantalla (cuadrículas 6 × 4, < 4096 px para móviles).
+  El modelo (67 MB) no se guarda en el repositorio; el script explica de dónde descargarlo.
+- **Aliento del Dragón ×2** (pedido del usuario): daño base 0,20 → **0,40** de la vida máxima; multiplicadores por
+  Llama sin cambios → Ámbar 2 % · Ceniza 4 % · Cobalto 12 % · Jade 16 %. Meta de Nido: el evento pasa a ~4 % del daño.
+- **Tanques y Nerea** (pedido del usuario):
+  - Brontar: vida 3.600 → **3.880**; daño por golpe 230 → **216**.
+  - Ombú: vida 2.200 → **2.600**; daño 90 → **86 por golpe** (el usuario dijo "daño por segundo 86, bajado"; su
+    DPS real era 60, así que se interpretó como daño por golpe: queda en 57 DPS. Confirmado por el usuario).
+  - Nerea: alcance 6,5 → **5,85** casillas (−10 %).
+  - `npm run balance` y `npm run meta`: % en bando ganador Ombú 58 → 52, Brontar 43 → 45, Nerea 53 → 51;
+    duración media 196 s; bandos 47/53 (ruido normal).
+- El usuario confirmó la lectura de Ombú (86 por golpe) y pidió que todo cambio de vida o daño se vea igual en la
+  carta y su ficha, con el daño por segundo recalculado. Ya era así (la Colección calcula todo de los datos); ahora
+  el alcance se muestra con dos decimales (Nerea: 5,85) y la descripción de Nerea dice "el mayor alcance de los
+  Guardianes" (la Atalaya, que no es un Guardián, tiene 6).

@@ -8,7 +8,7 @@
   "cost": 4,
   "count": 1,
   "stats": {
-    "hp": 560, "damage": 210, "attackInterval": 1.9, "range": 6.5,
+    "hp": 560, "damage": 210, "attackInterval": 1.9, "range": 5.85,
     "moveSpeed": "medium", "radius": 0.4, "flying": false,
     "targetsAir": true, "onlyStructures": false,
     "projectileSpeed": 14
@@ -19,6 +19,6 @@
   "ui": {
     "abilityName": "Disparo preciso",
     "abilityText": "El primer disparo contra cada objetivo nuevo hace un 50 % más de daño.",
-    "blurb": "Tiradora con el mayor alcance del juego. Castiga desde lejos, pero no aguanta un cuerpo a cuerpo."
+    "blurb": "Tiradora con el mayor alcance de los Guardianes. Castiga desde lejos, pero no aguanta un cuerpo a cuerpo."
   }
 }

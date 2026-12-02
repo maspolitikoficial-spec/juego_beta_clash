@@ -1,7 +1,7 @@
 /**
  * Evento de NIDO: ALIENTO DEL DRAGÓN ANCESTRAL.
- * Daño único y retrasado = vida MÁXIMA × 0,20 × multiplicador de la Llama (Ámbar 0,05 · Ceniza 0,10 ·
- * Cobalto 0,30 · Jade 0,40), a las tropas de los dos jugadores.
+ * Daño único y retrasado = vida MÁXIMA × 0,40 × multiplicador de la Llama (Ámbar 0,05 · Ceniza 0,10 ·
+ * Cobalto 0,30 · Jade 0,40), a las tropas de los dos jugadores. El usuario dobló el daño (antes 0,20).
  */
 import { describe, expect, it } from 'vitest';
 import { DRAGON, DRAGON_IMPACT_AT, createMatch, dragonDamage, step, type GameEvent } from '../src/sim';
@@ -11,7 +11,7 @@ import { DECK, armNow, baseStats, content, eventWorld, place, steps, timerStats 
 const isImpact = (e: GameEvent) => e.type === 'mapImpact' && e.kind === 'dragon';
 const hits = (ev: GameEvent[], id: number) =>
   ev.filter((e): e is Extract<GameEvent, { type: 'damage' }> => e.type === 'damage' && e.targetId === id && e.sourceId === null && e.amount > 0);
-const FINAL: Record<string, number> = { amber: 0.01, ash: 0.02, cobalt: 0.06, jade: 0.08 };
+const FINAL: Record<string, number> = { amber: 0.02, ash: 0.04, cobalt: 0.12, jade: 0.16 };
 const IDS = ['kaelo', 'pira', 'nerea', 'brontar', 'ombu', 'vey'];
 
 describe('Aliento del Dragón Ancestral (Nido)', () => {
@@ -34,9 +34,9 @@ describe('Aliento del Dragón Ancestral (Nido)', () => {
   });
 
   it('multiplicadores exactos del diseño y daño final sobre la vida máxima', () => {
-    expect(DRAGON.baseFraction).toBe(0.2);
+    expect(DRAGON.baseFraction).toBe(0.4);
     expect(DRAGON.multiplier).toEqual({ amber: 0.05, ash: 0.1, cobalt: 0.3, jade: 0.4 });
-    for (const [flame, pct] of Object.entries(FINAL)) expect(0.2 * DRAGON.multiplier[flame as 'amber']).toBeCloseTo(pct, 12);
+    for (const [flame, pct] of Object.entries(FINAL)) expect(0.4 * DRAGON.multiplier[flame as 'amber']).toBeCloseTo(pct, 12);
   });
 
   it('3, 7, 8 y 9. a los dos jugadores, una sola vez en el impacto, según la Llama y sobre la vida máxima', () => {
@@ -69,15 +69,15 @@ describe('Aliento del Dragón Ancestral (Nido)', () => {
     expect(units.map(baseStats)).toEqual(stats);
   });
 
-  it('ejemplo del diseño: 1.000 de vida máxima → 10 / 20 / 60 / 80 según la Llama', () => {
+  it('ejemplo del diseño (daño doble): 1.000 de vida máxima → 20 / 40 / 120 / 160 según la Llama', () => {
     const w = eventWorld('dragon');
     const byFlame = { amber: 'kaelo', ash: 'vey', cobalt: 'nerea', jade: 'ombu' } as const;
     for (const [flame, id] of Object.entries(byFlame)) {
       const u = place(w, 0, id, 9, 26);
       u.maxHp = 1000;
-      expect(dragonDamage(w, u)).toBeCloseTo({ amber: 10, ash: 20, cobalt: 60, jade: 80 }[flame]!, 9);
-      u.hp = 200; // con 200 de vida actual, sigue siendo el mismo daño (no el 8 % de 200)
-      expect(dragonDamage(w, u)).toBeCloseTo({ amber: 10, ash: 20, cobalt: 60, jade: 80 }[flame]!, 9);
+      expect(dragonDamage(w, u)).toBeCloseTo({ amber: 20, ash: 40, cobalt: 120, jade: 160 }[flame]!, 9);
+      u.hp = 200; // con 200 de vida actual, sigue siendo el mismo daño (no un % de 200)
+      expect(dragonDamage(w, u)).toBeCloseTo({ amber: 20, ash: 40, cobalt: 120, jade: 160 }[flame]!, 9);
     }
   });
 

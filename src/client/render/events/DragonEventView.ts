@@ -33,8 +33,11 @@ const T_DISSIPATE = T_BREATH + DRAGON.breath;
 const T_EXIT = T_DISSIPATE + DRAGON.dissipate;
 const T_END = DRAGON.total;
 
-/** Tamaño del dragón: píxeles del mapa por píxel del sprite de vuelo (≈ 640 px de largo, más de media arena). */
-const SCALE = 2.5;
+/**
+ * Tamaño del dragón: los fotogramas ya vienen al tamaño de pantalla (≈ 640 px de largo, más de media arena),
+ * ampliados con Real-ESRGAN por tools/cut-dragon.py para que se vean nítidos. Escala 1 = sin reescalar.
+ */
+const SCALE = 1;
 /** Altura de vuelo (y del hocico, px del mapa) y separación de su sombra en el suelo. */
 const FLY_Y = 470;
 const SHADOW_DY = 380;
@@ -150,8 +153,9 @@ export class DragonEventView extends ArenaEventView {
   /** Carga las dos tiras de 24 fotogramas y las corta en texturas (píxel nítido al escalar). */
   private async load(): Promise<void> {
     const cut = (base: Texture, w: number, h: number): Texture[] => {
-      base.source.scaleMode = 'nearest';
-      return Array.from({ length: 24 }, (_, i) => new Texture({ source: base.source, frame: new Rectangle(i * w, 0, w, h) }));
+      base.source.scaleMode = 'linear';
+      const cols = 6;
+      return Array.from({ length: 24 }, (_, i) => new Texture({ source: base.source, frame: new Rectangle((i % cols) * w, Math.floor(i / cols) * h, w, h) }));
     };
     try {
       const [f, b] = await Promise.all([loadImageTexture(flyUrl), loadImageTexture(breathUrl)]);
@@ -225,7 +229,7 @@ export class DragonEventView extends ArenaEventView {
         if (tex) {
           this.omen.texture = tex;
           this.omen.anchor.set(0.5);
-          this.omen.scale.set(SCALE * 1.9, SCALE * 0.9);
+          this.omen.scale.set(1.9, 0.9);
           this.omen.position.set(-600 + (MAP_SIZE.width + 1200) * k, 760);
           this.omen.alpha = 0.45 * Math.sin(Math.PI * k);
           this.omen.visible = true;
