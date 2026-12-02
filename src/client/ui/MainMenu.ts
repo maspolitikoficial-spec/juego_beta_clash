@@ -276,11 +276,21 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
     if (tab === 'progresion') {
       const lvl = levelInfo(profile.xp);
-      const rows = Array.from({ length: 5 }, (_, i) => lvl.level + i).map((n) =>
-        h('li', { class: n === lvl.level ? 'now' : '' }, h('span', { class: 'm-gold' }, `Nivel ${n}`), h('span', {}, n === lvl.level ? `${lvl.into} / ${lvl.needed} PX` : `${xpForLevel(n)} PX`)));
+      const pct = Math.round((lvl.into / lvl.needed) * 100);
+      // Cabecera con el blasón del nivel y su barra; debajo, el camino de los próximos niveles.
+      const hero = h('div', { class: 'pg-hero' },
+        h('div', { class: 'pg-crest', 'aria-hidden': 'true' }, h('span', {}, String(lvl.level))),
+        h('div', { class: 'pg-hero-text' },
+          h('span', { class: 'pg-kicker' }, 'Guardafaros'),
+          h('strong', {}, `Nivel ${lvl.level}`),
+          h('div', { class: 'pg-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(lvl.needed), 'aria-valuenow': String(lvl.into) }, h('span', { style: `width:${pct}%` })),
+          h('span', { class: 'pg-xp' }, `${lvl.into} / ${lvl.needed} PX · faltan ${lvl.needed - lvl.into}`)));
+      const path = h('ol', { class: 'pg-path' }, ...Array.from({ length: 4 }, (_, i) => lvl.level + 1 + i).map((n, i) =>
+        h('li', { style: `--i:${i}` }, h('span', { class: 'pg-node' }, String(n)), h('span', { class: 'pg-need' }, `${xpForLevel(n - 1)} PX`))));
       return panel('Progresión de Guardafaros',
+        hero,
         h('p', { class: 'm-muted' }, 'Ganas experiencia en cada Vigilia: 100 por victoria, 60 por empate, 40 por derrota y 20 por cada faro que apagues.'),
-        h('ul', { class: 'm-levels' }, ...rows),
+        path,
         h('dl', { class: 'm-stats' },
           h('div', {}, h('dt', {}, 'Partidas'), h('dd', {}, String(profile.matches))),
           h('div', {}, h('dt', {}, 'Victorias'), h('dd', {}, String(profile.wins))),
@@ -374,6 +384,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     return null;
   }
 
+  /** Última pestaña ya mostrada (para animar la entrada solo al cambiar). */
+  let enteredTab: Tab | null = null;
   function render(): void {
     const lvl = levelInfo(profile.xp);
     const unseen = profile.seenVersion !== GAME_VERSION;
@@ -402,8 +414,13 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     else {
       if (tab !== 'ruta') nodes.push(h('div', { class: 'm-veil', style: box(NAV[0].x0, NAV_Y0, NAV[0].x1, NAV_Y1) }));
       const content = tabContent();
-      if (content) nodes.push(content);
+      if (content) {
+        // La entrada animada solo al cambiar de pestaña: los redibujados (avisos, selecciones) no la repiten.
+        if (tab === enteredTab) content.classList.add('no-enter');
+        nodes.push(content);
+      }
     }
+    enteredTab = tab;
 
     // La Ruta trae su propia barra lateral de seis apartados.
     for (const n of tab === 'ruta' ? [] : NAV) {

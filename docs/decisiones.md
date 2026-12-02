@@ -358,3 +358,12 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   **ninguno** en las 18.576.
 - Límite real: la IA decide con reglas y una simulación corta; para dar un salto mayor haría falta otra forma de
   decidir (búsqueda más larga o aprendizaje con redes), que es más cara en el móvil.
+
+## Proyecto de excelencia artística · Art Bible (diciembre 2026)
+- Guía visual en `docs/arte/art-bible.md`, construida sobre el arte ya aprobado. Un único material de interfaz:
+  pergamino nocturno (tinta violeta y oro viejo), Alegreya en toda la interfaz, cifras alineadas y tres curvas y
+  tres duraciones de movimiento comunes (tokens en `styles.css`).
+- Auditoría: la partida, la pausa, el resultado, los avisos y la carga eran de otro estilo (azul marino y letra
+  pixelada): rediseñados con el material común. Las cartas de la mano llevan el color de su Llama en el marco.
+  Progresión rediseñada (blasón, barra y camino de niveles). Corregido el salto de los paneles al redibujar.
+- No se cambió ninguna mecánica, estadística, probabilidad ni economía.

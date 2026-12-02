@@ -78,7 +78,7 @@ export class BattleHud {
     const p = world.players[0];
     this.cardButtons = p.hand.map((id, i) => {
       const c = this.content.characters[id];
-      const b = h('button', { class: 'card', type: 'button', id: `card-${i}`, 'aria-label': `${c.name}, coste ${c.cost}`, title: `${c.name}: ${c.ui.abilityName}` },
+      const b = h('button', { class: `card flame-${c.flame}`, type: 'button', id: `card-${i}`, 'aria-label': `${c.name}, coste ${c.cost}`, title: `${c.name}: ${c.ui.abilityName}` },
         h('img', { src: this.portraits[id], alt: '', draggable: 'false' }),
         h('span', { class: 'card-name' }, c.name),
         h('span', { class: 'cost' }, String(c.cost)),

@@ -1,5 +1,8 @@
 # Dirección de arte: pixel art HD-2D con física ambiental
 
+> **Guía vigente de identidad visual de todo el juego: [`docs/arte/art-bible.md`](arte/art-bible.md)** (paleta, tipografía,
+> materiales, movimiento, interfaz y auditoría). Este documento trata los mapas y la física ambiental.
+
 > **Decisión vigente:** los cuatro mapas se usan **tal cual** son las imágenes de referencia, como fondo real del combate.
 > El estilo es **HD-2D** (pixel art dentro de una escena con profundidad, al estilo de los remakes HD-2D): desenfoque de cámara
 > arriba y abajo, resplandor en llamas y cristales, luces que laten, sombras suaves bajo las figuras y viñeta.
