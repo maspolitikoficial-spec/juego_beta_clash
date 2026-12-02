@@ -1166,3 +1166,22 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .is-mouse .card .key::after { content: attr(data-alt); margin-left: .25em; opacity: .65; font-size: .8em; }
 .is-mouse .card:hover { transform: translateY(-3px); }
 .sn-op:focus { outline: none; }
+
+/* ===================== Disposición apaisada (PC y móvil en horizontal) =====================
+   En pantallas más anchas que altas el campo ocupa toda la altura y la mano pasa a un lado: más grande y legible
+   en PC, y en el móvil girado el campo ya no se sale por abajo. */
+@media (min-aspect-ratio: 6/5) {
+  .battle { padding-block: 8px; }
+  .battle-col { width: auto; flex-direction: row; align-items: stretch; gap: 14px; }
+  .battle-col .stage { width: calc((100dvh - 16px) * 0.9139); max-width: calc(100vw - 260px); }
+  .hand-panel { width: clamp(150px, 22vw, 300px); justify-content: center; gap: 12px; }
+  .hand-row { grid-template-columns: 1fr; gap: 10px; }
+  .next { flex-direction: row; gap: 8px; padding: 6px; }
+  .next-cards { flex-direction: row; }
+  .cards { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .card { height: clamp(86px, 17dvh, 170px); }
+  .card img { width: clamp(44px, 9dvh, 96px); height: clamp(44px, 9dvh, 96px); }
+  .card-name { font-size: clamp(11px, 1.9dvh, 16px); }
+}
+/* Santuario vacío: el aviso a tamaño de texto normal. */
+.sn-info.empty p { margin: 0; font: 600 2.4cqw/1.35 var(--body); color: #e2d6c2; }

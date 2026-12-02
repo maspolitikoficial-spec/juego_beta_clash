@@ -23,7 +23,7 @@ async function boot(): Promise<void> {
       // Resolución según el ANCHO REAL con que se verá el campo (mismo cálculo que .battle-col en styles.css):
       // en el móvil ~400 px × densidad; en PC el campo se ve más grande (700 px o más) y antes se dibujaba a 520 px
       // y se veía borroso. Densidad limitada a 2×: más no se aprecia y multiplica el trabajo de la GPU.
-      resolution: Math.min(1, (Math.min(window.devicePixelRatio || 1, 2) * Math.min(window.innerWidth, Math.max(260, (window.innerHeight - 168) * 0.914))) / MAP_SIZE.width),
+      resolution: Math.min(1, (Math.min(window.devicePixelRatio || 1, 2) * Math.min(window.innerWidth, Math.max(260, (window.innerHeight - (window.innerWidth >= window.innerHeight * 1.2 ? 16 : 168)) * 0.914))) / MAP_SIZE.width),
       autoDensity: true,
       background: 0x0b1222,
       preference: 'webgl',

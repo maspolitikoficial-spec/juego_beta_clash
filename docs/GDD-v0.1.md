@@ -1,5 +1,12 @@
 # VELARIA — Documento de Diseño v0.1 (para revisión)
 
+> **Nota de vigencia (auditoría de diciembre de 2026).** Este documento es el diseño inicial. Varias cifras y reglas
+> cambiaron después por decisión del usuario y **mandan los datos y `docs/decisiones.md`**: vida de los faros
+> (3.640 / 2.160), estadísticas de los Guardianes (ver `src/data/characters/`), mazo de 6 cartas, Ofrendas con
+> contenido aleatorio y niveles de Guardián 1–15 (ver `src/economy/config.ts`). Las monedas "Cera" y la "Senda del
+> Guardafaros" no existen en el juego actual. Pendiente del usuario: decidir si se reescribe este GDD.
+
+
 > Estado: **propuesta pendiente de aprobación**. No se ha empezado la producción. Todos los números son valores de partida que se ajustarán con simulación automática y pruebas de juego.
 
 Índice
