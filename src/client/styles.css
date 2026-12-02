@@ -220,7 +220,7 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 
 /* =========================================================================
    Menú principal: la maqueta como base y la interfaz real encima.
-   Coordenadas en % del lienzo de la maqueta (941 × 1672); tipografía en cqw (1 % del ancho del menú).
+   Coordenadas en % del lienzo de la maqueta (1086 × 1448); tipografía en cqw (1 % del ancho del menú).
    ========================================================================= */
 .menu {
   min-height: 100dvh; display: grid; place-items: center;
@@ -232,7 +232,7 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .menu-frame {
   --serif: 'Alegreya', Georgia, serif;
   position: relative; container-type: inline-size; overflow: hidden;
-  width: min(100%, calc((100dvh - 16px) * 941 / 1672)); max-width: 100%; aspect-ratio: 941 / 1672;
+  width: min(100%, calc((100dvh - 16px) * 1086 / 1448)); max-width: 100%; aspect-ratio: 1086 / 1448;
   background-size: 100% 100%; border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
   font-family: var(--serif); color: #f3e7cf;
 }
@@ -663,3 +663,34 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .of-frame, .of-tile img, .of-rays, .of-galaxy, .of-sheet-art img { animation: none !important; } }
 .of-rays, .of-glow, .of-ring, .of-galaxy, .of-frame { pointer-events: none; }
 .of-rewards, .of-continue { position: relative; z-index: 5; }
+
+/* Menú v2: cifras sobre las fichas pintadas, textos de las tarjetas en las zonas limpias */
+.m-chip { justify-content: center; padding: 0; }
+.m-chip::before { display: none; }
+.m-chip-value { font-size: 3.4cqw; color: #fff3dc; }
+.m-profile { padding-left: .6cqw; }
+.m-pass { justify-content: flex-end; padding: 0 3cqw 2.2cqw 11.4cqw; }
+.m-pass .m-pass-row { font-size: 2.9cqw; }
+.m-pass .m-bar { width: 100%; height: 2cqw; }
+.m-chest { align-items: flex-end; justify-content: flex-end; padding: 0 3.8cqw 1.6cqw 0; }
+.m-chest .m-chest-row { background: transparent; box-shadow: none; font-size: 2.9cqw; padding: 0 0 .6cqw; }
+.m-banner { padding-left: 3.6cqw; }
+.m-banner-kicker { font-size: 2.6cqw; }
+.m-banner-title { font-size: 4.4cqw; }
+.m-banner-art { inset: .9cqw .9cqw .9cqw 42%; border-radius: 1cqw; }
+.m-pond { position: absolute; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55) 50%, transparent) 0 0 / 30% 100% no-repeat;
+  -webkit-mask: radial-gradient(ellipse, #000 30%, transparent 70%); mask: radial-gradient(ellipse, #000 30%, transparent 70%);
+  mix-blend-mode: screen; opacity: .35; animation: m-pond 5s linear infinite; }
+@keyframes m-pond { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.m-profile { gap: .2cqw; justify-content: center; }
+.m-profile .m-name { font-size: 3cqw; line-height: 1.1; padding-top: 0; }
+.m-profile .m-level { font-size: 2.7cqw; line-height: 1.1; }
+.m-pass { gap: .5cqw; padding: 0 3.4cqw .8cqw 11.2cqw; }
+.m-pass .m-pass-row { font-size: 2.8cqw; line-height: 1; gap: 2.4cqw; }
+.m-pass .m-bar { height: 1.7cqw; }
+.m-chest { padding: 0 3.6cqw 1cqw 0; }
+.m-chest .m-chest-row { align-self: auto; font-size: 2.8cqw; line-height: 1; padding: 0 0 1.1cqw; }
+.m-banner-art { inset: .9cqw .9cqw .9cqw 50%; }
+.m-banner-title { font-size: 3.8cqw; max-width: 50%; white-space: nowrap; }
+.m-banner .m-dots { left: auto; right: 3cqw; bottom: 1.2cqw; justify-content: flex-end; z-index: 2; }
+.m-chest .m-chest-row { padding-right: .6cqw; }

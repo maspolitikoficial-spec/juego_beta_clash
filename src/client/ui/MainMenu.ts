@@ -19,8 +19,8 @@ import { completeChallenge, grantOffering, openOffering, upgradeGuardian, useRel
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
-const IW = 941;
-const IH = 1672;
+const IW = 1086;
+const IH = 1448;
 const box = (x0: number, y0: number, x1: number, y1: number): string =>
   `left:${(x0 / IW) * 100}%;top:${(y0 / IH) * 100}%;width:${((x1 - x0) / IW) * 100}%;height:${((y1 - y0) / IH) * 100}%`;
 
@@ -30,16 +30,21 @@ const DIFFICULTIES: { id: Difficulty; name: string; hint: string }[] = [
   { id: 'maestro', name: 'Maestro', hint: 'Construye empujes con tanque y apoyo.' },
 ];
 
-type Tab = 'inicio' | 'coleccion' | 'progresion' | 'misiones' | 'tienda' | 'ofrendas';
+type Tab = 'inicio' | 'coleccion' | 'progresion' | 'misiones' | 'tienda' | 'ofrendas' | 'ruta';
 type Modal = 'duelo' | 'ajustes' | 'novedades' | null;
 
 const NAV: { id: Tab; x0: number; x1: number; ready: boolean }[] = [
-  { id: 'inicio', x0: 12, x1: 192, ready: true },
-  { id: 'coleccion', x0: 197, x1: 377, ready: true },
-  { id: 'progresion', x0: 382, x1: 562, ready: true },
-  { id: 'misiones', x0: 567, x1: 747, ready: false },
-  { id: 'tienda', x0: 752, x1: 932, ready: false },
+  { id: 'inicio', x0: 14, x1: 216, ready: true },
+  { id: 'coleccion', x0: 222, x1: 429, ready: true },
+  { id: 'progresion', x0: 435, x1: 646, ready: true },
+  { id: 'misiones', x0: 652, x1: 866, ready: false },
+  { id: 'tienda', x0: 872, x1: 1076, ready: false },
 ];
+/** Fila de la barra de navegación. */
+const NAV_Y0 = 1270;
+const NAV_Y1 = 1416;
+/** Zona de las pestañas (paneles). */
+const PANEL = [16, 200, 1070, 1258] as const;
 
 const ICONS = {
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5c542" stroke="#5a3a0a" stroke-width="1.5" d="M7 3h10v4a5 5 0 0 1-10 0V3Z"/><path fill="none" stroke="#f5c542" stroke-width="2" d="M7 5H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3"/><path fill="#d49a2a" stroke="#5a3a0a" stroke-width="1.5" d="M10 12h4v4h3v4H7v-4h3z"/></svg>',
@@ -111,8 +116,10 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   };
 
   function chip(x0: number, x1: number, icon: string, value: string, label: string): HTMLElement {
-    return h('div', { class: 'm-chip', 'data-fx': 'coin', style: box(x0, 25, x1, 72), title: label, 'aria-label': `${label}: ${value}` },
-      span(icon, 'm-chip-icon'), h('span', { class: 'm-chip-value' }, value));
+    // El icono está pintado en la maqueta: aquí solo va la cifra real.
+    void icon;
+    return h('div', { class: 'm-chip', 'data-fx': 'coin', style: box(x0, 28, x1, 78), title: label, 'aria-label': `${label}: ${value}` },
+      h('span', { class: 'm-chip-value' }, value));
   }
 
   function span(html: string, cls: string): HTMLElement {
@@ -132,7 +139,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     const nodes: HTMLElement[] = [];
 
     // Banner: arena seleccionada, con su imagen real.
-    const banner = h('button', { class: 'm-banner', 'data-fx': 'magic', style: box(84, 733, 858, 896), type: 'button', 'aria-label': `Arena: ${map.name}. Pulsa para cambiar.`,
+    const banner = h('button', { class: 'm-banner', 'data-fx': 'magic', style: box(124, 620, 960, 736), type: 'button', 'aria-label': `Arena: ${map.name}. Pulsa para cambiar.`,
       onclick: () => { mapIndex = (mapIndex + 1) % BIOME_ORDER.length; savePrefs(); render(); } },
       h('span', { class: 'm-banner-art', style: `background-image:url(${map.image})` }),
       h('span', { class: 'm-banner-kicker' }, `Arena · Llama ${FLAME_NAMES[map.flame]}`),
@@ -142,23 +149,21 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     nodes.push(banner);
 
     // Ruta del Guardafaros (progresión real, gratuita).
-    nodes.push(h('button', { class: 'm-card m-pass', 'data-fx': 'leaf', style: box(176, 928, 488, 1045), type: 'button', 'aria-label': 'Ver progresión', onclick: () => go('progresion') },
-      h('span', { class: 'm-card-title' }, 'Ruta de Velaria'),
+    nodes.push(h('button', { class: 'm-card m-pass', 'data-fx': 'leaf', style: box(94, 758, 526, 866), type: 'button', 'aria-label': 'Ruta de Velaria', onclick: () => go('ruta') },
       h('span', { class: 'm-pass-row' }, h('span', { class: 'm-gold' }, `Nv. ${lvl.level}`), h('span', {}, `${lvl.into} / ${lvl.needed} PX`)),
       h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })),
     ));
 
     // Cofre de la maqueta = inventario de Ofrendas.
     const owned = economy.offerings.length;
-    nodes.push(h('button', { class: 'm-card m-chest', 'data-fx': 'chest', type: 'button', 'aria-label': `Ofrendas: tienes ${owned}`, onclick: () => go('ofrendas'), style: box(700, 932, 888, 1045) },
-      h('span', { class: 'm-card-title small' }, 'Ofrendas'),
-      h('span', { class: 'm-chest-row' }, span(ICONS.crown, 'm-ico'), h('span', {}, owned ? `${owned} por abrir` : 'Ninguna')),
+    nodes.push(h('button', { class: 'm-card m-chest', 'data-fx': 'chest', type: 'button', 'aria-label': `Ofrendas: tienes ${owned}`, onclick: () => go('ofrendas'), style: box(578, 758, 994, 866) },
+      h('span', { class: 'm-chest-row' }, h('span', {}, owned ? `${owned} por abrir` : 'Ninguna')),
     ));
 
     // Jugar, Duelo y Arena (botones pintados).
-    nodes.push(hotspot(box(262, 1088, 682, 1278), `Jugar contra la IA (${DIFFICULTIES.find((d) => d.id === difficulty)!.name}, ${map.name})`, () => opts.onPlay(difficulty, currentMap()), 'm-play', 'gold'));
-    nodes.push(hotspot(box(122, 1303, 437, 1447), 'Duelo 1 contra 1: elegir rival y arena', () => { modal = 'duelo'; render(); }, 'm-duel', 'clash'));
-    nodes.push(h('button', { class: 'm-locked', 'data-fx': 'locked', style: box(503, 1303, 818, 1447), type: 'button', 'aria-label': 'Arena clasificatoria: próximamente',
+    nodes.push(hotspot(box(332, 898, 754, 1078), `Jugar contra la IA (${DIFFICULTIES.find((d) => d.id === difficulty)!.name}, ${map.name})`, () => opts.onPlay(difficulty, currentMap()), 'm-play', 'gold'));
+    nodes.push(hotspot(box(214, 1082, 512, 1196), 'Duelo 1 contra 1: elegir rival y arena', () => { modal = 'duelo'; render(); }, 'm-duel', 'clash'));
+    nodes.push(h('button', { class: 'm-locked', 'data-fx': 'locked', style: box(574, 1082, 868, 1196), type: 'button', 'aria-label': 'Arena clasificatoria: próximamente',
       onclick: () => flash('La Arena clasificatoria llegará con las partidas en línea.') },
       span(ICONS.lock, 'm-lock'), h('span', { class: 'm-soon' }, 'Próximamente')));
     return nodes;
@@ -171,7 +176,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   }
 
   function panel(title: string, ...children: (Node | string)[]): HTMLElement {
-    return h('section', { class: 'm-panel', style: box(26, 214, 915, 1500), 'aria-label': title },
+    return h('section', { class: 'm-panel', style: box(...PANEL), 'aria-label': title },
       h('h2', { class: 'm-panel-title' }, title), ...children);
   }
 
@@ -192,10 +197,10 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
           setEconomy(e);
           flash('Desafíos marcados como superados (pruebas).');
         },
-      }, box(26, 214, 915, 1500));
+      }, box(...PANEL));
     }
     if (tab === 'coleccion') {
-      return collectionPanel(opts.content, opts.portraits, STARTER_DECK, box(26, 214, 915, 1500), (id) => { sheet = id; render(); });
+      return collectionPanel(opts.content, opts.portraits, STARTER_DECK, box(...PANEL), (id) => { sheet = id; render(); });
     }
     if (tab === 'progresion') {
       const lvl = levelInfo(profile.xp);
@@ -302,35 +307,35 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     const unseen = profile.seenVersion !== GAME_VERSION;
     const nodes: HTMLElement[] = [
       // Perfil.
-      h('button', { class: 'm-profile', 'data-fx': 'magic', style: box(126, 20, 350, 98), type: 'button', 'aria-label': 'Ajustes del perfil', onclick: () => { modal = 'ajustes'; render(); } },
+      h('button', { class: 'm-profile', 'data-fx': 'magic', style: box(108, 14, 340, 92), type: 'button', 'aria-label': 'Ajustes del perfil', onclick: () => { modal = 'ajustes'; render(); } },
         h('span', { class: 'm-name' }, profile.name),
         h('span', { class: 'm-level' }, h('span', { class: 'm-gold' }, `Nv. ${lvl.level}`),
           h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })))),
       // Estadísticas reales en las fichas superiores.
-      chip(377, 553, ICONS.trophy, String(profile.wins), 'Victorias'),
-      chip(572, 738, ICONS.faro, String(profile.faros), 'Faros apagados'),
-      chip(752, 925, ICONS.swords, String(profile.matches), 'Partidas jugadas'),
+      chip(508, 562, ICONS.trophy, String(profile.wins), 'Victorias'),
+      chip(708, 792, ICONS.faro, String(profile.faros), 'Faros apagados'),
+      chip(936, 1012, ICONS.swords, String(profile.matches), 'Partidas jugadas'),
       // Buzón (novedades) y ajustes.
-      hotspot(box(22, 125, 118, 205), 'Novedades de la versión', () => {
+      hotspot(box(20, 118, 96, 186), 'Novedades de la versión', () => {
         modal = 'novedades';
         profile = { ...profile, seenVersion: GAME_VERSION };
         opts.onProfile(profile);
         render();
       }, 'm-mail', 'letter'),
-      hotspot(box(846, 118, 924, 194), 'Ajustes', () => { modal = 'ajustes'; render(); }, 'm-gear', 'gear'),
+      hotspot(box(990, 114, 1066, 182), 'Ajustes', () => { modal = 'ajustes'; render(); }, 'm-gear', 'gear'),
     ];
-    if (unseen) nodes.push(h('span', { class: 'm-badge', style: box(82, 126, 116, 160), 'aria-hidden': 'true' }, '!'));
+    if (unseen) nodes.push(h('span', { class: 'm-badge', style: box(70, 108, 102, 140), 'aria-hidden': 'true' }, '!'));
 
     if (tab === 'inicio') nodes.push(...home());
     else {
-      nodes.push(h('div', { class: 'm-veil', style: box(12, 1512, 192, 1654) }));
+      nodes.push(h('div', { class: 'm-veil', style: box(NAV[0].x0, NAV_Y0, NAV[0].x1, NAV_Y1) }));
       const content = tabContent();
       if (content) nodes.push(content);
     }
 
     for (const n of NAV) {
-      const label = { inicio: 'Inicio', coleccion: 'Colección', progresion: 'Progresión', misiones: 'Misiones', tienda: 'Tienda', ofrendas: 'Ofrendas' }[n.id];
-      const btn = h('button', { class: 'm-tab' + (tab === n.id && n.id !== 'inicio' ? ' on' : ''), 'data-fx': n.ready ? 'tab' : 'locked', style: box(n.x0, 1512, n.x1, 1654), type: 'button',
+      const label = { inicio: 'Inicio', coleccion: 'Colección', progresion: 'Progresión', misiones: 'Misiones', tienda: 'Tienda', ofrendas: 'Ofrendas', ruta: 'Ruta de Velaria' }[n.id];
+      const btn = h('button', { class: 'm-tab' + (tab === n.id && n.id !== 'inicio' ? ' on' : ''), 'data-fx': n.ready ? 'tab' : 'locked', style: box(n.x0, NAV_Y0, n.x1, NAV_Y1), type: 'button',
         'aria-label': n.ready ? label : `${label} (próximamente)`, 'aria-current': tab === n.id ? 'page' : undefined, onclick: () => go(n.id) });
       if (!n.ready) btn.append(h('span', { class: 'm-tag' }, 'Pronto'));
       nodes.push(btn);
@@ -353,7 +358,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     // Botón ✕ para cerrar cualquier pestaña abierta (vuelve a Inicio). Va fuera del panel para que no se
     // desplace con su contenido.
     if (tab !== 'inicio' && !(tab === 'coleccion' && sheet)) {
-      nodes.push(closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel', box(833, 228, 905, 300)));
+      nodes.push(closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel', box(PANEL[2] - 80, PANEL[1] + 14, PANEL[2] - 14, PANEL[1] + 80)));
     }
     if (tab === 'ofrendas' && offerView && !opening) {
       const kind = offerView;
@@ -411,14 +416,17 @@ function ambientLayer(): HTMLElement {
   const layer = h('div', { class: 'm-ambient', 'aria-hidden': 'true' });
   // Antorchas laterales y destello del logo.
   layer.append(
-    h('span', { class: 'm-torch', style: box(-10, 1040, 120, 1230) }),
-    h('span', { class: 'm-torch', style: box(821, 1040, 951, 1230) }),
-    h('span', { class: 'm-twinkle', style: box(430, 60, 510, 140) }),
-    h('span', { class: 'm-portal', style: box(400, 250, 540, 390) }),
-    h('span', { class: 'm-shine', style: box(268, 1096, 676, 1272) }),
-    h('span', { class: 'm-gem', style: box(440, 1240, 500, 1300) }),
-    h('span', { class: 'm-chest-glow', style: box(548, 930, 700, 1050) }),
-    h('span', { class: 'm-waterfall', style: box(200, 320, 262, 470) }),
+    h('span', { class: 'm-torch', style: box(55, 860, 190, 1010) }),
+    h('span', { class: 'm-torch', style: box(895, 860, 1030, 1010) }),
+    h('span', { class: 'm-twinkle', style: box(505, 70, 585, 150) }),
+    h('span', { class: 'm-portal', style: box(455, 225, 630, 345) }),
+    h('span', { class: 'm-shine', style: box(336, 904, 750, 1072) }),
+    h('span', { class: 'm-gem', style: box(512, 1024, 572, 1084) }),
+    h('span', { class: 'm-chest-glow', style: box(605, 745, 765, 870) }),
+    h('span', { class: 'm-waterfall', style: box(285, 340, 370, 540) }),
+    h('span', { class: 'm-waterfall', style: box(440, 410, 515, 545) }),
+    h('span', { class: 'm-waterfall', style: box(615, 410, 650, 520) }),
+    h('span', { class: 'm-pond', style: box(270, 540, 720, 600) }),
   );
   // Luciérnagas y pétalos a la deriva.
   for (let i = 0; i < 22; i++) {
