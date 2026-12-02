@@ -428,3 +428,92 @@ export function leaf(variant: number): Texture {
     c.stroke();
   });
 }
+
+// ---------------- Fuego (Nido: Aliento del Dragón) ----------------
+
+/**
+ * Bocanada de fuego: masa redonda deshilachada (ruido) con núcleo amarillo blanco, cuerpo naranja y borde rojo.
+ * Varias juntas, en mezcla aditiva y saliendo de la boca a gran velocidad, forman el chorro de la llamarada.
+ */
+export function flamePuff(variant: number): Texture {
+  const S = 96;
+  return make(`puff:${variant % 4}`, S, S, (c) => {
+    const r = rng(900 + variant * 13);
+    const img = c.createImageData(S, S);
+    const n = 8;
+    const g: number[] = [];
+    for (let i = 0; i < (n + 1) * (n + 1); i++) g.push(r());
+    const noise = (x: number, y: number) => {
+      const fx = (x / S) * n;
+      const fy = (y / S) * n;
+      const ix = Math.floor(fx);
+      const iy = Math.floor(fy);
+      const tx = fx - ix;
+      const ty = fy - iy;
+      const v = (a: number, b: number) => g[Math.min(n, b) * (n + 1) + Math.min(n, a)];
+      const a = v(ix, iy) + (v(ix + 1, iy) - v(ix, iy)) * tx;
+      const b = v(ix, iy + 1) + (v(ix + 1, iy + 1) - v(ix, iy + 1)) * tx;
+      return a + (b - a) * ty;
+    };
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const d = Math.hypot(x - S / 2, y - S / 2) / (S / 2);
+        const k = Math.max(0, 1 - d * (0.75 + noise(x, y) * 0.55));
+        const i = (y * S + x) * 4;
+        // Del centro al borde: blanco amarillo → amarillo → naranja → rojo.
+        img.data[i] = 255;
+        img.data[i + 1] = Math.round(70 + 185 * Math.min(1, k * 1.6));
+        img.data[i + 2] = Math.round(30 + 200 * Math.max(0, k - 0.6) * 2.5);
+        img.data[i + 3] = Math.round(255 * Math.min(1, k * 2.2));
+      }
+    }
+    c.putImageData(img, 0, 0);
+  });
+}
+
+/**
+ * Fuego que arde en el suelo (ancla abajo en el centro): tres o cuatro lenguas de distinta altura e inclinación,
+ * con halo rojo, cuerpo naranja y núcleo amarillo; nunca dos iguales.
+ */
+export function flameTongue(variant: number): Texture {
+  const W = 56;
+  const H = 84;
+  return make(`tongue:${variant % 6}`, W, H, (c) => {
+    const r = rng(1300 + variant * 31);
+    const licks = Array.from({ length: 3 + Math.floor(r() * 2) }, (_, i) => ({
+      x: W / 2 + (r() - 0.5) * 22,
+      h: (i === 0 ? 0.95 : 0.5 + r() * 0.4) * (H - 6),
+      w: 9 + r() * 8,
+      lean: (r() - 0.5) * 16,
+      curl: (r() - 0.5) * 10,
+    }));
+    const lick = (l: (typeof licks)[number], k: number) => {
+      c.beginPath();
+      c.moveTo(l.x - l.w * k, H);
+      c.bezierCurveTo(l.x - l.w * 1.1 * k, H - l.h * 0.45 * k, l.x + l.curl * k, H - l.h * 0.7 * k, l.x + l.lean * k, H - l.h * k);
+      c.bezierCurveTo(l.x + l.lean * 0.4 * k - l.curl * 0.5, H - l.h * 0.6 * k, l.x + l.w * 1.1 * k, H - l.h * 0.4 * k, l.x + l.w * k, H);
+      c.closePath();
+    };
+    c.shadowColor = 'rgba(255,70,10,0.9)';
+    c.shadowBlur = 7;
+    for (const l of licks) {
+      const g = c.createLinearGradient(0, H, 0, H - l.h);
+      g.addColorStop(0, 'rgba(200,35,10,0.95)');
+      g.addColorStop(0.45, 'rgba(255,100,20,0.9)');
+      g.addColorStop(1, 'rgba(255,170,50,0)');
+      c.fillStyle = g;
+      lick(l, 1);
+      c.fill();
+    }
+    c.shadowBlur = 0;
+    for (const l of licks) {
+      const g = c.createLinearGradient(0, H, 0, H - l.h * 0.6);
+      g.addColorStop(0, 'rgba(255,245,190,1)');
+      g.addColorStop(0.55, 'rgba(255,200,70,0.85)');
+      g.addColorStop(1, 'rgba(255,170,40,0)');
+      c.fillStyle = g;
+      lick(l, 0.5);
+      c.fill();
+    }
+  });
+}

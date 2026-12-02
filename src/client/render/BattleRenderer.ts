@@ -21,6 +21,7 @@ import type { ArenaEventView, EventViewDeps } from './events/ArenaEventView';
 import { FogEventView } from './events/FogEventView';
 import { FrostEventView } from './events/FrostEventView';
 import { QuakeEventView } from './events/QuakeEventView';
+import { DragonEventView } from './events/DragonEventView';
 import { RootsEventView } from './events/RootsEventView';
 import { FxLayer } from './fx';
 import { bakeMap, radialTexture, vignetteTexture } from './hd2d';
@@ -220,7 +221,7 @@ export class BattleRenderer {
           return v ? { x: v.root.x, y: v.root.y, height: v.heightPx } : null;
         },
       };
-      const View = { frost: FrostEventView, quake: QuakeEventView, fog: FogEventView, roots: RootsEventView }[biome.mapEvent];
+      const View = { frost: FrostEventView, quake: QuakeEventView, fog: FogEventView, roots: RootsEventView, dragon: DragonEventView }[biome.mapEvent];
       this.eventView = new View(deps);
       this.eventGround.addChild(this.eventView.ground);
       this.eventAir.addChild(this.eventView.air);

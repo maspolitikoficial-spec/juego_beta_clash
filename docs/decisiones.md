@@ -260,3 +260,23 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   otras cuatro (que no cambian de sitio); el recuadro del Duelo se desplaza si no cabe.
 - Pruebas: `tests/arenas.test.ts` (cinco arenas, nombre exacto, sin afinidad/evento en Nido, proyección dentro de la
   imagen y simétrica, partida completa sin evento). Captura de las cinco en `docs/demos/cinco-arenas.webp`.
+
+## Evento de NIDO: Aliento del Dragón Ancestral (diciembre 2026)
+- Diseño del usuario. El Draco Infernal cruza la arena de izquierda a derecha y su llamarada alcanza a todas las
+  tropas de los dos jugadores. Temporizador común (10–40 s, máximo 4 por partida).
+- **Daño único y retrasado** = vida MÁXIMA × 0,20 × multiplicador de la Llama de la tropa: Ámbar 0,05 (1 %),
+  Ceniza 0,10 (2 %), Cobalto 0,30 (6 %), Jade 0,40 (8 %). Se mira la Llama del personaje (no su nombre ni su papel):
+  un Guardián futuro recibe el de su Llama sin tocar nada. Nunca quita más vida de la que queda.
+- Secuencia (s desde la activación, igual en simulación y en pantalla): aviso con rugido y sombra 0–1,2 · el dragón
+  entra 1,2–2,6 · prepara 2,6–3,6 · la llamarada sale a los 3,6 y **alcanza el campo a los 3,8 → daño** · se apaga
+  4,8–5,8 · sale por la derecha hasta 7,2. Lógica: `src/sim/systems/mapEvents.ts` (`DRAGON`, `dragonDamage`).
+  Imagen: `src/client/render/events/DragonEventView.ts`; el incendio del suelo arranca con el aviso `mapImpact`
+  del mismo paso en que se aplica el daño.
+- Sprites: `tools/cut-dragon.py` → `src/client/assets/events/draco-{vuelo,aliento}.png` + `draco.json`.
+  Vuelo: de la GIF del usuario (24 fotogramas con transparencia real). Ataque: hoja de 6 × 4 sin números ni humo de
+  fondo y **sin el fuego pintado** (fotogramas 7–18): el fuego es una capa aparte (bocanadas, lenguas de fuego,
+  brasas, explosiones). Las dos series se igualan en tamaño (×1,19 el ataque) y se anclan por el hocico.
+- Sonido: rugido y soplo de fuego sintetizados (`src/client/audio/sfx.ts`); no había archivos de sonido.
+- Decisiones tomadas por coherencia con los otros eventos (cambiables): no afecta a faros ni a tropas que aún se
+  están invocando; el daño pasa por la vía normal (no hay escudos en el juego, así que es exacto).
+- `npm run meta`: Nido 15/15 entre bandos, el evento causa ~3 % del daño y ~1 % de las muertes.

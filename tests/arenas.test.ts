@@ -1,6 +1,6 @@
 /**
  * Catálogo de arenas: cinco escenarios, todos con la misma simulación (mismo campo, mismas reglas).
- * Nido (quinta arena) no tiene Llama ni evento de arena: el usuario no los ha definido.
+ * Nido (quinta arena) no tiene Llama; su evento es el Aliento del Dragón Ancestral (tests/dragon.test.ts).
  */
 import { describe, expect, it } from 'vitest';
 import { BIOMES, BIOME_ORDER, MAP_SIZE } from '../src/client/ambient/biomes';
@@ -22,9 +22,9 @@ describe('Arenas', () => {
     ]);
   });
 
-  it('Nido no inventa afinidad ni evento jugable', () => {
+  it('Nido no tiene Llama propia; su evento es el Aliento del Dragón Ancestral', () => {
     expect(BIOMES.nido.flame).toBeNull();
-    expect(BIOMES.nido.mapEvent).toBeUndefined();
+    expect(BIOMES.nido.mapEvent).toBe('dragon');
   });
 
   it('cada arena proyecta todo el campo dentro de su imagen, de forma ordenada', () => {

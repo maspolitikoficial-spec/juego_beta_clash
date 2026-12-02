@@ -5,7 +5,7 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 
 ## Estado actual (versión 0.2)
 - Jugable contra la IA (3 dificultades) con los **6 Guardianes principales**: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade), Vey (Ceniza).
-- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama ni evento hasta que el usuario los defina), menú principal según maqueta, perfil y progresión local (navegador), 103 pruebas automáticas.
+- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 111 pruebas automáticas.
 - Versión jugable publicada como artefacto: https://claude.ai/artifact/6V8wgCkZDmGXZKc34y6Pa4 (se actualiza publicando `dist-artifact/velaria.html` en esa misma URL).
 - Historial completo de decisiones: `docs/decisiones.md`. Diseño: `docs/GDD-v0.1.md`. Arte: `docs/direccion-de-arte.md`.
 
@@ -16,7 +16,7 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 - Personajes con los **sprites del usuario** (`src/client/assets/sprites/`, preparados con `tools/cut-sprites.py`). Brontar es el gigante de escarcha con martillo (Cobalto).
 - **Ofrendas** (diseño económico aprobado, `src/economy/`; arte de `docs/referencias/ofrendas/` recortado con `tools/cut-offerings.py`) y **Ruta de Velaria (Beta)** (`src/client/ui/Route.ts`, escenario de `docs/referencias/ruta-de-velaria.webp` con `tools/cut-route.py`). No cambiar cantidades ni probabilidades sin el usuario.
 - **Colección = plantilla oficial** (`docs/referencias/coleccion.webp`, código en `src/client/ui/Collection.ts`): cartas con Lumbre, Vida y DPS; ficha ampliada al pulsar. Cifras siempre calculadas de los datos reales.
-- **Eventos de arena (diseño oficial, no cambiar reglas ni tiempos sin el usuario)**: Cobalto Congelación, Ámbar Terremoto, Ceniza Niebla tóxica, Jade Raíces. Lógica en `src/sim/systems/mapEvents.ts`, efectos en `src/client/render/events/`, pruebas en `tests/*.test.ts`, demostraciones en `docs/demos/`.
+- **Eventos de arena (diseño oficial, no cambiar reglas ni tiempos sin el usuario)**: Cobalto Congelación, Ámbar Terremoto, Ceniza Niebla tóxica, Jade Raíces, Nido Aliento del Dragón Ancestral (daño = vida máx. × 0,20 × Llama: Ámbar 0,05 · Ceniza 0,10 · Cobalto 0,30 · Jade 0,40; sprites del Draco con `tools/cut-dragon.py`). Lógica en `src/sim/systems/mapEvents.ts`, efectos en `src/client/render/events/`, pruebas en `tests/*.test.ts`, demostraciones en `docs/demos/`.
 - Efectos de ataque según `docs/referencias/efectos-ataque.webp` (Corte Solar, Bomba de Brasa, Flecha Glacial, Impacto Rúnico, Liana Viviente, Daga Umbría).
 - Animación por malla deformable (`src/client/render/units/UnitView.ts`); invocación distinta por Llama; todo con movimiento y clics animados.
 - Sin pay to win: el dinero nunca da ventaja en combate.

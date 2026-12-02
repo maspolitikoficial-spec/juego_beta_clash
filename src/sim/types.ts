@@ -289,7 +289,7 @@ export type Action = DeployAction;
 
 // ---------- Eventos ambientales de las arenas ----------
 
-export type MapEventKind = 'frost' | 'quake' | 'fog' | 'roots';
+export type MapEventKind = 'frost' | 'quake' | 'fog' | 'roots' | 'dragon';
 
 /** Estado de un evento ambiental durante la partida (p. ej. la Congelación de Cobalto). */
 export interface MapEventState {

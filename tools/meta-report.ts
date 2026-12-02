@@ -11,7 +11,7 @@ import { RuleBasedAI, createMatch, step, type Difficulty, type MapEventKind, typ
 
 const content = loadGameContent();
 const games = Number(process.argv[process.argv.indexOf('--games') + 1]) || 15;
-const ARENAS: [string, MapEventKind | null][] = [['Sin evento', null], ['Ámbar · Terremoto', 'quake'], ['Jade · Raíces', 'roots'], ['Cobalto · Congelación', 'frost'], ['Ceniza · Niebla', 'fog']];
+const ARENAS: [string, MapEventKind | null][] = [['Sin evento', null], ['Ámbar · Terremoto', 'quake'], ['Jade · Raíces', 'roots'], ['Cobalto · Congelación', 'frost'], ['Ceniza · Niebla', 'fog'], ['Nido · Aliento del Dragón', 'dragon']];
 
 interface CharStats {
   plays: number;

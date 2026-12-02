@@ -76,13 +76,28 @@
 | Ombú | 213 | 392 | 20 | 0.35 | 2119 | 25.0 | 55 % |
 | Vey | 347 | 877 | 19 | 0.91 | 801 | 8.9 | 48 % |
 
+## Nido · Aliento del Dragón
+
+- Victorias abajo/arriba/empate: 15 / 15 / 0 · duración media 184 s · faros caídos por partida 2.40
+- Cómo terminan: score 14 · core 11 · overtime 3 · tiebreak 2
+- Activaciones por partida 4.0 · muertes por el evento 32/2260 (1 %) · daño del evento 3 % del total
+
+| Guardián | Jugado | Daño a tropas/carta | Daño a faros/carta | Bajas/carta | Daño recibido/carta | Vida media (s) | % jugadas en el bando ganador |
+|---|---|---|---|---|---|---|---|
+| Kaelo | 255 | 1321 | 39 | 1.74 | 1646 | 14.7 | 43 % |
+| Pira | 311 | 1093 | 120 | 1.59 | 626 | 19.2 | 54 % |
+| Nerea | 282 | 1428 | 308 | 1.27 | 548 | 23.7 | 53 % |
+| Brontar | 106 | 352 | 323 | 0.35 | 3294 | 30.5 | 41 % |
+| Ombú | 183 | 386 | 28 | 0.39 | 2002 | 26.9 | 59 % |
+| Vey | 302 | 865 | 32 | 0.86 | 809 | 9.0 | 45 % |
+
 ## Todas las arenas
 
 | Guardián | Coste | Daño total/carta | Daño/Lumbre | Faros/carta | % en bando ganador |
 |---|---|---|---|---|---|
-| Kaelo | 4 | 1355 | 339 | 47 | 45 % |
-| Pira | 4 | 1137 | 284 | 123 | 52 % |
-| Nerea | 4 | 1665 | 416 | 325 | 53 % |
-| Brontar | 6 | 643 | 107 | 320 | 43 % |
-| Ombú | 5 | 430 | 86 | 27 | 58 % |
-| Vey | 3 | 921 | 307 | 34 | 46 % |
+| Kaelo | 4 | 1356 | 339 | 46 | 44 % |
+| Pira | 4 | 1150 | 288 | 123 | 52 % |
+| Nerea | 4 | 1676 | 419 | 323 | 53 % |
+| Brontar | 6 | 648 | 108 | 320 | 43 % |
+| Ombú | 5 | 427 | 85 | 27 | 58 % |
+| Vey | 3 | 917 | 306 | 33 | 46 % |

@@ -10,6 +10,8 @@
  *      Ámbar    · TERREMOTO    — en el impacto, cada tropa pierde de golpe el 25 % de su vida actual.
  *      Ceniza   · NIEBLA       — cada tropa pierde el 50 % de la vida que tenía al empezar, repartido en 5 s.
  *      Jade     · RAÍCES       — cada tropa queda inmovilizada 5 s y tarda el doble entre ataques.
+ *      Nido     · ALIENTO DEL DRAGÓN ANCESTRAL — el Draco Infernal cruza la arena y su llamarada quita a cada tropa
+ *                 un porcentaje de su vida MÁXIMA según su Llama (20 % × multiplicador), de una vez.
  *  - Inmunidad por la Llama real del personaje (Cobalto, Ceniza y Jade; el Terremoto no tiene).
  *  - Afecta a las tropas YA desplegadas de los dos jugadores (no a faros ni a las que aún se invocan).
  *
@@ -80,11 +82,51 @@ export const ROOTS = {
   immuneFlame: 'jade',
 } as const;
 
+/**
+ * NIDO · Aliento del Dragón Ancestral (diseño del usuario). Secuencia en segundos desde la activación:
+ *   0     aviso (rugido, sombra, luz volcánica)        · 1,2 el dragón entra por la izquierda
+ *   2,6   prepara el aliento (abre las fauces)          · 3,1 acumula fuego en la boca
+ *   3,6   lanza la llamarada                            · 3,8 la llamarada alcanza el campo → DAÑO (una vez)
+ *   4,8   la llamarada se apaga                         · 5,8 el dragón sigue su vuelo y sale por la derecha
+ * Daño = vida máxima × 0,20 × multiplicador de la Llama de la tropa. No depende de la vida actual, del papel de la
+ * tropa ni de su tamaño; cualquier Guardián futuro recibe el de su Llama sin tocar este código.
+ */
+export const DRAGON = {
+  ...MAP_EVENT_TIMER,
+  warn: 1.2,
+  flyIn: 1.4,
+  prepare: 0.5,
+  charge: 0.5,
+  /** Lo que tarda la llamarada en llegar al suelo desde que sale de la boca. */
+  reach: 0.2,
+  breath: 1.2,
+  dissipate: 1.0,
+  /** Fin de la secuencia (el dragón ya ha salido de la pantalla). */
+  total: 7.2,
+  /** Daño base: fracción de la vida máxima. */
+  baseFraction: 0.2,
+  /** Multiplicador del daño base según la Llama (Ámbar 5 %, Ceniza 10 %, Cobalto 30 %, Jade 40 %). */
+  multiplier: { amber: 0.05, ash: 0.1, cobalt: 0.3, jade: 0.4 } as Record<Flame, number>,
+  immuneFlame: null,
+} as const;
+
+/** Instante (s desde la activación) en que la llamarada empieza a salir y en que alcanza el campo (daño). */
+export const DRAGON_BREATH_AT = DRAGON.warn + DRAGON.flyIn + DRAGON.prepare + DRAGON.charge;
+export const DRAGON_IMPACT_AT = DRAGON_BREATH_AT + DRAGON.reach;
+
+/** Daño exacto del Aliento a una entidad (antes de aplicarlo): vida máxima × 0,20 × multiplicador de su Llama. */
+export function dragonDamage(world: World, e: Entity): number {
+  const flame = world.content.characters[e.defId]?.flame;
+  if (!flame) return 0;
+  return e.maxHp * DRAGON.baseFraction * DRAGON.multiplier[flame];
+}
+
 const SPECS: Record<MapEventKind, { total: number; immuneFlame: Flame | null }> = {
   frost: FROST,
   quake: QUAKE,
   fog: FOG,
   roots: ROOTS,
+  dragon: DRAGON,
 };
 
 /** Crea el estado del evento de una arena. `seed` es la semilla de la partida. */
@@ -204,11 +246,25 @@ function runRoots(world: World, ev: MapEventState, t: number): void {
   }
 }
 
+function runDragon(world: World, ev: MapEventState, t: number): void {
+  if (!startsNow(world, t, DRAGON_IMPACT_AT)) return;
+  emit(world, { type: 'mapImpact', kind: 'dragon' });
+  // Las cantidades se calculan antes de aplicar nada: una muerte no cambia el daño de otra tropa.
+  const victims = world.entities.filter((e) => affectable(world, 'dragon', e) && !ev.hit.has(e.id));
+  const amounts = victims.map((e) => dragonDamage(world, e));
+  victims.forEach((e, i) => {
+    ev.hit.add(e.id);
+    // Nunca más de lo que le queda: la vida no baja de cero.
+    dealDamage(world, e, Math.min(amounts[i], e.hp + e.shield), { team: (1 - e.team) as 0 | 1, sourceId: null });
+  });
+}
+
 const RUN: Record<MapEventKind, (world: World, ev: MapEventState, t: number) => void> = {
   frost: runFrost,
   quake: runQuake,
   fog: runFog,
   roots: runRoots,
+  dragon: runDragon,
 };
 
 /**

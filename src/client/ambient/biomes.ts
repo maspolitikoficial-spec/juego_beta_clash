@@ -216,6 +216,7 @@ export const BIOMES: Record<BiomeId, Biome> = {
   nido: {
     id: 'nido',
     image: nidoUrl,
+    mapEvent: 'dragon',
     knots: { x: [[0, 180], [3.5, 388], [9, 596], [14.5, 800], [18, 1008]], y: [[0, 95], [2.7, 205], [6, 378], [14, 610], [16, 705], [24, 860], [27.3, 1080], [30, 1215]] },
     unit: 40,
     name: 'NIDO',
