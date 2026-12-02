@@ -10,11 +10,18 @@ import { newEconomy, sanitize, type Economy, type Roster } from '../../economy/e
 const KEY = 'velaria.economy';
 
 export function loadEconomy(): Economy {
+  let e: Economy;
   try {
-    return sanitize(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+    e = sanitize(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
-    return newEconomy();
+    e = newEconomy();
   }
+  // Semilla de la Ruta: se fija una vez por jugador.
+  if (!e.routeSeed) {
+    e = { ...e, routeSeed: freshSeed() || 1 };
+    saveEconomy(e);
+  }
+  return e;
 }
 
 /** Guarda todo el inventario de una vez: una apertura y su registro se guardan juntos o no se guardan. */

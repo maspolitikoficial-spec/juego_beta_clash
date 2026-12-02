@@ -13,6 +13,8 @@ import type { Portraits } from './render/portraits';
 import { BattleHud } from './ui/BattleHud';
 import { h } from './ui/dom';
 import { loadProfile, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
+import { loadEconomy, saveEconomy } from './meta/economy';
+import { addRouteXp } from '../economy/economy';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
 
@@ -219,6 +221,8 @@ export class App {
       const result = s.world.result;
       const rec = recordMatch(this.profile, result);
       this.profile = rec.profile;
+      // La misma experiencia de la Vigilia avanza la Ruta de Velaria (contador propio, aparte del nivel de cuenta).
+      saveEconomy(addRouteXp(loadEconomy(), rec.xp));
       const reward = { xp: rec.xp, levelUp: rec.levelUp };
       setTimeout(() => {
         if (this.session !== s || !this.stageEl) return;

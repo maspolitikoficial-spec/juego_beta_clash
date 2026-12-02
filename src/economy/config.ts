@@ -130,3 +130,30 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'marco-celestial', name: 'Marco Celestial', tier: 'exclusive' },
   { id: 'aura-celestial', name: 'Aura Celestial', tier: 'exclusive' },
 ];
+
+// ---------- Ruta de Velaria (Beta) ----------
+
+export type RouteReward =
+  | { type: 'gold'; amount: number }
+  | { type: 'fragments'; amount: number }
+  | { type: 'offering'; kind: OfferingKind };
+
+/** Los diez hitos de la Ruta beta (diseño aprobado por el usuario). */
+export const ROUTE_REWARDS: RouteReward[] = [
+  { type: 'gold', amount: 40 },
+  { type: 'fragments', amount: 50 },
+  { type: 'offering', kind: 'ceniza' },
+  { type: 'offering', kind: 'ambar' },
+  { type: 'gold', amount: 100 },
+  { type: 'offering', kind: 'cobalto' },
+  { type: 'fragments', amount: 50 },
+  { type: 'offering', kind: 'jade' },
+  { type: 'offering', kind: 'ambar' },
+  { type: 'offering', kind: 'primordial' },
+];
+
+/**
+ * Experiencia de Ruta acumulada que desbloquea cada hito (se gana con la misma experiencia de cada Vigilia,
+ * pero aparte del nivel de cuenta). **Provisional, pendiente del usuario**: 450 por hito ≈ 50 partidas ≈ 2–3 horas.
+ */
+export const ROUTE_XP_PER_LEVEL = 450;

@@ -14,8 +14,10 @@ import baseUrl from '../assets/ui/menu-base.webp';
 import { h } from './dom';
 import { collectionPanel, guardianSheet } from './Collection';
 import { offeringSheet, offeringsPanel, openingScene } from './Offerings';
+import { routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER, type OfferingKind } from '../../economy/config';
-import { completeChallenge, grantOffering, openOffering, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { addRouteXp, claimRoute, completeChallenge, grantOffering, openOffering, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { ROUTE_XP_PER_LEVEL } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
@@ -84,6 +86,9 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   /** Ofrenda mostrada en su ficha, y apertura en curso (ya aplicada y guardada). */
   let offerView: OfferingKind | null = null;
   let opening: OpeningRecord | null = null;
+  /** Hito de la Ruta abierto en su ficha y texto tras reclamarlo. */
+  let routeView: number | null = null;
+  let routeNote: string | undefined;
   const setEconomy = (e: typeof economy) => {
     economy = e;
     saveEconomy(e);
@@ -111,6 +116,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     tab = t;
     sheet = null;
     offerView = null;
+    routeView = null;
     modal = null;
     render();
   };
@@ -181,6 +187,17 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   }
 
   function tabContent(): HTMLElement | null {
+    if (tab === 'ruta') {
+      return routeScreen({
+        economy,
+        onNav: (id) => {
+          if (id === 'misiones' || id === 'tienda') { flash('Próximamente.'); return; }
+          go(id);
+        },
+        onSelect: (lv) => { routeView = lv; routeNote = undefined; render(); },
+        onTestXp: () => { setEconomy(addRouteXp(economy, ROUTE_XP_PER_LEVEL)); render(); },
+      }, box(0, 214, IW, IH));
+    }
     if (tab === 'ofrendas') {
       return offeringsPanel({
         content: opts.content, portraits: opts.portraits, economy,
@@ -328,12 +345,13 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
 
     if (tab === 'inicio') nodes.push(...home());
     else {
-      nodes.push(h('div', { class: 'm-veil', style: box(NAV[0].x0, NAV_Y0, NAV[0].x1, NAV_Y1) }));
+      if (tab !== 'ruta') nodes.push(h('div', { class: 'm-veil', style: box(NAV[0].x0, NAV_Y0, NAV[0].x1, NAV_Y1) }));
       const content = tabContent();
       if (content) nodes.push(content);
     }
 
-    for (const n of NAV) {
+    // La Ruta trae su propia barra lateral de seis apartados.
+    for (const n of tab === 'ruta' ? [] : NAV) {
       const label = { inicio: 'Inicio', coleccion: 'Colección', progresion: 'Progresión', misiones: 'Misiones', tienda: 'Tienda', ofrendas: 'Ofrendas', ruta: 'Ruta de Velaria' }[n.id];
       const btn = h('button', { class: 'm-tab' + (tab === n.id && n.id !== 'inicio' ? ' on' : ''), 'data-fx': n.ready ? 'tab' : 'locked', style: box(n.x0, NAV_Y0, n.x1, NAV_Y1), type: 'button',
         'aria-label': n.ready ? label : `${label} (próximamente)`, 'aria-current': tab === n.id ? 'page' : undefined, onclick: () => go(n.id) });
@@ -357,7 +375,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
     // Botón ✕ para cerrar cualquier pestaña abierta (vuelve a Inicio). Va fuera del panel para que no se
     // desplace con su contenido.
-    if (tab !== 'inicio' && !(tab === 'coleccion' && sheet)) {
+    if (tab !== 'inicio' && tab !== 'ruta' && !(tab === 'coleccion' && sheet)) {
       nodes.push(closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel', box(PANEL[2] - 80, PANEL[1] + 14, PANEL[2] - 14, PANEL[1] + 80)));
     }
     if (tab === 'ofrendas' && offerView && !opening) {
@@ -373,6 +391,19 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         opening = r.opening;
         render();
       }, () => { offerView = null; render(); }));
+    }
+    if (tab === 'ruta' && routeView !== null) {
+      const lv = routeView;
+      nodes.push(routeNodeSheet(lv, economy, () => {
+        const r = claimRoute(economy, lv, roster);
+        if ('error' in r) return;
+        setEconomy(r.economy);
+        const w = r.reward;
+        routeNote = w.type === 'fragments'
+          ? `¡Reclamado! ${w.amount} fragmentos de ${opts.content.characters[w.guardian].name}${w.convertedGold ? ` (convertidos en ${w.convertedGold} de oro)` : ''}.`
+          : w.type === 'offering' ? '¡Reclamada! Ya está en tu inventario de Ofrendas.' : '¡Reclamado! El oro ya está en tu inventario.';
+        render();
+      }, () => { routeView = null; render(); }, routeNote));
     }
     if (opening) {
       nodes.push(openingScene(opening, opts.content, opts.portraits, () => {
@@ -399,6 +430,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     if (ev.key !== 'Escape') return;
     if (opening) return;
     if (modal) modal = null;
+    else if (routeView !== null) routeView = null;
     else if (offerView) offerView = null;
     else if (sheet) sheet = null;
     else if (tab !== 'inicio') tab = 'inicio';

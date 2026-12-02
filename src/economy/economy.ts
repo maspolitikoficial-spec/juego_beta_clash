@@ -13,7 +13,7 @@ import { Rng } from '../sim/core/rng';
 import type { Flame } from '../sim/types';
 import {
   COSMETICS, DUPLICATE_COSMETIC_COMPENSATION, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
-  upgradeCost, type OfferingKind,
+  ROUTE_REWARDS, ROUTE_XP_PER_LEVEL, upgradeCost, type OfferingKind,
 } from './config';
 
 /** Guardianes del juego y su Llama (se toma de los datos de personajes). */
@@ -55,6 +55,10 @@ export interface Economy {
   /** Aperturas ya hechas (las más recientes al final). */
   openings: OpeningRecord[];
   nextUid: number;
+  /** Ruta de Velaria: experiencia propia, hitos reclamados y semilla (decide los Guardianes de los fragmentos). */
+  routeXp: number;
+  routeClaimed: number[];
+  routeSeed: number;
 }
 
 const zeroFlames = (): Record<Flame, number> => ({ amber: 0, cobalt: 0, jade: 0, ash: 0 });
@@ -63,6 +67,7 @@ export function newEconomy(): Economy {
   return {
     version: 1, gold: 0, fragments: {}, essences: zeroFlames(), relics: zeroFlames(), cosmetics: [], pendingCompensations: 0,
     levels: {}, challenges: {}, offerings: [], openings: [], nextUid: 1,
+    routeXp: 0, routeClaimed: [], routeSeed: 0,
   };
 }
 
@@ -91,6 +96,9 @@ export function sanitize(raw: unknown): Economy {
   }
   e.openings = Array.isArray(r.openings) ? r.openings.slice(-50) : [];
   e.nextUid = Math.max(nonNeg(r.nextUid), 1);
+  e.routeXp = nonNeg(r.routeXp);
+  e.routeClaimed = [...new Set((r.routeClaimed ?? []).filter((n) => Number.isInteger(n) && n >= 1 && n <= ROUTE_REWARDS.length))].sort((a, b) => a - b);
+  e.routeSeed = Number(r.routeSeed) >>> 0;
   return e;
 }
 
@@ -253,4 +261,50 @@ export function completeChallenge(e: Economy, id: string, level: number): Econom
   const done = new Set(e.challenges[id] ?? []);
   done.add(level);
   return { ...e, challenges: { ...e.challenges, [id]: [...done].sort((a, b) => a - b) } };
+}
+
+// ---------- Ruta de Velaria ----------
+
+export type RouteState = 'claimed' | 'claimable' | 'locked';
+
+/** Hitos desbloqueados por la experiencia de Ruta (1–10). */
+export const routeUnlocked = (e: Economy): number => Math.min(ROUTE_REWARDS.length, Math.floor(e.routeXp / ROUTE_XP_PER_LEVEL));
+
+export function routeState(e: Economy, level: number): RouteState {
+  if (e.routeClaimed.includes(level)) return 'claimed';
+  // Se reclaman en orden: solo el siguiente por reclamar y si ya está desbloqueado.
+  return level === e.routeClaimed.length + 1 && level <= routeUnlocked(e) ? 'claimable' : 'locked';
+}
+
+/** Suma experiencia de Ruta (cada Vigilia). */
+export const addRouteXp = (e: Economy, xp: number): Economy => ({ ...e, routeXp: e.routeXp + Math.max(0, Math.floor(xp)) });
+
+/** Guardián de unos fragmentos de la Ruta: fijo para cada hito una vez fijada la semilla. */
+export function routeGuardian(e: Economy, level: number, roster: Roster): string {
+  const rng = new Rng((e.routeSeed ^ Math.imul(level, 0x9e3779b1)) >>> 0);
+  return rng.pick(roster).id;
+}
+
+export type ClaimError = 'locked' | 'claimed';
+
+/** Reclama un hito: entrega su recompensa por el sistema de inventario existente y lo marca. */
+export function claimRoute(e: Economy, level: number, roster: Roster): { economy: Economy; reward: Reward | { type: 'offering'; kind: OfferingKind } } | { error: ClaimError } {
+  const st = routeState(e, level);
+  if (st !== 'claimable') return { error: st === 'claimed' ? 'claimed' : 'locked' };
+  const r = ROUTE_REWARDS[level - 1];
+  let next: Economy = { ...e, routeClaimed: [...e.routeClaimed, level] };
+  if (r.type === 'gold') {
+    next.gold += r.amount;
+    return { economy: next, reward: { type: 'gold', amount: r.amount } };
+  }
+  if (r.type === 'fragments') {
+    const guardian = routeGuardian(e, level, roster);
+    const maxed = levelOf(e, guardian) >= MAX_LEVEL;
+    const convertedGold = maxed ? r.amount * FRAGMENT_TO_GOLD : 0;
+    if (maxed) next.gold += convertedGold;
+    else next.fragments = { ...next.fragments, [guardian]: (next.fragments[guardian] ?? 0) + r.amount };
+    return { economy: next, reward: { type: 'fragments', guardian, amount: r.amount, convertedGold } };
+  }
+  next = grantOffering(next, r.kind, (e.routeSeed ^ Math.imul(level + 77, 0x85ebca6b)) >>> 0);
+  return { economy: next, reward: { type: 'offering', kind: r.kind } };
 }
