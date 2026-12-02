@@ -17,7 +17,7 @@ import { offeringSheet, offeringsPanel, openingScene } from './Offerings';
 import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER, type OfferingKind } from '../../economy/config';
 import { addRouteXp, claimRoute, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
-import { OFFERINGS, ROUTE_REWARDS, ROUTE_XP_PER_LEVEL } from '../../economy/config';
+import { OFFERINGS, ROUTE_REWARDS, routeXpFor } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 import { trustedNow } from '../meta/clock';
 import { fmtTime } from './Offerings';
@@ -147,11 +147,13 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     // Ruta del Guardafaros (progresión real, gratuita).
     const routeDone = economy.routeClaimed.length;
     const routeReady = routeUnlocked(economy);
-    const routeInto = Math.min(ROUTE_XP_PER_LEVEL, Math.max(0, economy.routeXp - routeDone * ROUTE_XP_PER_LEVEL));
+    const routeFrom = routeDone ? routeXpFor(routeDone) : 0;
+    const routeNeed = routeXpFor(routeDone + 1) - routeFrom;
+    const routeInto = Math.min(routeNeed, Math.max(0, economy.routeXp - routeFrom));
     nodes.push(h('button', { class: 'm-card m-pass', 'data-fx': 'leaf', style: box(94, 758, 526, 866), type: 'button', 'aria-label': 'Ruta de Velaria', onclick: () => go('ruta') },
       // Progreso real de la Ruta (independiente del nivel de cuenta).
       h('span', { class: 'm-pass-row' }, h('span', { class: 'm-gold' }, routeDone >= ROUTE_REWARDS.length ? 'Completada' : `Nv. ${routeDone + 1}`),
-        h('span', {}, routeReady > routeDone ? '¡Recompensa lista!' : `${routeInto} / ${ROUTE_XP_PER_LEVEL} PX`)),
+        h('span', {}, routeReady > routeDone ? '¡Recompensa lista!' : `${routeInto} / ${routeNeed} PX`)),
       h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(routeDone / ROUTE_REWARDS.length) * 100}%` })),
     ));
 
@@ -209,7 +211,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         },
         onSelect: (lv) => { routeView = lv; routeNote = undefined; render(); },
         onClaim: (lv) => claimLevel(lv),
-        onTestXp: () => { setEconomy(addRouteXp(economy, ROUTE_XP_PER_LEVEL)); render(); },
+        onTestXp: () => { setEconomy(addRouteXp(economy, Math.max(0, routeXpFor(routeUnlocked(economy) + 1) - economy.routeXp))); render(); },
       }, box(0, 214, IW, IH));
     }
     if (tab === 'ofrendas') {

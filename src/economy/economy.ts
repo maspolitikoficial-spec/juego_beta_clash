@@ -13,7 +13,7 @@ import { Rng } from '../sim/core/rng';
 import type { Flame } from '../sim/types';
 import {
   COSMETICS, DUPLICATE_COSMETIC_COMPENSATION, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
-  OFFERING_SLOTS, OFFERING_STORAGE_CAP, ROUTE_REWARDS, ROUTE_XP_PER_LEVEL, openingTime, upgradeCost, type OfferingKind,
+  OFFERING_SLOTS, OFFERING_STORAGE_CAP, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
 /** Guardianes del juego y su Llama (se toma de los datos de personajes). */
@@ -295,7 +295,7 @@ export function completeChallenge(e: Economy, id: string, level: number): Econom
 export type RouteState = 'claimed' | 'claimable' | 'locked';
 
 /** Hitos desbloqueados por la experiencia de Ruta (1–10). */
-export const routeUnlocked = (e: Economy): number => Math.min(ROUTE_REWARDS.length, Math.floor(e.routeXp / ROUTE_XP_PER_LEVEL));
+export const routeUnlocked = (e: Economy): number => Math.min(ROUTE_REWARDS.length, ROUTE_XP_THRESHOLDS.filter((t) => e.routeXp >= t).length);
 
 export function routeState(e: Economy, level: number): RouteState {
   if (e.routeClaimed.includes(level)) return 'claimed';

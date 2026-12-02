@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER_DECK } from '../src/data/decks';
 import { loadGameContent } from '../src/data/loadContent';
-import { BASE_OFFERING_TIME, OFFERING_ORDER, OFFERING_SLOTS, OFFERING_STORAGE_CAP, ROUTE_XP_PER_LEVEL, openingTime } from '../src/economy/config';
+import { BASE_OFFERING_TIME, OFFERING_ORDER, OFFERING_SLOTS, OFFERING_STORAGE_CAP, routeXpFor, openingTime } from '../src/economy/config';
 import { addRouteXp, claimRoute, claimSlot, grantOffering, newEconomy, sanitize, startOpening, type Economy, type Roster } from '../src/economy/economy';
 
 const content = loadGameContent();
@@ -22,7 +22,7 @@ describe('Almacén de Ofrendas', () => {
   });
 
   it('la Ruta no deja reclamar una Ofrenda con el almacén lleno (y no la pierde)', () => {
-    let e: Economy = addRouteXp({ ...newEconomy(), routeSeed: 1 }, ROUTE_XP_PER_LEVEL * 3);
+    let e: Economy = addRouteXp({ ...newEconomy(), routeSeed: 1 }, routeXpFor(3));
     for (let lv = 1; lv <= 2; lv++) e = (claimRoute(e, lv, roster) as { economy: Economy }).economy;
     for (let i = 0; i < 10; i++) e = grantOffering(e, 'ambar', i + 5);
     expect(claimRoute(e, 3, roster)).toEqual({ error: 'storage_full' });

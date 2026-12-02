@@ -3,9 +3,9 @@
  * Recorrido de 10 hitos sobre el paisaje de la referencia (preparado con tools/cut-route.py). Los datos salen de
  * src/economy/config.ts (ROUTE_REWARDS) y el estado de src/economy/economy.ts; aquí solo se dibuja.
  */
-import { OFFERINGS, ROUTE_REWARDS, ROUTE_XP_PER_LEVEL, type OfferingKind, type RouteReward } from '../../economy/config';
+import { OFFERINGS, ROUTE_REWARDS, routeXpFor, type OfferingKind, type RouteReward } from '../../economy/config';
 import { routeState, routeUnlocked, type Economy } from '../../economy/economy';
-import { h } from './dom';
+import { TEST_TOOLS, h } from './dom';
 import { fmt } from './Offerings';
 
 const ROUTE_ART = import.meta.glob<string>('../assets/route/*.webp', { eager: true, import: 'default' });
@@ -153,7 +153,7 @@ export function routeScreen(ui: RouteUi, style: string): HTMLElement {
   const scroller = h('div', { class: 'rt-scroll' }, scene);
 
 
-  const nextXp = claimed >= total ? null : (Math.max(claimed, unlocked) + 1) * ROUTE_XP_PER_LEVEL;
+  const nextXp = claimed >= total ? null : routeXpFor(Math.max(claimed, unlocked) + 1);
   const progress = h('section', { class: 'rt-panel rt-progress' },
     h('img', { class: 'rt-emblem small', src: r('emblema'), alt: '' }),
     h('div', { class: 'rt-progress-main' },
@@ -181,8 +181,8 @@ export function routeScreen(ui: RouteUi, style: string): HTMLElement {
     h('div', { class: 'rt-total-row' }, ...totals.map((t) => h('div', { class: 'rt-total', title: rewardLabel(t.rw)[0] },
       h('img', { src: rewardIcon(t.rw), alt: rewardLabel(t.rw)[0] }), h('b', {}, `×${fmt(t.n)}`)))));
 
-  const test = h('details', { class: 'of-test rt-test' }, h('summary', {}, 'Pruebas (temporal)'),
-    h('button', { class: 'btn-ghost', type: 'button', onclick: () => ui.onTestXp() }, `+${ROUTE_XP_PER_LEVEL} PX de Ruta`));
+  const test = !TEST_TOOLS ? null : h('details', { class: 'of-test rt-test' }, h('summary', {}, 'Pruebas (temporal)'),
+    h('button', { class: 'btn-ghost', type: 'button', onclick: () => ui.onTestXp() }, 'Desbloquear el siguiente hito'));
 
   return h('section', { class: 'rt', style, 'aria-label': 'Ruta de Velaria' },
     side, h('div', { class: 'rt-main' }, head, scroller, h('div', { class: 'rt-bottom' }, progress, sums), test));
@@ -201,7 +201,7 @@ export function routeNodeSheet(level: number, economy: Economy, onClaim: () => v
     ? claimedText ?? 'Ya has reclamado esta recompensa.'
     : st === 'claimable' ? '¡Disponible! Reclámala para añadirla a tu inventario.'
       : level > economy.routeClaimed.length + 1 ? `Primero reclama el nivel ${economy.routeClaimed.length + 1}.`
-        : `Se desbloquea con ${fmt(level * ROUTE_XP_PER_LEVEL)} PX de Ruta (tienes ${fmt(economy.routeXp)}).`;
+        : `Se desbloquea con ${fmt(routeXpFor(level))} PX de Ruta (tienes ${fmt(economy.routeXp)}).`;
   const kind = fxKind(rw);
   const art = h('div', { class: `rt-sheet-art fx-${kind}` }, h('span', { class: 'rt-sheet-glow' }), h('img', { src: rewardIcon(rw, true), alt: '' }));
   requestAnimationFrame(() => burst(art, kind, 22, 1.8));

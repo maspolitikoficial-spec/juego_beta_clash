@@ -10,7 +10,7 @@ import { FLAMES, OFFERINGS, OFFERING_ORDER, OFFERING_SLOTS, OFFERING_STORAGE_CAP
 import { slotProgress, slotRemaining, type Economy, type OpeningRecord, type Reward } from '../../economy/economy';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
-import { h } from './dom';
+import { TEST_TOOLS, h } from './dom';
 
 const ART = import.meta.glob<string>('../assets/offerings/*.webp', { eager: true, import: 'default' });
 const art = (name: string): string => ART[`../assets/offerings/${name}.webp`] ?? '';
@@ -105,7 +105,7 @@ export function offeringsPanel(ui: OfferingsUi, style: string): HTMLElement {
         h('p', { class: 'm-muted' }, 'Se consiguen en eventos, misiones, logros y recompensas de temporada (próximamente). Contienen fragmentos de Guardianes, oro, esencias y, con suerte, reliquias y cosméticos.')),
     h('h3', { class: 'of-h3' }, 'Recursos'),
     resources(e),
-    h('details', { class: 'of-test' },
+    !TEST_TOOLS ? null : h('details', { class: 'of-test' },
       h('summary', {}, 'Pruebas (temporal)'),
       h('p', { class: 'm-muted small' }, 'Mientras no existan eventos ni desafíos, estos botones permiten probar el sistema. Se quitarán al implementarlos.'),
       h('div', { class: 'of-test-row' },

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER_DECK } from '../src/data/decks';
 import { loadGameContent } from '../src/data/loadContent';
-import { ROUTE_REWARDS, ROUTE_XP_PER_LEVEL } from '../src/economy/config';
+import { ROUTE_REWARDS, routeXpFor } from '../src/economy/config';
 import { addRouteXp, claimRoute, newEconomy, routeState, sanitize, type Economy, type Roster } from '../src/economy/economy';
 
 const content = loadGameContent();
@@ -28,7 +28,7 @@ describe('Ruta de Velaria', () => {
   it('bloqueados no se reclaman; se reclaman en orden y una sola vez', () => {
     let e: Economy = { ...newEconomy(), routeSeed: 7 };
     expect(claimRoute(e, 1, roster)).toEqual({ error: 'locked' });
-    e = addRouteXp(e, ROUTE_XP_PER_LEVEL * 2);
+    e = addRouteXp(e, routeXpFor(2));
     expect(routeState(e, 1)).toBe('claimable');
     expect(routeState(e, 2)).toBe('locked'); // primero el 1
     expect(claimRoute(e, 2, roster)).toEqual({ error: 'locked' });
@@ -45,7 +45,7 @@ describe('Ruta de Velaria', () => {
   });
 
   it('las diez recompensas llegan al inventario existente y el estado persiste', () => {
-    let e: Economy = addRouteXp({ ...newEconomy(), routeSeed: 99 }, ROUTE_XP_PER_LEVEL * 10);
+    let e: Economy = addRouteXp({ ...newEconomy(), routeSeed: 99 }, routeXpFor(10));
     for (let lv = 1; lv <= 10; lv++) {
       const r = claimRoute(e, lv, roster);
       if ('error' in r) throw new Error(`nivel ${lv}`);
@@ -59,10 +59,28 @@ describe('Ruta de Velaria', () => {
   });
 
   it('fragmentos de un Guardián al nivel 15 se convierten en oro', () => {
-    let e: Economy = addRouteXp({ ...newEconomy(), routeSeed: 3, levels: Object.fromEntries(STARTER_DECK.map((id) => [id, 15])) }, 900);
+    let e: Economy = addRouteXp({ ...newEconomy(), routeSeed: 3, levels: Object.fromEntries(STARTER_DECK.map((id) => [id, 15])) }, routeXpFor(2));
     e = (claimRoute(e, 1, roster) as { economy: Economy }).economy;
     e = (claimRoute(e, 2, roster) as { economy: Economy }).economy;
     expect(e.gold).toBe(40 + 50 * 15);
     expect(Object.keys(e.fragments)).toHaveLength(0);
+  });
+});
+
+describe('Ritmo de la Ruta', () => {
+  it('la Primordial llega en ≈ 2–3 horas de partidas normales; nunca 3 hitos en 2 partidas', async () => {
+    const { ROUTE_XP_THRESHOLDS } = await import('../src/economy/config');
+    const { routeUnlocked } = await import('../src/economy/economy');
+    const MIN_PER_MATCH = 3.7;
+    // Experiencia de una Vigilia: 40 (derrota sin faros) a 160 (victoria con 3 faros); media ≈ 100.
+    const matches = (xpPerMatch: number) => Math.ceil(ROUTE_XP_THRESHOLDS[9] / xpPerMatch);
+    expect(matches(100) * MIN_PER_MATCH / 60).toBeGreaterThanOrEqual(2.5);
+    expect(matches(100) * MIN_PER_MATCH / 60).toBeLessThanOrEqual(3);
+    expect(matches(125) * MIN_PER_MATCH / 60).toBeGreaterThanOrEqual(2); // ganando mucho
+    expect(matches(80) * MIN_PER_MATCH / 60).toBeLessThanOrEqual(3.5); // perdiendo mucho
+    // Dos partidas perfectas (2 × 160) como mucho dan 2 hitos.
+    expect(routeUnlocked(addRouteXp({ ...newEconomy() }, 320))).toBeLessThanOrEqual(2);
+    // Curva creciente.
+    for (let i = 1; i < 10; i++) expect(ROUTE_XP_THRESHOLDS[i] - ROUTE_XP_THRESHOLDS[i - 1]).toBeGreaterThanOrEqual(i > 1 ? ROUTE_XP_THRESHOLDS[i - 1] - ROUTE_XP_THRESHOLDS[i - 2] : 0);
   });
 });

@@ -153,10 +153,19 @@ export const ROUTE_REWARDS: RouteReward[] = [
 ];
 
 /**
- * Experiencia de Ruta acumulada que desbloquea cada hito (se gana con la misma experiencia de cada Vigilia,
- * pero aparte del nivel de cuenta). **Provisional, pendiente del usuario**: 450 por hito ≈ 50 partidas ≈ 2–3 horas.
+ * Experiencia de Ruta ACUMULADA que desbloquea cada hito (se gana con la misma experiencia de cada Vigilia, aparte
+ * del nivel de cuenta: 100 victoria · 60 empate · 40 derrota · +20 por faro apagado).
+ *
+ * Cálculo (objetivo del usuario: la Primordial en ≈ 2–3 horas):
+ *  - Una Vigilia dura de media 181 s (simulador) + ≈ 40 s de menú y despliegue ≈ 3,7 min → ≈ 16 partidas por hora.
+ *  - Experiencia media por partida ≈ 100 (con ~50 % de victorias y ~1,5 faros apagados).
+ *  - 4.400 PX ≈ 44 partidas ≈ 2 h 45 min (2 h 15 min si se gana mucho; 3 h 15 min si se pierde mucho).
+ *  - Curva creciente: el primer hito llega con la primera partida y cada uno cuesta algo más que el anterior.
  */
-export const ROUTE_XP_PER_LEVEL = 450;
+export const ROUTE_XP_THRESHOLDS = [100, 300, 600, 1000, 1450, 1950, 2500, 3100, 3750, 4400];
+
+/** PX de Ruta acumulados necesarios para el hito `level` (1–10). */
+export const routeXpFor = (level: number): number => ROUTE_XP_THRESHOLDS[Math.max(1, Math.min(ROUTE_XP_THRESHOLDS.length, level)) - 1];
 
 // ---------- Almacén, ranuras y tiempos de apertura ----------
 
