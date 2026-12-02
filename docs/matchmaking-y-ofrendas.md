@@ -88,3 +88,10 @@ Propuesta: (a) asignar rareza a cada Guardián (p. ej. Kaelo, Pira, Vey comunes;
 y que "recibir una tropa" signifique **fragmentos de ese Guardián**; (b) hasta tener legendarios, la garantía de la
 Celestial pasa a "la rareza más alta disponible para tu nivel de cuenta"; (c) el resto del contenido aprobado se
 mantiene como tercera recompensa. Hace falta la decisión del usuario antes de tocar la economía.
+
+## 5. Revisión final (estética y matchmaking)
+
+- Avisos flotantes del menú: ahora abajo, sin tapar el contenido, y se borran al cambiar de pestaña.
+- Ruta y Ofrendas comprobadas en móvil pequeño (375 × 667) y en ordenador (1366 × 768).
+- Matchmaking: `matchQueue` compara todos con todos (O(n²) por ciclo). Vale para la base y para colas de cientos de
+  jugadores; para miles por región, el servidor deberá agrupar por región y rango de rating antes de comparar.

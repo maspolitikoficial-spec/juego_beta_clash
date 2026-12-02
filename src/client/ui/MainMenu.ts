@@ -110,6 +110,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   };
   const go = (t: Tab) => {
     tab = t;
+    note = null;
     sheet = null;
     offerView = null;
     routeView = null;
