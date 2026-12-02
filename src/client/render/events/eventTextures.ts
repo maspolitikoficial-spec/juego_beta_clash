@@ -284,7 +284,7 @@ export function fogCloud(variant: number): Texture {
         const n = sample(grids[0], x, y) * 0.55 + sample(grids[1], x, y) * 0.3 + sample(grids[2], x, y) * 0.15;
         const d = Math.hypot(x - S / 2, (y - S / 2) * 1.25) / (S / 2);
         const fall = Math.max(0, 1 - d * d);
-        const a = Math.max(0, (n - 0.35) * 1.9) * fall;
+        const a = Math.max(0, (n - 0.28) * 2.6) * Math.sqrt(fall);
         const i = (y * S + x) * 4;
         img.data[i] = 255;
         img.data[i + 1] = 255;

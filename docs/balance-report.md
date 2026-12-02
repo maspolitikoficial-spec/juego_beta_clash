@@ -1,6 +1,6 @@
 # Informe de balance (generado automáticamente)
 
-Generado con `npm run balance`. Partidas: 200 espejo + 50 de dificultad. Tiempo: 23.9 s.
+Generado con `npm run balance`. Partidas: 200 espejo + 50 de dificultad. Tiempo: 25.9 s.
 
 ## Duelos con el mismo presupuesto de Lumbre (12)
 
@@ -20,12 +20,12 @@ Brontar solo ataca estructuras, así que pierde todos los duelos contra unidades
 
 ## Partidas completas: Guardián contra Guardián (mismo mazo)
 
-- Victorias del jugador de abajo: 52 % · de arriba: 47 % · empates: 1 %
-- Duración media: 193 s · llegan a Noche Cerrada: 40 %
-- Faros apagados por partida: 2.32
-- Cómo terminan: score 40 % · tiebreak 12 % · core 33 % · overtime 14 % · draw 1 %
+- Victorias del jugador de abajo: 55 % · de arriba: 46 % · empates: 0 %
+- Duración media: 203 s · llegan a Noche Cerrada: 46 %
+- Faros apagados por partida: 1.91
+- Cómo terminan: score 46 % · overtime 19 % · core 17 % · tiebreak 19 %
 
 ## Maestro contra Aprendiz
 
 - Victorias del Maestro: 88 % · del Aprendiz: 12 % · empates: 0 %
-- Duración media: 186 s
+- Duración media: 198 s

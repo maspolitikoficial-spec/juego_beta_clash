@@ -230,3 +230,17 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 | Equilibrio tras el cambio: 52 % / 47 % de lado y Guardianes entre 44 % y 55 % | Sin efectos secundarios en el meta |
 | **Ruta**: experiencia acumulada por hito 100 · 300 · 600 · 1.000 · 1.450 · 1.950 · 2.500 · 3.100 · 3.750 · 4.400 (curva creciente) | Petición: la Primordial en ≈ 2–3 h. Con ≈ 100 PX y ≈ 3,7 min por partida: 44 partidas ≈ 2 h 45 min. Dos partidas dan como mucho 2 hitos |
 | Los botones "Pruebas (temporal)" solo aparecen en desarrollo o con `?pruebas` en la dirección | Daban hitos y Ofrendas gratis en la versión publicada (probable causa de "3 recompensas en 2 partidas") |
+
+## Eventos de arena más fieles a las referencias (diciembre 2026)
+- Pedido del usuario: animaciones de los 4 eventos "muchísimo más profesionales" y parecidas a sus láminas.
+- Nuevas texturas pintadas por código (`src/client/render/events/eventTextures.ts`) en lugar de líneas planas:
+  - Cobalto: cristales facetados translúcidos, muro de pinchos de hielo, anillo de escarcha, placas de hielo en el suelo.
+  - Ámbar: grietas con halo de lava real, rocas con volumen y luz, anillo de polvo tras el impacto.
+  - Ceniza: nubes de niebla con ruido (bordes deshilachados, volumen), más densas y claras; calavera tóxica con brillo.
+  - Jade: raíces gruesas con corteza, nervaduras y hojas que brotan y abrazan las piernas; hojas con degradado.
+- Solo visual: reglas y tiempos de los eventos sin cambios. Demos actualizadas en `docs/demos/`.
+
+## Más vida para los faros (diciembre 2026)
+- Pedido del usuario: los faros caían demasiado pronto. Faros laterales +20 % (1.500 → 1.800); faro principal +30 % (2.800 → 3.640).
+- `npm run balance` (espejo): duración media 193 → 203 s; faros apagados por partida 2,32 → 1,91; victorias por faro
+  principal 33 % → 17 % (más partidas se deciden por puntos o en la prórroga). Bandos 55/46 (ruido normal).

@@ -14,6 +14,7 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { FOG, isImmuneTo, type GameEvent, type World } from '../../../sim';
 import { MAP_SIZE } from '../../ambient/biomes';
 import { ArenaEventView, clamp01, rand, type EventViewDeps } from './ArenaEventView';
+import { fogCloud, toxicSkull } from './eventTextures';
 
 const P1 = FOG.warn;
 const P2 = P1 + FOG.impact;
@@ -21,26 +22,7 @@ const P3 = P2 + FOG.expand;
 const DMG_END = P1 + FOG.duration;
 const END = DMG_END + FOG.dissipate;
 
-const PURPLES = [0xc77dff, 0xe0aaff, 0xf0abfc, 0xb56cf0];
-
-/** Calaverita de píxeles (símbolo de peligro), dibujada en un lienzo. */
-function skullTexture(): Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 16;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(4, 2, 8, 8);
-  ctx.fillRect(3, 3, 10, 6);
-  ctx.fillRect(5, 9, 6, 3);
-  ctx.fillStyle = '#2a0a3a';
-  ctx.fillRect(5, 5, 2, 2);
-  ctx.fillRect(9, 5, 2, 2);
-  ctx.fillRect(7, 10, 1, 2);
-  ctx.fillRect(9, 10, 1, 2);
-  const t = Texture.from(c);
-  t.source.scaleMode = 'nearest';
-  return t;
-}
+const PURPLES = [0xd9a8ff, 0xeccbff, 0xf5c6ff, 0xc89af5];
 
 interface Cloud {
   s: Sprite;
@@ -68,7 +50,7 @@ export class FogEventView extends ArenaEventView {
   constructor(d: EventViewDeps) {
     super(d);
     this.tintColor = 0x8f74b0;
-    this.skull = skullTexture();
+    this.skull = toxicSkull();
     this.ground.addChild(this.under);
     this.air.addChild(this.over);
   }
@@ -87,7 +69,7 @@ export class FogEventView extends ArenaEventView {
     for (let i = 0; i < n; i++) {
       const o = origins[i % origins.length];
       const over = i % 4 === 0; // uno de cada cuatro pasa por delante, muy transparente
-      const s = new Sprite(this.d.glow);
+      const s = new Sprite(fogCloud(i % 4));
       s.anchor.set(0.5);
       s.tint = PURPLES[i % PURPLES.length];
       s.alpha = 0;
@@ -95,7 +77,7 @@ export class FogEventView extends ArenaEventView {
       this.clouds.push({
         s, ox: o.x, oy: o.y,
         tx: rand(0.02, 0.98) * MAP_SIZE.width, ty: rand(0.05, 0.95) * MAP_SIZE.height,
-        size: rand(380, 680), drift: rand(-14, 14), phase: rand(0, 6.3), peak: over ? rand(0.16, 0.24) : rand(0.6, 0.85),
+        size: rand(420, 760), drift: rand(-14, 14), phase: rand(0, 6.3), peak: over ? rand(0.22, 0.32) : rand(0.75, 0.95),
       });
     }
     void world;
@@ -126,9 +108,9 @@ export class FogEventView extends ArenaEventView {
       while (this.wispAcc >= 1) {
         this.wispAcc -= 1;
         combat.physics.add({
-          tex: combat.physics.tex.soft, x: rand(0, MAP_SIZE.width), y: rand(0, MAP_SIZE.height), z: 0,
-          vx: rand(-15, 15), vy: 0, vz: rand(25, 50), tint: PURPLES[Math.floor(rand(0, 4))], alpha: 0.35,
-          scale: 0.2, scaleTo: 0.8, gravity: -15, drag: 1, life: rand(1, 1.6), fade: 0.7, ground: false,
+          tex: fogCloud(Math.floor(rand(0, 4))), x: rand(0, MAP_SIZE.width), y: rand(0, MAP_SIZE.height), z: 0,
+          vx: rand(-15, 15), vy: 0, vz: rand(25, 50), tint: PURPLES[Math.floor(rand(0, 4))], alpha: 0.4,
+          scale: 0.12, scaleTo: 0.45, gravity: -15, drag: 1, life: rand(1, 1.6), fade: 0.7, ground: false,
         });
       }
     }
@@ -166,8 +148,9 @@ export class FogEventView extends ArenaEventView {
       const e = 1 - (1 - k) * (1 - k);
       c.s.position.set(c.ox + (c.tx - c.ox) * e + Math.sin(time * 0.35 + c.phase) * c.drift, c.oy + (c.ty - c.oy) * e);
       c.s.width = c.size * (0.3 + 0.7 * e);
-      c.s.height = c.s.width * 0.55;
-      c.s.alpha = a;
+      c.s.height = c.s.width * 0.6;
+      c.s.rotation = Math.sin(time * 0.12 + c.phase) * 0.12;
+      c.s.alpha = Math.min(1, a * 1.1);
     }
 
     // 4. Partículas tóxicas y calaveritas junto a las tropas afectadas; aura violeta en las de Ceniza.

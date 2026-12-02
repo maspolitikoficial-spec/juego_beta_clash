@@ -10,7 +10,8 @@
  *  5. Liberación (último 0,8 s): se aflojan y se retiran al suelo.
  *  6. Recuperación: desaparecen; el escenario vuelve a la normalidad.
  */
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { leaf, rootStrand } from './eventTextures';
 import { ROOTS, isImmuneTo, type GameEvent, type World } from '../../../sim';
 import { MAP_SIZE } from '../../ambient/biomes';
 import { ArenaEventView, clamp01, rand, type EventViewDeps, type UnitInfo } from './ArenaEventView';
@@ -50,8 +51,12 @@ function drawVine(g: Graphics, v: Vine, upto: number, alpha: number): void {
 
 /** Raíces enroscadas en las piernas de una tropa: una parte por detrás y otra por delante de la figura. */
 class Snare {
-  readonly back = new Graphics();
-  readonly front = new Graphics();
+  readonly back = new Container();
+  readonly front = new Container();
+  private readonly bg = new Graphics();
+  private readonly fg = new Graphics();
+  /** Raíces gruesas con corteza (lienzo) que suben abrazando la figura: unas detrás y otras delante. */
+  private readonly strands: { s: Sprite; lean: number; phase: number }[] = [];
   private readonly loops: { y: number; rx: number; tilt: number; w: number; phase: number }[] = [];
   private readonly sprouts: { x: number; h: number; lean: number }[] = [];
   private age = 0;
@@ -65,6 +70,20 @@ class Snare {
     }
     const n = 3 + Math.floor(rand(0, 3));
     for (let i = 0; i < n; i++) this.sprouts.push({ x: rand(-1, 1) * w * 1.1, h: u.height * rand(0.15, 0.4), lean: rand(-0.5, 0.5) });
+    this.back.addChild(this.bg);
+    const m = 4 + Math.floor(rand(0, 3));
+    for (let i = 0; i < m; i++) {
+      const len = u.height * rand(0.4, 0.75);
+      const thick = Math.max(6, u.height * rand(0.07, 0.11));
+      const sp = new Sprite(rootStrand(Math.round(len / 8) * 8, Math.round(thick), i % 3 / 2, (id + i) % 4));
+      sp.anchor.set(0.5, 1);
+      const side = i % 2 ? 1 : -1;
+      sp.position.set(side * w * rand(0.4, 1.05), rand(-2, 3));
+      if (side > 0) sp.scale.x = -1;
+      (i % 2 ? this.front : this.back).addChild(sp);
+      this.strands.push({ s: sp, lean: side * rand(0.12, 0.4), phase: rand(0, 6.3) });
+    }
+    this.front.addChild(this.fg);
   }
 
   /** `left` = segundos que le quedan atrapada. */
@@ -82,8 +101,14 @@ class Snare {
   }
 
   private draw(k: number, time: number, loosen: number): void {
-    const b = this.back.clear();
-    const f = this.front.clear();
+    const b = this.bg.clear();
+    const f = this.fg.clear();
+    for (const st of this.strands) {
+      const e = 1 - (1 - k) * (1 - k);
+      st.s.scale.y = e;
+      st.s.alpha = Math.min(1, k * 2);
+      st.s.rotation = st.lean * (1 + loosen * 1.5) + Math.sin(time * 1.8 + st.phase) * 0.04;
+    }
     if (k <= 0.01) return;
     // Brotes que suben desde el suelo (por detrás).
     for (const s of this.sprouts) {
@@ -161,8 +186,8 @@ export class RootsEventView extends ArenaEventView {
     const { combat } = this.d;
     for (let i = 0; i < n; i++) {
       combat.physics.add({
-        tex: combat.physics.tex.leaf, x: x + rand(-20, 20), y: y + rand(-4, 4), z, vx: rand(-70, 70), vy: rand(-20, 20), vz: rand(40, 140),
-        rot: rand(0, 6.3), vrot: rand(-6, 6), tint: GREENS[i % 4], gravity: 300, flutter: 40, drag: 0.8, life: rand(1, 1.6), fade: 0.5, bounce: 0.1,
+        tex: leaf(i % 3), x: x + rand(-20, 20), y: y + rand(-4, 4), z, vx: rand(-70, 70), vy: rand(-20, 20), vz: rand(40, 140),
+        rot: rand(0, 6.3), vrot: rand(-6, 6), gravity: 300, flutter: 40, drag: 0.8, life: rand(1, 1.6), fade: 0.5, bounce: 0.1,
       });
     }
   }
@@ -211,8 +236,8 @@ export class RootsEventView extends ArenaEventView {
         const y = rand(0.05, 0.95) * MAP_SIZE.height;
         if (Math.random() < 0.6) {
           combat.physics.add({
-            tex: combat.physics.tex.leaf, x, y, z: 0, vx: rand(-20, 20), vy: 0, vz: rand(50, 110), rot: rand(0, 6.3), vrot: rand(-5, 5),
-            tint: GREENS[Math.floor(rand(0, 4))], gravity: 120, flutter: 30, drag: 0.6, life: rand(1, 1.5), fade: 0.5, ground: false,
+            tex: leaf(Math.floor(rand(0, 3))), x, y, z: 0, vx: rand(-20, 20), vy: 0, vz: rand(50, 110), rot: rand(0, 6.3), vrot: rand(-5, 5),
+            gravity: 120, flutter: 30, drag: 0.6, life: rand(1, 1.5), fade: 0.5, ground: false,
           });
         } else {
           combat.physics.add({

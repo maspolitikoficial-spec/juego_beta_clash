@@ -13,6 +13,8 @@
 import { Graphics } from 'pixi.js';
 import { QUAKE, type GameEvent, type World } from '../../../sim';
 import { ArenaEventView, clamp01, rand, type EventViewDeps } from './ArenaEventView';
+import { crackTexture, rock, softRing } from './eventTextures';
+import { Container, Sprite } from 'pixi.js';
 
 interface Crack {
   /** Ramas: listas de puntos en casillas de la simulación. */
@@ -34,13 +36,23 @@ export class QuakeEventView extends ArenaEventView {
   private dustAcc = 0;
   private pebbleAcc = 0;
   private impacted = false;
+  /** Grietas con luz real (lienzo con halo ámbar) que sustituyen a las líneas cuando ya se han abierto. */
+  private readonly lit = new Container();
+  private litSprites: Sprite[] = [];
+  private readonly dustRing: Sprite;
+  private builtFor = -1;
   private fade = 0;
 
   constructor(d: EventViewDeps) {
     super(d);
     this.tintColor = 0xffd29a;
     this.glow.blendMode = 'add';
-    this.ground.addChild(this.dark, this.glow, this.shock);
+    this.lit.blendMode = 'add';
+    this.dustRing = new Sprite(softRing());
+    this.dustRing.anchor.set(0.5);
+    this.dustRing.tint = 0xd8b98a;
+    this.dustRing.alpha = 0;
+    this.ground.addChild(this.dark, this.glow, this.lit, this.shock, this.dustRing);
   }
 
   handle(_events: GameEvent[]): void {
@@ -97,10 +109,34 @@ export class QuakeEventView extends ArenaEventView {
   }
 
   /** Dibuja las grietas abiertas hasta `grow` (0–1), con su luz a `light` (0–1). */
+  /** Pinta cada grieta en un lienzo (zigzag con halo ámbar real) una vez abierta del todo. */
+  private bakeCracks(): void {
+    const { proj } = this.d;
+    for (const sp of this.litSprites) sp.destroy();
+    this.litSprites = [];
+    this.cracks.forEach((c, i) => {
+      const all = c.branches.flat().map((p) => [proj.x(p.x), proj.y(p.y)] as [number, number]);
+      const x0 = Math.min(...all.map((p) => p[0])) - 24;
+      const y0 = Math.min(...all.map((p) => p[1])) - 24;
+      const x1 = Math.max(...all.map((p) => p[0])) + 24;
+      const y1 = Math.max(...all.map((p) => p[1])) + 24;
+      const tex = crackTexture(`${this.lastActivation}:${i}`, x1 - x0, y1 - y0, c.branches.map((b) => b.map((p) => [proj.x(p.x) - x0, proj.y(p.y) - y0] as [number, number])));
+      const sp = new Sprite(tex);
+      sp.position.set(x0, y0);
+      sp.alpha = 0;
+      this.lit.addChild(sp);
+      this.litSprites.push(sp);
+    });
+  }
+
   private drawCracks(grow: number, light: number, darkAlpha: number): void {
     const { proj } = this.d;
     this.dark.clear();
     this.glow.clear();
+    // Ya abiertas: la luz la pone el lienzo con halo; aquí solo el fondo oscuro.
+    if (grow >= 1 && this.builtFor === this.lastActivation) {
+      for (const sp of this.litSprites) sp.alpha = light * (0.85 + 0.15 * Math.sin(performance.now() / 90 + sp.x));
+    } else for (const sp of this.litSprites) sp.alpha = 0;
     for (const c of this.cracks) {
       const k = clamp01((grow - c.delay) / (1 - c.delay));
       if (k <= 0) continue;
@@ -110,7 +146,7 @@ export class QuakeEventView extends ArenaEventView {
         for (let i = 0; i <= Math.min(upto, pts.length - 1); i++) px.push(proj.x(pts[i].x), proj.y(pts[i].y));
         if (px.length < 4) continue;
         this.dark.poly(px, false).stroke({ width: 10, color: 0x2a1a0e, alpha: 0.85 * darkAlpha, cap: 'round', join: 'round' });
-        if (light > 0) {
+        if (light > 0 && !(grow >= 1 && this.builtFor === this.lastActivation)) {
           this.glow.poly(px, false).stroke({ width: 18, color: 0xff7a1a, alpha: 0.16 * light, cap: 'round', join: 'round' });
           this.glow.poly(px, false).stroke({ width: 6, color: 0xffa53a, alpha: 0.75 * light, cap: 'round', join: 'round' });
           this.glow.poly(px, false).stroke({ width: 2.4, color: 0xffe9b0, alpha: 0.9 * light, cap: 'round', join: 'round' });
@@ -171,7 +207,7 @@ export class QuakeEventView extends ArenaEventView {
         const p = this.crackPoint();
         if (!p) break;
         combat.physics.burst(p.x, p.y, 2, 1, {
-          tex: combat.physics.tex.square, tint: Math.random() < 0.5 ? 0x8b7d68 : 0x6b5f50, speed: 50, up: 150, life: [0.5, 0.8], scale: 0.35, gravity: 1100, bounce: 0.3,
+          tex: rock(Math.floor(rand(0, 5))), speed: 50, up: 150, life: [0.5, 0.8], scale: 0.6, gravity: 1100, bounce: 0.3,
         });
       }
     }
@@ -189,6 +225,10 @@ export class QuakeEventView extends ArenaEventView {
       this.tremble = true;
       this.easeTint(0.12 + 0.1 * k, dt);
     } else if (t < P3) {
+      if (this.builtFor !== this.lastActivation) {
+        this.bakeCracks();
+        this.builtFor = this.lastActivation;
+      }
       this.drawCracks(1, 1, 1);
       shake = 16;
       this.easeTint(0.3, dt, 20);
@@ -204,6 +244,16 @@ export class QuakeEventView extends ArenaEventView {
 
     // Onda expansiva desde el centro del campo (el cristal), recorre la arena en 0,4 s.
     this.shock.clear();
+    // Polvo levantado: un anillo suave que se ensancha y se disipa (más lento que la onda).
+    if (t >= P2 && t < P2 + 1.4 && ev) {
+      const k = (t - P2) / 1.4;
+      const { proj } = this.d;
+      const w = (proj.x(ev.center.x + 12 * (0.3 + k)) - proj.x(ev.center.x)) * 2;
+      this.dustRing.position.set(proj.x(ev.center.x), proj.y(ev.center.y));
+      this.dustRing.width = w;
+      this.dustRing.height = w * 0.55;
+      this.dustRing.alpha = 0.55 * (1 - k) * Math.min(1, k * 8);
+    } else this.dustRing.alpha = 0;
     if (t >= P2 && t < P2 + 0.45 && ev) {
       const k = (t - P2) / 0.4;
       const R = k * 19;
@@ -226,7 +276,7 @@ export class QuakeEventView extends ArenaEventView {
       const p = this.crackPoint();
       if (!p) break;
       combat.physics.burst(p.x, p.y, 4, 4, {
-        tex: combat.physics.tex.square, tint: i % 2 ? 0x8b7d68 : 0x5f554a, speed: 140, up: 380, life: [0.9, 1.5], scale: 0.55, gravity: 1300, bounce: 0.35,
+        tex: rock(i), speed: 150, up: 400, life: [0.9, 1.6], scale: rand(0.7, 1.3), gravity: 1300, bounce: 0.35,
       });
       combat.physics.burst(p.x, p.y, 3, 2, {
         tex: combat.physics.tex.soft, tint: 0xc9b08a, alpha: 0.45, speed: 60, up: 40, life: [1, 1.6], scale: 0.4, scaleTo: 1.3, gravity: -20, drag: 1.6, ground: false,
