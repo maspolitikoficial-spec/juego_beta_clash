@@ -162,3 +162,13 @@ Referencias: `docs/referencias/ofrendas/` (6 láminas). Configuración única: `
 | **Pendiente del usuario**: compensación de cosméticos repetidos (configurable, hoy queda "pendiente" y se contabiliza); catálogo real de cosméticos (hay 8 provisionales); sistema de desafíos individuales (aún no existe: la mejora queda bloqueada salvo por Reliquia); cómo se consiguen las Ofrendas (eventos, misiones, temporadas); temporizadores, espacios y límites (no implementados); si el nivel debe cambiar estadísticas de combate (hoy no) | No inventar reglas |
 | Botones temporales de prueba en la pestaña de Ofrendas ("Recibir una de cada" y "Marcar desafíos superados") | Para probar el sistema mientras no existen eventos ni desafíos; se quitarán |
 | Se descarta "Material de forja" que aparece en la lámina de Ámbar | Excluido explícitamente por el usuario |
+
+## IA: otro +20 % (planificación)
+
+| Decisión | Motivo |
+|---|---|
+| La IA "imagina" la partida antes de defender: prueba cada carta de la mano en dos posiciones (y no jugar nada) simulando 4 s sobre una copia de la partida (`cloneWorld`), y elige la que mejor deja sus faros y tropas descontando la Lumbre gastada. Maestro lo hace siempre, Guardián el 55 % de las veces y Aprendiz el 30 % | Petición del usuario: +20 % de dificultad. Solo acelerar o ajustar números daba resultados de ruido (≈ 50 %) |
+| Además piensa un 20 % más rápido y coloca con más precisión | |
+| Resultado (100 partidas por nivel contra la versión anterior): Aprendiz 60–39, Guardián 62–38, Maestro 70–30. Escalera: Maestro 78–21 Aprendiz, Guardián 68–31 Aprendiz, Maestro 64–35 Guardián | Subida clara y niveles ordenados |
+| Probado y descartado: "castigar" cuando el rival se queda sin Lumbre y "no atacar con desventaja de Lumbre" | Empeoraban al Maestro (38–62) |
+| Coste: 12 ms en la peor decisión, 0,014 ms de media por paso | Sin impacto en el rendimiento |

@@ -6,6 +6,13 @@
 export class Rng {
   private s: number;
 
+  /** Copia con el mismo estado (para simular jugadas posibles sin tocar la partida). */
+  clone(): Rng {
+    const r = new Rng(1);
+    r.s = this.s;
+    return r;
+  }
+
   constructor(seed: number) {
     this.s = seed >>> 0 || 0x9e3779b9;
   }

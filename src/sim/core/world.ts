@@ -65,3 +65,34 @@ export function createMatch(opts: MatchOptions): World {
   }
   return world;
 }
+
+/**
+ * Copia independiente de la partida (entidades, proyectiles, zonas, jugadores, azar y evento de arena).
+ * Sirve para que la IA "imagine" unos segundos de partida con cada jugada posible. El contenido se comparte
+ * (es de solo lectura).
+ */
+export function cloneWorld(w: World): World {
+  const copyEntity = (e: World['entities'][number]) => ({
+    ...e,
+    pos: { ...e.pos },
+    prevPos: { ...e.prevPos },
+    modifiers: e.modifiers.map((m) => ({ ...m })),
+    abilities: e.abilities.map((a) => ({ ...a, state: { ...a.state } })),
+    toxic: e.toxic ? { ...e.toxic } : null,
+  });
+  const entities = w.entities.map(copyEntity);
+  const c: World = {
+    ...w,
+    rng: w.rng.clone(),
+    entities,
+    index: new Map(entities.map((e) => [e.id, e])),
+    projectiles: w.projectiles.map((p) => ({ ...p, pos: { ...p.pos }, prevPos: { ...p.prevPos }, aim: { ...p.aim } })),
+    zones: w.zones.map((z) => ({ ...z, pos: { ...z.pos } })),
+    players: w.players.map((p) => ({ ...p, hand: [...p.hand], queue: [...p.queue], stats: { ...p.stats } })) as World['players'],
+    score: [...w.score] as World['score'],
+    events: [],
+    result: w.result ? { ...w.result } : null,
+    mapEvent: w.mapEvent ? { ...w.mapEvent, rng: w.mapEvent.rng.clone(), center: { ...w.mapEvent.center }, hit: new Set(w.mapEvent.hit), history: [...w.mapEvent.history] } : null,
+  };
+  return c;
+}

@@ -8,6 +8,8 @@ import { Rng } from '../core/rng';
 import { isAlive } from '../entities';
 import { clamp, dist, riverMid, toWorldY } from '../geometry';
 import { checkDeploy } from '../systems/deploy';
+import { cloneWorld } from '../core/world';
+import { step } from '../core/step';
 import type { Action, CharacterDef, Entity, Team, Vec, World } from '../types';
 
 export type Difficulty = 'aprendiz' | 'guardian' | 'maestro';
@@ -28,13 +30,16 @@ interface Profile {
    * Responder demasiado pronto, unidad a unidad, gasta la Lumbre sin la ayuda de los faros.
    */
   defendDepth: number;
+  /** Probabilidad (0–1) de probar sus respuestas simulando unos segundos antes de jugar. */
+  lookahead: number;
 }
 
-// Dificultad subida ~20 % (petición del usuario): piensa un 20 % más rápido, ataca antes y coloca con más precisión.
+// Dificultad subida dos veces un ~20 % (peticiones del usuario): piensa más rápido, ataca antes, coloca con más
+// precisión, apoya sus empujes y responde mejor.
 const PROFILES: Record<Difficulty, Profile> = {
-  aprendiz: { think: [1.45, 2.25], attackAt: 9.3, smartCounters: false, supportPushes: true, jitter: 1.6, defendDepth: -2.5 },
-  guardian: { think: [0.8, 1.3], attackAt: 8, smartCounters: true, supportPushes: true, jitter: 0.8, defendDepth: -1 },
-  maestro: { think: [0.4, 0.72], attackAt: 7.5, smartCounters: true, supportPushes: true, jitter: 0.3, defendDepth: 1 },
+  aprendiz: { think: [1.15, 1.8], attackAt: 9, smartCounters: false, supportPushes: true, jitter: 1.3, defendDepth: -2.5, lookahead: 0.3 },
+  guardian: { think: [0.64, 1.04], attackAt: 7.8, smartCounters: true, supportPushes: true, jitter: 0.6, defendDepth: -1, lookahead: 0.55 },
+  maestro: { think: [0.32, 0.58], attackAt: 7.3, smartCounters: true, supportPushes: true, jitter: 0.24, defendDepth: 1, lookahead: 1 },
 };
 
 interface Option {
@@ -118,6 +123,11 @@ export class RuleBasedAI {
       .filter((x) => x.s > -Infinity)
       .sort((a, b) => b.s - a.s);
     if (scored.length === 0) return null;
+    // El Maestro prueba cada respuesta posible simulando unos segundos y se queda con la que mejor deja la partida.
+    if (this.profile.lookahead > 0 && this.rng.next() < this.profile.lookahead) {
+      const best = this.plan(world, scored.map((x) => x.o), main);
+      if (best !== undefined) return best;
+    }
     const pick = this.profile.smartCounters ? scored[0].o : this.rng.pick(scored).o;
 
     const tLocalY = this.localY(world, main.pos.y);
@@ -126,6 +136,51 @@ export class RuleBasedAI {
     }
     const behind = isRanged(pick.def) ? 4 : 1.8;
     return this.action(world, pick, { x: main.pos.x, y: tLocalY + behind });
+  }
+
+  /** Valor de la partida para este equipo: vida de faros (pesa mucho) y vida de tropas, propia menos rival. */
+  private value(w: World): number {
+    let v = 0;
+    for (const e of w.entities) {
+      const sign = e.team === this.team ? 1 : -1;
+      if (e.kind === 'structure') v += sign * Math.max(0, e.hp) * (e.structureType === 'core' ? 3 : 1.5);
+      else v += sign * Math.max(0, e.hp) * 0.6;
+    }
+    v += (w.score[this.team] - w.score[(1 - this.team) as Team]) * 3000;
+    return v;
+  }
+
+  /**
+   * Prueba cada carta en dos posiciones (y no jugar nada) simulando 4 s; el coste de la Lumbre se descuenta.
+   * Devuelve la mejor jugada, null si lo mejor es esperar, o undefined si no puede decidir.
+   */
+  private plan(world: World, cards: Option[], main: Entity): Action | null | undefined {
+    const HORIZON = Math.round(4 / world.dt);
+    const ELIXIR_HP = 260;
+    const sim = (action: Action | null): number => {
+      const w = cloneWorld(world);
+      step(w, action ? [action] : []);
+      for (let i = 1; i < HORIZON && w.phase !== 'ended'; i++) step(w);
+      return this.value(w);
+    };
+    const base = sim(null);
+    let best: { a: Action; s: number } | null = null;
+    const tLocalY = this.localY(world, main.pos.y);
+    for (const o of cards.slice(0, 4)) {
+      const spots = o.def.kind === 'building'
+        ? [{ x: clamp((main.pos.x + world.arena.width / 2) / 2, 4, 14), y: 21.5 }]
+        : [{ x: main.pos.x, y: tLocalY + (isRanged(o.def) ? 4 : 1.8) }, { x: main.pos.x, y: Math.min(world.arena.height - 1.5, tLocalY + (isRanged(o.def) ? 6 : 3.5)) }];
+      for (const p of spots) {
+        const x = clamp(p.x, 1, world.arena.width - 1);
+        const y = toWorldY(world.arena, this.team, clamp(p.y, world.arena.deployLine + 0.2, world.arena.height - 1));
+        if (checkDeploy(world, this.team, o.index, x, y) !== null) continue;
+        const a: Action = { type: 'deploy', team: this.team, handIndex: o.index, x, y };
+        const s = sim(a) - o.def.cost * ELIXIR_HP;
+        if (!best || s > best.s) best = { a, s };
+      }
+    }
+    if (!best) return undefined;
+    return best.s > base ? best.a : null;
   }
 
   /** Puntuación genérica de una carta como respuesta a una amenaza, a partir de sus estadísticas. */
