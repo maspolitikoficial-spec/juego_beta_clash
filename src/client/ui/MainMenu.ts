@@ -16,8 +16,8 @@ import { collectionPanel, guardianSheet } from './Collection';
 import { offeringSheet, offeringsPanel, openingScene } from './Offerings';
 import { routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER, type OfferingKind } from '../../economy/config';
-import { addRouteXp, claimRoute, completeChallenge, grantOffering, openOffering, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
-import { ROUTE_XP_PER_LEVEL } from '../../economy/config';
+import { addRouteXp, claimRoute, routeUnlocked, completeChallenge, grantOffering, openOffering, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { ROUTE_REWARDS, ROUTE_XP_PER_LEVEL } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
@@ -125,7 +125,6 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   }
 
   function home(): HTMLElement[] {
-    const lvl = levelInfo(profile.xp);
     const map = BIOMES[currentMap()];
     const nodes: HTMLElement[] = [];
 
@@ -140,9 +139,14 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     nodes.push(banner);
 
     // Ruta del Guardafaros (progresión real, gratuita).
+    const routeDone = economy.routeClaimed.length;
+    const routeReady = routeUnlocked(economy);
+    const routeInto = Math.min(ROUTE_XP_PER_LEVEL, Math.max(0, economy.routeXp - routeDone * ROUTE_XP_PER_LEVEL));
     nodes.push(h('button', { class: 'm-card m-pass', 'data-fx': 'leaf', style: box(94, 758, 526, 866), type: 'button', 'aria-label': 'Ruta de Velaria', onclick: () => go('ruta') },
-      h('span', { class: 'm-pass-row' }, h('span', { class: 'm-gold' }, `Nv. ${lvl.level}`), h('span', {}, `${lvl.into} / ${lvl.needed} PX`)),
-      h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })),
+      // Progreso real de la Ruta (independiente del nivel de cuenta).
+      h('span', { class: 'm-pass-row' }, h('span', { class: 'm-gold' }, routeDone >= ROUTE_REWARDS.length ? 'Completada' : `Nv. ${routeDone + 1}`),
+        h('span', {}, routeReady > routeDone ? '¡Recompensa lista!' : `${routeInto} / ${ROUTE_XP_PER_LEVEL} PX`)),
+      h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(routeDone / ROUTE_REWARDS.length) * 100}%` })),
     ));
 
     // Cofre de la maqueta = inventario de Ofrendas.
@@ -207,7 +211,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       const lvl = levelInfo(profile.xp);
       const rows = Array.from({ length: 5 }, (_, i) => lvl.level + i).map((n) =>
         h('li', { class: n === lvl.level ? 'now' : '' }, h('span', { class: 'm-gold' }, `Nivel ${n}`), h('span', {}, n === lvl.level ? `${lvl.into} / ${lvl.needed} PX` : `${xpForLevel(n)} PX`)));
-      return panel('Ruta de Velaria',
+      return panel('Progresión de Guardafaros',
         h('p', { class: 'm-muted' }, 'Ganas experiencia en cada Vigilia: 100 por victoria, 60 por empate, 40 por derrota y 20 por cada faro que apagues.'),
         h('ul', { class: 'm-levels' }, ...rows),
         h('dl', { class: 'm-stats' },
