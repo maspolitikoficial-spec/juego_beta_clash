@@ -147,3 +147,18 @@ Código: `src/client/ambient/features.ts` (qué hay y dónde, en píxeles de cad
 | Además: **destellos en el río** (los cuatro), **mariposas** (Ámbar y Jade), **bandadas de pájaros** (Ámbar y Cobalto) o **murciélagos** (Ceniza), **rayos de sol** en diagonal (Ámbar y Jade), **ráfagas de viento con nieve** (Cobalto) y **halo del eclipse** (Ceniza) | Identidad propia para cada arena |
 | Todo en píxel (texturas diminutas escaladas sin suavizar y posiciones en la rejilla de 4 px) salvo luces y brumas, que son suaves | Mantener el pixel art HD-2D |
 | Solo visual, con su propio azar; en "efectos ligeros" se reduce al 40 % y sin rayos de sol. Coste medido: < 0,05 ms por fotograma | No afecta a la partida ni al rendimiento en móviles |
+
+## Sistema de Ofrendas (diseño económico aprobado por el usuario)
+
+Referencias: `docs/referencias/ofrendas/` (6 láminas). Configuración única: `src/economy/config.ts`. Lógica: `src/economy/economy.ts`. Guardado en el navegador: `src/client/meta/economy.ts`. Interfaz: `src/client/ui/Offerings.ts` y la ficha de la Colección. Arte recortado de las láminas con `tools/cut-offerings.py`. Pruebas: `tests/offerings.test.ts` (100.000 aperturas por tipo).
+
+| Decisión | Motivo |
+|---|---|
+| Seis Ofrendas (Ámbar, Cobalto, Jade, Ceniza, Primordial, Celestial) como consumibles en el inventario; cantidades, probabilidades, costes de mejora (×3), 80/20, conversión 15 oro/fragmento, reliquias y cosméticos tal como los aprobó el usuario | Diseño aprobado |
+| Cada Ofrenda recibe al obtenerse un identificador y una semilla; abrirla la consume, aplica y guarda el resultado en una sola operación, **antes** de la animación. Repetir o saltar la animación o recargar no da nada más | Requisito: sin recompensas duplicadas |
+| La entrada a las Ofrendas es la tarjeta del cofre de la maqueta (antes "Hito de faros") | La maqueta ya tenía un cofre; no se añaden botones nuevos |
+| Animación de apertura con los 6 fotogramas de cada lámina + efectos (temblor, destello, anillo, rayos, chispas); Primordial y Celestial más largas, con doble anillo y (Celestial) galaxia | Referencias oficiales; estructura común reutilizable |
+| La ficha de cada Guardián muestra nivel, fragmentos, oro, esencia, desafío, botón de mejorar y uso de reliquias | Conexión con la progresión |
+| **Pendiente del usuario**: compensación de cosméticos repetidos (configurable, hoy queda "pendiente" y se contabiliza); catálogo real de cosméticos (hay 8 provisionales); sistema de desafíos individuales (aún no existe: la mejora queda bloqueada salvo por Reliquia); cómo se consiguen las Ofrendas (eventos, misiones, temporadas); temporizadores, espacios y límites (no implementados); si el nivel debe cambiar estadísticas de combate (hoy no) | No inventar reglas |
+| Botones temporales de prueba en la pestaña de Ofrendas ("Recibir una de cada" y "Marcar desafíos superados") | Para probar el sistema mientras no existen eventos ni desafíos; se quitarán |
+| Se descarta "Material de forja" que aparece en la lámina de Ámbar | Excluido explícitamente por el usuario |
