@@ -182,7 +182,7 @@ export class BattleRenderer {
     map.width = MAP_SIZE.width;
     map.height = MAP_SIZE.height;
     this.mapLayer.addChild(map);
-    this.vignette.texture = vignetteTexture(MAP_SIZE.width, MAP_SIZE.height, biome.id === 'ruinas' ? 0.55 : 0.4);
+    this.vignette.texture = vignetteTexture(MAP_SIZE.width, MAP_SIZE.height, biome.id === 'ruinas' || biome.id === 'nido' ? 0.55 : 0.4);
     this.vignette.width = MAP_SIZE.width;
     this.vignette.height = MAP_SIZE.height;
 

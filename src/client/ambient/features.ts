@@ -15,8 +15,12 @@ export type Feature =
   | { kind: 'crystal'; x: number; y: number; color: number; size?: number }
   /** Portal o runa: motas que suben en espiral. */
   | { kind: 'portal'; x: number; y: number; color: number }
-  /** Chimenea: humo que sube y se lo lleva el viento. */
-  | { kind: 'smoke'; x: number; y: number }
+  /** Chimenea: humo que sube y se lo lleva el viento (`dark`: humo volcánico, más denso y oscuro). */
+  | { kind: 'smoke'; x: number; y: number; dark?: boolean }
+  /** Volcán: columna de humo y, de vez en cuando, una pequeña erupción con destello y gotas de lava. */
+  | { kind: 'volcano'; x: number; y: number; size?: number }
+  /** Charco o cauce de lava (rectángulo w × h centrado): brillo que late, burbujas que revientan y salpicaduras. */
+  | { kind: 'lava'; x: number; y: number; w: number; h: number }
   /** Copa de árbol: hojas o pétalos que caen de ella. */
   | { kind: 'canopy'; x: number; y: number; r: number; colors: number[] };
 
@@ -32,12 +36,16 @@ export interface MapLife {
   gusts?: boolean;
   /** Destellos en el agua del río. */
   riverGlints: number;
+  /** Color de esos destellos (blanco si no se indica; en Nido, chispas de lava). */
+  riverGlintColor?: number;
   /** Halo que late en un punto del cielo (eclipse). */
   halo?: { x: number; y: number; r: number; color: number };
 }
 
 const AMBER = 0xffa53a;
 const VIOLET = 0xd16bff;
+const MAGMA = 0xff8a1f;
+const LAVA = 0xffa040;
 
 export const MAP_LIFE: Record<BiomeId, MapLife> = {
   santuario: {
@@ -142,5 +150,55 @@ export const MAP_LIFE: Record<BiomeId, MapLife> = {
     flocks: { kind: 'bat', color: 0x1e1029, every: [12, 22] },
     riverGlints: 8,
     halo: { x: 872, y: 27, r: 70, color: 0xd8b4fe },
+  },
+  nido: {
+    features: [
+      // Cascadas de lava (posiciones medidas sobre la imagen).
+      { kind: 'waterfall', x: 270, top: 170, bottom: 262, w: 30, color: LAVA },
+      { kind: 'waterfall', x: 918, top: 145, bottom: 245, w: 36, color: LAVA },
+      { kind: 'waterfall', x: 1100, top: 325, bottom: 420, w: 28, color: LAVA },
+      { kind: 'waterfall', x: 165, top: 565, bottom: 690, w: 34, color: LAVA },
+      { kind: 'waterfall', x: 940, top: 640, bottom: 700, w: 30, color: LAVA },
+      { kind: 'waterfall', x: 1085, top: 670, bottom: 790, w: 30, color: LAVA },
+      { kind: 'waterfall', x: 182, top: 1000, bottom: 1100, w: 28, color: LAVA },
+      { kind: 'waterfall', x: 1078, top: 1025, bottom: 1120, w: 30, color: LAVA },
+      { kind: 'waterfall', x: 290, top: 1110, bottom: 1215, w: 22, color: LAVA },
+      { kind: 'waterfall', x: 935, top: 1110, bottom: 1200, w: 22, color: LAVA },
+      // Lava que borbotea: el cauce al pie del acantilado (fuera de los puentes) y los charcos.
+      { kind: 'lava', x: 255, y: 692, w: 170, h: 26 },
+      { kind: 'lava', x: 596, y: 690, w: 260, h: 26 },
+      { kind: 'lava', x: 950, y: 700, w: 160, h: 26 },
+      { kind: 'lava', x: 300, y: 1225, w: 130, h: 40 },
+      { kind: 'lava', x: 925, y: 1215, w: 130, h: 40 },
+      { kind: 'lava', x: 1060, y: 1260, w: 140, h: 40 },
+      { kind: 'lava', x: 140, y: 1260, w: 140, h: 40 },
+      // Volcanes del fondo: humo y pequeñas erupciones.
+      { kind: 'volcano', x: 205, y: 38, size: 1.1 },
+      { kind: 'volcano', x: 1005, y: 48, size: 0.9 },
+      { kind: 'smoke', x: 860, y: 70, dark: true },
+      { kind: 'smoke', x: 1150, y: 80, dark: true },
+      // Altares con cristales ígneos.
+      { kind: 'crystal', x: 600, y: 95, color: 0xffb347, size: 1.3 },
+      { kind: 'crystal', x: 385, y: 272, color: 0xff9a2a, size: 0.8 },
+      { kind: 'crystal', x: 795, y: 272, color: 0xff9a2a, size: 0.8 },
+      { kind: 'crystal', x: 600, y: 885, color: 0xffb347, size: 1.3 },
+      { kind: 'crystal', x: 45, y: 950, color: 0xff5a3a, size: 0.7 },
+      { kind: 'crystal', x: 178, y: 828, color: 0xff5a3a, size: 0.6 },
+      { kind: 'crystal', x: 440, y: 1212, color: 0xff5a3a, size: 0.6 },
+      { kind: 'crystal', x: 742, y: 1212, color: 0xff5a3a, size: 0.6 },
+      // Fraguas, braseros y antorchas.
+      { kind: 'fire', x: 600, y: 190, color: MAGMA, size: 1.1 },
+      { kind: 'fire', x: 75, y: 458, color: MAGMA, size: 0.9 },
+      { kind: 'fire', x: 1128, y: 515, color: MAGMA, size: 0.8 },
+      { kind: 'fire', x: 92, y: 820, color: MAGMA, size: 0.9 },
+      { kind: 'fire', x: 1130, y: 935, color: MAGMA, size: 0.8 },
+      { kind: 'fire', x: 600, y: 1100, color: MAGMA, size: 1 },
+      { kind: 'fire', x: 600, y: 990, color: 0xffd27a, size: 0.9 },
+      { kind: 'fire', x: 40, y: 205, color: MAGMA, size: 0.6 },
+      { kind: 'fire', x: 1040, y: 252, color: 0xff5a1a, size: 0.5 },
+    ],
+    flocks: { kind: 'bat', color: 0x1a0d0a, every: [16, 28] },
+    riverGlints: 10,
+    riverGlintColor: 0xffc46b,
   },
 };

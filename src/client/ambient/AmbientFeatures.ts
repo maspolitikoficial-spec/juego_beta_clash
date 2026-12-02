@@ -209,6 +209,12 @@ export class AmbientFeatures {
       if (f.kind === 'crystal') this.addGlow(f.x, f.y, 110 * (f.size ?? 1), f.color, 0.4, 1.6, false);
       if (f.kind === 'portal') this.addGlow(f.x, f.y, 80, f.color, 0.3, 1.1, false);
       if (f.kind === 'waterfall') this.addGlow(f.x, f.bottom, f.w * 2.6, f.color ?? biome.river.foam, 0.16, 1.3, false);
+      if (f.kind === 'lava') {
+        // Varios focos de luz que laten a destiempo a lo largo del charco: la lava "respira".
+        const n = Math.max(1, Math.round(f.w / 70));
+        for (let i = 0; i < n; i++) this.addGlow(f.x - f.w / 2 + (f.w * (i + 0.5)) / n, f.y, Math.max(f.h * 3, 90), 0xff7a1a, 0.32, rand(0.6, 1.1), false);
+      }
+      if (f.kind === 'volcano') this.addGlow(f.x, f.y, 160 * (f.size ?? 1), 0xff6a1a, 0.4, 0.5, false);
       if (f.kind === 'icefall') this.addGlow(f.x, (f.top + f.bottom) / 2, f.w * 3, 0xbfe9ff, 0.14, 0.8, false);
     }
     if (this.life.halo) this.addGlow(this.life.halo.x, this.life.halo.y, this.life.halo.r * 3, this.life.halo.color, 0.35, 0.7, false);
@@ -368,8 +374,38 @@ export class AmbientFeatures {
         });
         break;
       case 'smoke':
-        this.emit(f, 1.3, dt, () => {
-          this.spawn({ tex: this.softTex, x: f.x + rand(-3, 3), y: f.y, vx: this.wind * 0.8 + rand(-4, 4), vy: rand(-26, -18), drag: 0.15, max: rand(3, 4.2), tint: pick([0xd6d0c8, 0xbfb8b0]), a: 0.32, scale0: 0.12, scale1: 0.55, fin: 0.15, fout: 0.6, snapped: false });
+        this.emit(f, f.dark ? 1.8 : 1.3, dt, () => {
+          this.spawn({ tex: this.softTex, x: f.x + rand(-3, 3), y: f.y, vx: this.wind * 0.8 + rand(-4, 4), vy: rand(-26, -18), drag: 0.15, max: rand(3, 4.2), tint: f.dark ? pick([0x4a3c3a, 0x5e4c48, 0x3a2e2e]) : pick([0xd6d0c8, 0xbfb8b0]), a: f.dark ? 0.45 : 0.32, scale0: 0.12, scale1: f.dark ? 0.75 : 0.55, fin: 0.15, fout: 0.6, snapped: false });
+        });
+        break;
+      case 'volcano': {
+        const k = f.size ?? 1;
+        // Columna de humo oscuro, con la base iluminada por el magma.
+        this.emit(f, 2.2 * k, dt, () => {
+          this.spawn({ tex: this.softTex, x: f.x + rand(-6, 6) * k, y: f.y, vx: this.wind * 0.9 + rand(-5, 5), vy: rand(-30, -20), drag: 0.12, max: rand(3.5, 5), tint: pick([0x3a2e2e, 0x4a3c3a, 0x5a4440]), a: 0.5, scale0: 0.15 * k, scale1: 0.9 * k, fin: 0.1, fout: 0.6, snapped: false });
+        });
+        // Pequeña erupción cada 7–12 s: destello, chorro de lava y chispas.
+        this.emit({ f, k: 'erupt' } as never, 1 / 9.5, dt, () => {
+          this.spawn({ tex: this.glowTex, x: f.x, y: f.y, max: 0.9, tint: 0xff8a2a, add: true, a: 0.9, scale0: 0.6 * k, scale1: 1.4 * k, fin: 0.05, fout: 0.8, snapped: false });
+          for (let i = 0; i < 16; i++) {
+            this.spawn({ tex: this.tex.dot, x: f.x + rand(-5, 5), y: f.y, vx: rand(-55, 55) * k, vy: rand(-150, -80) * k, g: 190, max: rand(0.9, 1.5), tint: pick([0xff5a1a, 0xff8a1f, 0xffd27a]), add: true, a: 1, scale0: PX * rand(0.7, 1.1), scale1: PX * 0.4, fin: 0, fout: 0.4 });
+          }
+        });
+        break;
+      }
+      case 'lava':
+        // Burbujas que revientan (anillo de luz) y escupen gotitas.
+        this.emit(f, (f.w * f.h) / 2600, dt, () => {
+          const x = f.x + rand(-f.w / 2, f.w / 2);
+          const y = f.y + rand(-f.h / 2, f.h / 2);
+          this.spawn({ tex: this.tex.ring, x, y, max: 0.7, tint: 0xffd27a, add: true, a: 0.8, scale0: 0.15, scale1: 0.5, fin: 0, fout: 0.7, snapped: false });
+          for (let i = 0; i < 3; i++) {
+            this.spawn({ tex: this.tex.dot, x, y, vx: rand(-25, 25), vy: rand(-70, -35), g: 200, max: rand(0.4, 0.7), tint: pick([0xff8a1f, 0xffd27a]), add: true, a: 1, scale0: PX * 0.55, fin: 0, fout: 0.4 });
+          }
+        });
+        // Destellos sobre la superficie.
+        this.emit({ f, k: 'glint' } as never, f.w / 60, dt, () => {
+          this.spawn({ tex: this.tex.spark, x: f.x + rand(-f.w / 2, f.w / 2), y: f.y + rand(-f.h / 2, f.h / 2), max: rand(0.4, 0.8), tint: 0xffe0a0, add: true, a: 0.9, scale0: PX * 0.4, scale1: PX * 0.8, twinkle: true, fin: 0.3, fout: 0.5 });
         });
         break;
       case 'canopy':
@@ -394,7 +430,7 @@ export class AmbientFeatures {
         const x = rand(0, 1199);
         const y = rand(this.proj.y(this.arena.river.top), this.proj.y(this.arena.river.bottom));
         if (!this.inRiver(x, y)) continue;
-        this.spawn({ tex: this.tex.spark, x, y, max: rand(0.35, 0.7), tint: 0xffffff, add: true, a: 0.9, scale0: PX * 0.35, scale1: PX * 0.8, twinkle: true, fin: 0.3, fout: 0.5 });
+        this.spawn({ tex: this.tex.spark, x, y, max: rand(0.35, 0.7), tint: this.life.riverGlintColor ?? 0xffffff, add: true, a: 0.9, scale0: PX * 0.35, scale1: PX * 0.8, twinkle: true, fin: 0.3, fout: 0.5 });
         return;
       }
     });

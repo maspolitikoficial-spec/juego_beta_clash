@@ -7,6 +7,7 @@ import jadeUrl from '../assets/maps/corazon-de-jade.webp';
 import cumbreUrl from '../assets/maps/cumbre-de-cobalto.webp';
 import ruinasUrl from '../assets/maps/ruinas-del-eclipse.webp';
 import santuarioUrl from '../assets/maps/santuario-de-la-ascua.webp';
+import nidoUrl from '../assets/maps/nido.webp';
 import type { Knots } from '../maps/projection';
 
 /** Tamaño de las imágenes de los mapas, en píxeles. */
@@ -16,7 +17,7 @@ export const MAP_SIZE = { width: 1199, height: 1312 };
 const COMMON_X: Knots = [[0, 240], [3.5, 380], [9, 600], [14.5, 820], [18, 960]];
 const COMMON_Y: Knots = [[0, 90], [2.7, 165], [6, 330], [14, 595], [16, 690], [24, 875], [27.3, 1060], [30, 1200]];
 
-export type BiomeId = 'santuario' | 'bosque' | 'cumbre' | 'ruinas';
+export type BiomeId = 'santuario' | 'bosque' | 'cumbre' | 'ruinas' | 'nido';
 
 export interface EmitterDef {
   /** fall: cae desde lo alto · rise: sube desde el suelo · wander: vaga a poca altura (luciérnagas, fuegos fatuos). */
@@ -50,7 +51,10 @@ export interface TreeStyle {
 export interface Biome {
   id: BiomeId;
   name: string;
-  flame: Flame;
+  /** Llama de la arena, o null si no tiene (Nido: sin afinidad definida por el usuario). */
+  flame: Flame | null;
+  /** Texto bajo "Arena" en el menú cuando no hay Llama. */
+  kicker?: string;
   /** Imagen del mapa: se muestra tal cual. */
   image: string;
   /** Correspondencia casillas de la simulación → píxeles de la imagen (ver maps/projection.ts). */
@@ -204,6 +208,43 @@ export const BIOMES: Record<BiomeId, Biome> = {
       { kind: 'wander', rate: 0.9, colors: [0xe879f9, 0xc084fc], size: [2, 3], life: [6, 10], gravity: 0, wind: 0.3, drag: 1, flutter: 0, settle: 0, startZ: [8, 24], glow: true },
     ],
   },
+  /**
+   * NIDO: fortaleza volcánica y dracónica (imagen del usuario, docs/decisiones.md). Sin Llama ni evento de arena:
+   * el usuario no los ha definido. Faros: torres de cristal ígneo (arriba) y estatuas de dragón (abajo);
+   * núcleos: los dos santuarios; el "río" es el cauce de lava al pie del acantilado, con las escalinatas de puente.
+   */
+  nido: {
+    id: 'nido',
+    image: nidoUrl,
+    knots: { x: [[0, 180], [3.5, 388], [9, 596], [14.5, 800], [18, 1008]], y: [[0, 95], [2.7, 205], [6, 378], [14, 610], [16, 705], [24, 860], [27.3, 1080], [30, 1215]] },
+    unit: 40,
+    name: 'NIDO',
+    flame: null,
+    kicker: 'Territorio volcánico',
+    ground: { base: 0x4a3c3c, light: 0x5c4a48, dark: 0x382c2e, speck: 0xff7a1a },
+    path: { base: 0x6e6060, light: 0x857472, dark: 0x564a4a },
+    river: { deep: 0xb83a0a, shallow: 0xff7a1a, foam: 0xffd27a, glow: 0xff9a2a },
+    bank: { stone: 0x3a3236, light: 0x5a4c50 },
+    bridge: { deck: 0x7a6a66, plank: 0x5e504c, rail: 0x3e3436 },
+    lantern: 0xff8a1f,
+    trees: { shape: 'dead', trunk: 0x2a2024, palettes: [[0x3a2a2a, 0x4a3434, 0x5a3c34]] },
+    flowers: [0xff7a1a, 0xfbbf24],
+    rune: 0x7a5a4a,
+    islet: 'ruin',
+    wind: { base: 8, gust: 12, angle: -0.35 },
+    grass: null,
+    footprints: null,
+    kick: 0x6e5a54,
+    fog: null,
+    light: { color: 0xff6a1a, alpha: 0.06 },
+    unitOutline: 0x0b0f1a,
+    emitters: [
+      // Brasas que suben del suelo y flotan con el aire caliente.
+      { kind: 'rise', rate: 9, colors: [0xff8a1f, 0xffb347, 0xff5a1a, 0xffd27a], size: [1.5, 2.5], life: [3, 6], gravity: -12, wind: 0.6, drag: 1, flutter: 12, settle: 0, startZ: [0, 6], glow: true },
+      // Ceniza gris que cae despacio del volcán.
+      { kind: 'fall', rate: 6, colors: [0x8a807c, 0x6e6662, 0xa39a94], size: [1.5, 2], life: [8, 12], gravity: 8, wind: 1, drag: 1.2, flutter: 10, settle: 4, startZ: [50, 140] },
+    ],
+  },
 };
 
-export const BIOME_ORDER: BiomeId[] = ['santuario', 'bosque', 'cumbre', 'ruinas'];
+export const BIOME_ORDER: BiomeId[] = ['santuario', 'bosque', 'cumbre', 'ruinas', 'nido'];

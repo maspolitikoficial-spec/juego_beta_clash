@@ -342,12 +342,14 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
   box-shadow: inset 0 0 0 .5cqw #b8893b, inset 0 0 0 .9cqw #3a2a14, 0 3cqw 8cqw rgba(0, 0, 0, .6);
   animation: m-pop .35s cubic-bezier(.2, 1.4, .4, 1);
 }
+.m-modal-box > * { flex-shrink: 0; }
 @keyframes m-pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
 .m-actions { display: flex; flex-direction: column; gap: 2cqw; }
 .m-actions .btn-primary, .m-actions .btn-ghost { font-family: var(--serif); font-size: 4.4cqw; }
 .btn-ghost.danger { color: #fca5a5; box-shadow: inset 0 0 0 2px #7f1d1d; }
 .m-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw; }
 .m-map { position: relative; border: 0; border-radius: 1.6cqw; overflow: hidden; aspect-ratio: 16 / 10; cursor: pointer; padding: 0; box-shadow: inset 0 0 0 .4cqw #3a3046; transition: transform .15s; }
+.m-map:nth-child(5):last-child { grid-column: 1 / -1; aspect-ratio: 32 / 10; }
 .m-map.on { box-shadow: 0 0 0 .6cqw #f5c542, 0 0 3cqw rgba(245, 197, 66, .5); transform: scale(1.03); }
 .m-map-art { position: absolute; inset: 0; background-size: 150% auto; background-position: center 46%; transition: transform .4s; }
 .m-map:hover .m-map-art, .m-map.on .m-map-art { transform: scale(1.08); }

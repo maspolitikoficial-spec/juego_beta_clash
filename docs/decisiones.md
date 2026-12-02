@@ -244,3 +244,19 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 - Pedido del usuario: los faros caían demasiado pronto. Faros laterales +20 % (1.500 → 1.800); faro principal +30 % (2.800 → 3.640).
 - `npm run balance` (espejo): duración media 193 → 203 s; faros apagados por partida 2,32 → 1,91; victorias por faro
   principal 33 % → 17 % (más partidas se deciden por puntos o en la prórroga). Bandos 55/46 (ruido normal).
+
+## Quinta arena: NIDO (diciembre 2026)
+- Pedido del usuario: arena volcánica y dracónica llamada **NIDO**, con su imagen como referencia obligatoria
+  (`docs/referencias/arena-nido.webp`). Como las demás, la imagen se usa tal cual (`src/client/assets/maps/nido.webp`,
+  mismo tamaño 1199 × 1312) y la simulación simétrica se proyecta encima.
+- Correspondencia medida sobre la imagen: faros de arriba = torres de cristal ígneo; faros de abajo = estatuas de
+  dragón; núcleos = los dos santuarios; puentes = las dos escalinatas; "río" = cauce de lava al pie del acantilado.
+- **Sin Llama ni evento de arena**: el usuario no los ha definido (no se inventan). En el menú pone
+  "Arena · Territorio volcánico". Las reglas, el campo y los Guardianes son idénticos en las cinco arenas.
+- Ambientación solo visual (`features.ts`): 10 cascadas de lava, charcos y cauce que borbotean y laten, dos volcanes
+  con humo y pequeñas erupciones cada ~10 s, humo volcánico, cristales ígneos, fraguas y braseros, brasas que suben,
+  ceniza que cae, murciélagos, destellos de lava en el cauce y luz cálida.
+- Menú: Nido aparece en el banner de la portada y en el Duelo como quinta tarjeta a lo ancho, debajo de las
+  otras cuatro (que no cambian de sitio); el recuadro del Duelo se desplaza si no cabe.
+- Pruebas: `tests/arenas.test.ts` (cinco arenas, nombre exacto, sin afinidad/evento en Nido, proyección dentro de la
+  imagen y simétrica, partida completa sin evento). Captura de las cinco en `docs/demos/cinco-arenas.webp`.

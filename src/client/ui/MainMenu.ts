@@ -138,7 +138,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     const banner = h('button', { class: 'm-banner', 'data-fx': 'magic', style: box(124, 620, 960, 736), type: 'button', 'aria-label': `Arena: ${map.name}. Pulsa para cambiar.`,
       onclick: () => { mapIndex = (mapIndex + 1) % BIOME_ORDER.length; savePrefs(); render(); } },
       h('span', { class: 'm-banner-art', style: `background-image:url(${map.image})` }),
-      h('span', { class: 'm-banner-kicker' }, `Arena · Llama ${FLAME_NAMES[map.flame]}`),
+      h('span', { class: 'm-banner-kicker' }, map.flame ? `Arena · Llama ${FLAME_NAMES[map.flame]}` : `Arena · ${map.kicker ?? ''}`),
       h('span', { class: 'm-banner-title' }, map.name),
       h('span', { class: 'm-dots' }, ...BIOME_ORDER.map((id, i) => h('span', { class: 'm-dot' + (i === mapIndex ? ' on' : ''), 'data-id': id }))),
     );
