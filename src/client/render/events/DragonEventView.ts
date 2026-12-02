@@ -51,6 +51,24 @@ const PATH: [number, number][] = [
   [T_END, MAP_SIZE.width + 40 + meta.fly.w * SCALE],
 ];
 
+/**
+ * Fotogramas del Draco compartidos por todas las partidas (auditoría de rendimiento: antes se cargaban de nuevo en
+ * cada partida en Nido y nunca se liberaban). Se cortan de las dos hojas de 6 × 4.
+ */
+let framesPromise: Promise<{ fly: Texture[]; breath: Texture[] }> | null = null;
+function dragonFrames(): Promise<{ fly: Texture[]; breath: Texture[] }> {
+  const cut = (base: Texture, w: number, h: number): Texture[] => {
+    base.source.scaleMode = 'linear';
+    return Array.from({ length: 24 }, (_, i) => new Texture({ source: base.source, frame: new Rectangle((i % 6) * w, Math.floor(i / 6) * h, w, h) }));
+  };
+  framesPromise ??= Promise.all([loadImageTexture(flyUrl), loadImageTexture(breathUrl)]).then(([f, b]) => ({
+    fly: cut(f, meta.fly.w, meta.fly.h),
+    breath: cut(b, meta.breath.w, meta.breath.h),
+  }));
+  framesPromise.catch(() => (framesPromise = null));
+  return framesPromise;
+}
+
 const easeOut = (k: number): number => 1 - (1 - k) * (1 - k);
 const easeIn = (k: number): number => k * k;
 
@@ -150,21 +168,19 @@ export class DragonEventView extends ArenaEventView {
     void this.load();
   }
 
-  /** Carga las dos tiras de 24 fotogramas y las corta en texturas (píxel nítido al escalar). */
+  /** Toma los fotogramas (cargados una sola vez para toda la sesión: ~52 MB de memoria gráfica). */
   private async load(): Promise<void> {
-    const cut = (base: Texture, w: number, h: number): Texture[] => {
-      base.source.scaleMode = 'linear';
-      const cols = 6;
-      return Array.from({ length: 24 }, (_, i) => new Texture({ source: base.source, frame: new Rectangle((i % cols) * w, Math.floor(i / cols) * h, w, h) }));
-    };
     try {
-      const [f, b] = await Promise.all([loadImageTexture(flyUrl), loadImageTexture(breathUrl)]);
-      this.fly = cut(f, meta.fly.w, meta.fly.h);
-      this.breath = cut(b, meta.breath.w, meta.breath.h);
+      const frames = await dragonFrames();
+      if (this.destroyed) return;
+      this.fly = frames.fly;
+      this.breath = frames.breath;
     } catch {
       /* Sin imágenes: el evento se juega igual (el daño es de la simulación); solo falta el dragón. */
     }
   }
+
+  private destroyed = false;
 
   handle(events: GameEvent[]): void {
     for (const ev of events) {
@@ -426,6 +442,7 @@ export class DragonEventView extends ArenaEventView {
   }
 
   destroy(): void {
+    this.destroyed = true;
     this.parts = [];
     this.tongues = [];
     super.destroy();

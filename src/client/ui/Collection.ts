@@ -13,6 +13,7 @@ import type { CharacterDef, Flame, GameContent } from '../../sim';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import { h } from './dom';
+import { fmt } from './format';
 import { ROLE_NAMES } from './labels';
 import { MAX_LEVEL } from '../../economy/config';
 import { checkUpgrade, levelOf, type Economy } from '../../economy/economy';
@@ -24,7 +25,6 @@ export interface SheetProgress {
   onRelic(id: string): void;
 }
 
-const fmtN = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 function progressBlock(c: CharacterDef, p: SheetProgress): HTMLElement {
   const e = p.economy;
@@ -33,7 +33,7 @@ function progressBlock(c: CharacterDef, p: SheetProgress): HTMLElement {
   const have = e.fragments[c.id] ?? 0;
   const relics = e.relics[c.flame];
   const need = (label: string, has: number, needs: number) =>
-    h('div', { class: 'g-need' + (has >= needs ? ' ok' : '') }, h('span', {}, label), h('span', {}, `${fmtN(has)} / ${fmtN(needs)}`));
+    h('div', { class: 'g-need' + (has >= needs ? ' ok' : '') }, h('span', {}, label), h('span', {}, `${fmt(has)} / ${fmt(needs)}`));
   const box = h('div', { class: 'g-progress' },
     h('div', { class: 'g-level' }, h('span', { class: 'g-level-num' }, `Nivel ${level}`), h('span', { class: 'm-muted' }, ` / ${MAX_LEVEL}`)));
   if (chk.maxed || !chk.cost) {

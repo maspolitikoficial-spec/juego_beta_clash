@@ -21,7 +21,7 @@ import { addRouteXp, claimRoute, claimSlot, routeUnlocked, completeChallenge, gr
 import { OFFERINGS, ROUTE_REWARDS, routeXpFor } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 import { trustedNow } from '../meta/clock';
-import { fmtTime } from './Offerings';
+import { fmtTime } from './format';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
 const IW = 1086;
@@ -93,6 +93,15 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     economy = e;
     saveEconomy(e);
   };
+  // Otra pestaña del juego guardó el inventario: se recarga para no pisar su progreso al guardar desde aquí.
+  const onStorage = (ev: StorageEvent) => {
+    if (!root.isConnected) return window.removeEventListener('storage', onStorage);
+    if (ev.key === 'velaria.economy' && !opening) {
+      economy = loadEconomy();
+      render();
+    }
+  };
+  window.addEventListener('storage', onStorage);
 
   const frame = h('div', { class: 'menu-frame', style: `background-image:url(${baseUrl})` });
   const content = h('div', { class: 'm-content' });

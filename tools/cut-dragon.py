@@ -108,26 +108,7 @@ DISPLAY = 2.5  # píxeles del mapa por píxel del fotograma de vuelo original
 COLS = 6
 
 
-def upscaler():
-    if len(sys.argv) < 2:
-        return None
-    import onnxruntime as ort
-    sess = ort.InferenceSession(sys.argv[1], providers=['CPUExecutionProvider'])
-    name = sess.get_inputs()[0].name
-
-    def run(rgb):
-        h, w = rgb.shape[:2]
-        T, O = 64, 8
-        S = T - 2 * O
-        pad = cv2.copyMakeBorder(rgb, O, O + (-h) % S, O, O + (-w) % S, cv2.BORDER_REFLECT)
-        out = np.zeros(((pad.shape[0] - 2 * O) * 4, (pad.shape[1] - 2 * O) * 4, 3), np.float32)
-        for y in range(0, pad.shape[0] - 2 * O, S):
-            for x in range(0, pad.shape[1] - 2 * O, S):
-                t = pad[y:y + T, x:x + T].astype(np.float32) / 255
-                r = sess.run(None, {name: t.transpose(2, 0, 1)[None]})[0][0].transpose(1, 2, 0)
-                out[y * 4:(y + S) * 4, x * 4:(x + S) * 4] = r[O * 4:(O + S) * 4, O * 4:(O + S) * 4]
-        return (np.clip(out[:h * 4, :w * 4], 0, 1) * 255).astype(np.uint8)
-    return run
+from _esrgan import upscaler  # noqa: E402  (mosaicos compartidos)
 
 
 SR = upscaler()

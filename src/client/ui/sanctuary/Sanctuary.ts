@@ -12,15 +12,17 @@ import { slotProgress, slotRemaining, type Economy, type OpeningRecord, type Rew
 import { FLAME_NAMES } from '../../render/characterArt';
 import type { Portraits } from '../../render/portraits';
 import { TEST_TOOLS, h } from '../dom';
-import { fmt, fmtTime } from '../Offerings';
+import { fmt, fmtTime } from '../format';
 import sceneUrl from '../../assets/sanctuary/escena.webp';
 import { offeringImage, offeringUrl } from './offering';
 import { AltarStage, OpeningStage, keyTime, type KeyName } from './stage';
 import { ALTARS, THEMES, SCENE_ASPECT } from './themes';
 
-const ART = import.meta.glob<string>('../../assets/offerings/*.webp', { eager: true, import: 'default' });
+// Solo los iconos de recompensa (las demás imágenes de esa carpeta no se usan y no deben ir en el paquete).
+const ART = import.meta.glob<string>('../../assets/offerings/icono-*.webp', { eager: true, import: 'default' });
 const art = (name: string): string => ART[`../../assets/offerings/${name}.webp`] ?? '';
-const FLAME_COLOR: Record<Flame, string> = { amber: '#ffa53a', cobalt: '#5fb4ff', jade: '#7ee05a', ash: '#c9c3bb' };
+// Mismo color de Llama que el resto del juego (Ceniza violeta, como su arte oficial).
+const FLAME_COLOR: Record<Flame, string> = { amber: '#ffa53a', cobalt: '#5fb4ff', jade: '#7ee05a', ash: '#b46bff' };
 const ESSENCE_ICON: Record<Flame, string> = { amber: 'esencia-ambar', cobalt: 'esencia-cobalto', jade: 'esencia-jade', ash: 'esencia-ceniza' };
 const short = (k: OfferingKind): string => OFFERINGS[k].name.replace('Ofrenda ', '').replace(/^de /, '');
 const rarityLabel = (k: OfferingKind): string => (OFFERINGS[k].tier === 'elemental' ? 'Elemental' : OFFERINGS[k].rarity);
@@ -66,7 +68,11 @@ interface HistoryEntry { at: number; kind: OfferingKind; rewards: Reward[] }
 export function readHistory(): HistoryEntry[] {
   try {
     const v = JSON.parse(localStorage.getItem(HIST_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => x && OFFERINGS[x.kind as OfferingKind] && Array.isArray(x.rewards)).slice(0, 20) : [];
+    // Validación completa: un historial dañado nunca rompe la pantalla (auditoría).
+    const okReward = (r: unknown): r is Reward => !!r && typeof r === 'object' && ['fragments', 'gold', 'essence', 'relic', 'cosmetic'].includes((r as Reward).type);
+    return Array.isArray(v)
+      ? v.filter((x) => x && typeof x.at === 'number' && Object.hasOwn(OFFERINGS, x.kind) && Array.isArray(x.rewards) && x.rewards.every(okReward)).slice(0, 20)
+      : [];
   } catch {
     return [];
   }

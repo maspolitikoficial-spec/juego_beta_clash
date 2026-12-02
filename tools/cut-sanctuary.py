@@ -54,21 +54,10 @@ scene = p5.clip(0, 255).astype(np.uint8)[26:341, 152:836]
 
 # 3. Nitidez.
 rgb = cv2.cvtColor(scene, cv2.COLOR_BGR2RGB)
-if len(sys.argv) > 1:
-    import onnxruntime as ort
-    sess = ort.InferenceSession(sys.argv[1], providers=['CPUExecutionProvider'])
-    name = sess.get_inputs()[0].name
-    H, W = rgb.shape[:2]
-    T, O = 64, 8
-    S = T - 2 * O
-    pad = cv2.copyMakeBorder(rgb, O, O + (-H) % S, O, O + (-W) % S, cv2.BORDER_REFLECT)
-    big = np.zeros(((pad.shape[0] - 2 * O) * 4, (pad.shape[1] - 2 * O) * 4, 3), np.float32)
-    for y in range(0, pad.shape[0] - 2 * O, S):
-        for x in range(0, pad.shape[1] - 2 * O, S):
-            t = pad[y:y + T, x:x + T].astype(np.float32) / 255
-            r = sess.run(None, {name: t.transpose(2, 0, 1)[None]})[0][0].transpose(1, 2, 0)
-            big[y * 4:(y + S) * 4, x * 4:(x + S) * 4] = r[O * 4:(O + S) * 4, O * 4:(O + S) * 4]
-    rgb = (np.clip(big[:H * 4, :W * 4], 0, 1) * 255).astype(np.uint8)
+from _esrgan import upscaler  # noqa: E402
+SR = upscaler()
+if SR:
+    rgb = SR(rgb)
 img = Image.fromarray(rgb)
 img = img.resize((WIDTH, round(WIDTH * scene.shape[0] / scene.shape[1])), Image.LANCZOS)
 img.save(OUT, quality=88, method=6)

@@ -80,43 +80,60 @@ export function newEconomy(): Economy {
   };
 }
 
-const nonNeg = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+const nonNeg = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), Number.MAX_SAFE_INTEGER) : 0);
+/** Lista segura (un campo mal formado se ignora en vez de romper toda la carga). */
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const record = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+/** Tipo de Ofrenda real (no acepta propiedades heredadas como "toString"). */
+const isKind = (k: unknown): k is OfferingKind => typeof k === 'string' && Object.hasOwn(OFFERINGS, k);
 
-/** Repara un estado leído del almacenamiento: nada negativo, niveles en 1–15, Ofrendas válidas y sin repetir. */
-export function sanitize(raw: unknown): Economy {
+/**
+ * Repara un estado leído del almacenamiento campo a campo: nada negativo ni enorme, niveles en 1–15, Ofrendas
+ * válidas y sin repetir. Un campo mal formado se descarta SIN tirar el resto del inventario (auditoría de seguridad).
+ * `now` (hora de confianza) acota el inicio de las aperturas: editar el guardado no las acorta ni las bloquea.
+ */
+export function sanitize(raw: unknown, now = Date.now()): Economy {
   const e = newEconomy();
   if (!raw || typeof raw !== 'object') return e;
-  const r = raw as Partial<Economy>;
+  const r = raw as Record<string, unknown>;
   e.gold = nonNeg(r.gold);
-  for (const [k, v] of Object.entries(r.fragments ?? {})) if (nonNeg(v)) e.fragments[k] = nonNeg(v);
+  for (const [k, v] of Object.entries(record(r.fragments))) if (nonNeg(v)) e.fragments[k] = nonNeg(v);
   for (const f of FLAMES) {
-    e.essences[f] = nonNeg(r.essences?.[f]);
-    e.relics[f] = nonNeg(r.relics?.[f]);
+    e.essences[f] = nonNeg(record(r.essences)[f]);
+    e.relics[f] = nonNeg(record(r.relics)[f]);
   }
-  e.cosmetics = [...new Set((r.cosmetics ?? []).filter((c) => typeof c === 'string'))];
+  e.cosmetics = [...new Set(list(r.cosmetics).filter((c): c is string => typeof c === 'string'))];
   e.pendingCompensations = nonNeg(r.pendingCompensations);
-  for (const [k, v] of Object.entries(r.levels ?? {})) e.levels[k] = Math.max(1, Math.min(MAX_LEVEL, nonNeg(v) || 1));
-  for (const [k, v] of Object.entries(r.challenges ?? {})) e.challenges[k] = [...new Set((v ?? []).filter((n) => Number.isInteger(n) && n >= 2 && n <= MAX_LEVEL))];
+  for (const [k, v] of Object.entries(record(r.levels))) e.levels[k] = Math.max(1, Math.min(MAX_LEVEL, nonNeg(v) || 1));
+  for (const [k, v] of Object.entries(record(r.challenges))) e.challenges[k] = [...new Set(list(v).filter((n): n is number => Number.isInteger(n) && (n as number) >= 2 && (n as number) <= MAX_LEVEL))];
   const seen = new Set<string>();
-  for (const o of r.offerings ?? []) {
-    if (!o || typeof o.uid !== 'string' || seen.has(o.uid) || !(o.kind in OFFERINGS)) continue;
+  for (const raw of list(r.offerings)) {
+    const o = raw as Partial<OfferingItem> | null;
+    if (!o || typeof o.uid !== 'string' || seen.has(o.uid) || !isKind(o.kind)) continue;
     seen.add(o.uid);
     e.offerings.push({ uid: o.uid, kind: o.kind, seed: Number(o.seed) >>> 0 });
   }
-  e.openings = Array.isArray(r.openings) ? r.openings.slice(-50) : [];
+  e.openings = list(r.openings).slice(-50) as OpeningRecord[];
   e.nextUid = Math.max(nonNeg(r.nextUid), 1);
   e.routeXp = nonNeg(r.routeXp);
-  e.routeClaimed = [...new Set((r.routeClaimed ?? []).filter((n) => Number.isInteger(n) && n >= 1 && n <= ROUTE_REWARDS.length))].sort((a, b) => a - b);
+  // Hitos de la Ruta: solo el tramo continuo 1, 2, 3… (con huecos la Ruta quedaba bloqueada para siempre).
+  const claimed = new Set(list(r.routeClaimed).filter((n): n is number => Number.isInteger(n)));
+  for (let n = 1; n <= ROUTE_REWARDS.length && claimed.has(n); n++) e.routeClaimed.push(n);
   e.routeSeed = Number(r.routeSeed) >>> 0;
   // Ranuras: solo Ofrendas válidas y sin repetir con el almacén ni entre sí.
+  const slots = list(r.slots);
   e.slots = Array.from({ length: OFFERING_SLOTS }, (_, i) => {
-    const sl = r.slots?.[i];
-    if (!sl || !sl.item || !(sl.item.kind in OFFERINGS) || seen.has(sl.item.uid)) return null;
-    seen.add(sl.item.uid);
-    const startedAt = Number(sl.startedAt);
-    if (!Number.isFinite(startedAt)) return null;
-    // La duración se recalcula siempre desde la configuración: no se puede acortar editando el guardado.
-    return { item: { uid: sl.item.uid, kind: sl.item.kind, seed: Number(sl.item.seed) >>> 0 }, startedAt, endsAt: startedAt + openingTime(sl.item.kind) };
+    const sl = slots[i] as Partial<OpeningSlot> | null | undefined;
+    const it = sl?.item;
+    if (!sl || !it || typeof it.uid !== 'string' || !isKind(it.kind) || seen.has(it.uid)) return null;
+    seen.add(it.uid);
+    let startedAt = Number(sl.startedAt);
+    if (!Number.isFinite(startedAt)) startedAt = now;
+    // La duración se recalcula siempre desde la configuración, y el inicio se acota a [now − duración, now]:
+    // editar el guardado no acorta la apertura (como mucho la deja terminada) ni la bloquea para siempre.
+    const dur = openingTime(it.kind);
+    startedAt = Math.min(now, Math.max(now - dur, startedAt));
+    return { item: { uid: it.uid, kind: it.kind, seed: Number(it.seed) >>> 0 }, startedAt, endsAt: startedAt + dur };
   });
   // Nunca se pierden Ofrendas al reparar: si el guardado tenía más de la cuenta, se conservan (no se añaden más).
   return e;
@@ -192,7 +209,8 @@ export function openOffering(e: Economy, uid: string, roster: Roster): { economy
     essences: { ...e.essences },
     relics: { ...e.relics },
     cosmetics: [...e.cosmetics],
-    offerings: e.offerings.filter((o) => o.uid !== uid),
+    // Solo la primera que coincida (si un guardado dañado repitiera un identificador, no se pierde la otra).
+    offerings: e.offerings.filter((_, i) => i !== e.offerings.indexOf(item)),
   };
   const rewards: Reward[] = [];
 

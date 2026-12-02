@@ -1,8 +1,8 @@
 /**
  * Ficha visual de cada personaje: sprite, tamaño en pantalla y estilo de sus animaciones.
- * Añadir un personaje con arte nuevo = poner su PNG en assets/sprites/ y una entrada aquí.
+ * Añadir un personaje con arte nuevo = poner su imagen (WebP) en assets/sprites/ y una entrada aquí.
  */
-const SPRITES = import.meta.glob<string>('../../assets/sprites/*.png', { eager: true, import: 'default' });
+const SPRITES = import.meta.glob<string>('../../assets/sprites/*.webp', { eager: true, import: 'default' });
 
 /** Cómo ataca: define la anticipación, el golpe y su efecto. */
 export type AttackStyle = 'slash' | 'slam' | 'bow' | 'throw' | 'stab' | 'bite' | 'cast';
@@ -24,7 +24,7 @@ export interface CharacterVisual {
   muzzle: [number, number];
 }
 
-const sprite = (id: string): string | undefined => SPRITES[`../../assets/sprites/${id}.png`];
+const sprite = (id: string): string | undefined => SPRITES[`../../assets/sprites/${id}.webp`];
 
 const VISUALS: Record<string, CharacterVisual> = {
   kaelo: { sprite: sprite('kaelo'), height: 2.2, attack: 'slash', death: 'embers', color: 0xfb923c, muzzle: [0.35, 0.3] },

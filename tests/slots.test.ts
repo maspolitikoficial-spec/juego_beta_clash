@@ -70,7 +70,7 @@ describe('Ranuras y temporizadores', () => {
     e = ok(startOpening(e, e.offerings[0].uid, 2, 50_000));
     const saved = JSON.parse(JSON.stringify(e));
     saved.slots[2].endsAt = 0; // intento de trampa
-    const back = sanitize(saved);
+    const back = sanitize(saved, 60_000); // se recarga 10 s después
     expect(back.slots[2]!.endsAt).toBe(50_000 + 5 * X);
     expect(claimSlot(back, 2, 50_000 + 5 * X - 1, roster)).toEqual({ error: 'not_ready' });
     expect('economy' in claimSlot(back, 2, 50_000 + 5 * X, roster)).toBe(true);

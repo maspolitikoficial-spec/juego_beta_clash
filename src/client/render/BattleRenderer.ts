@@ -124,6 +124,9 @@ export class BattleRenderer {
   setReducedEffects(reduced: boolean): void {
     if (reduced === this.reducedMotion) return;
     this.reducedMotion = reduced;
+    // Los mapas "horneados" son texturas propias del tamaño del mapa: se liberan antes de olvidarlas.
+    const sources = new Set([...this.mapTextures.values()]);
+    for (const t of this.baked.values()) if (!sources.has(t)) t.destroy(true);
     this.baked.clear();
     this.mapImgs.clear();
   }

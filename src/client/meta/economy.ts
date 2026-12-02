@@ -6,14 +6,24 @@
 import type { GameContent } from '../../sim';
 import { STARTER_DECK } from '../../data/decks';
 import { newEconomy, sanitize, type Economy, type Roster } from '../../economy/economy';
+import { trustedNow } from './clock';
 
 const KEY = 'velaria.economy';
+const BACKUP = 'velaria.economy.bak';
 
 export function loadEconomy(): Economy {
   let e: Economy;
+  let raw: string | null = null;
   try {
-    e = sanitize(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+    raw = localStorage.getItem(KEY);
+    e = sanitize(JSON.parse(raw ?? 'null'), trustedNow());
   } catch {
+    // Guardado ilegible: se aparta una copia ANTES de que nada lo sobrescriba (auditoría de seguridad).
+    try {
+      if (raw) localStorage.setItem(BACKUP, raw);
+    } catch {
+      /* sin almacenamiento */
+    }
     e = newEconomy();
   }
   // Semilla de la Ruta: se fija una vez por jugador.

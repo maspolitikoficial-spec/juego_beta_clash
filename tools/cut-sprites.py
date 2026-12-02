@@ -20,7 +20,7 @@ for name in ['pira', 'kaelo', 'brontar', 'nerea', 'ombu', 'vey']:
         scale = HEIGHT / rgba.shape[0]
         rgba = cv2.resize(rgba, (max(1, round(rgba.shape[1] * scale)), HEIGHT), interpolation=cv2.INTER_AREA)
         rgba[:, :, 3] = np.where(rgba[:, :, 3] > 128, 255, 0).astype(np.uint8)
-        cv2.imwrite(f'{OUT}/{name}.png', rgba)
+        cv2.imwrite(f'{OUT}/{name}.webp', rgba, [cv2.IMWRITE_WEBP_QUALITY, 101])  # 101 = WebP sin pérdida
         print(name, rgba.shape[1], 'x', rgba.shape[0], '(transparencia original)')
         continue
     img = raw[:, :, :3] if raw.ndim == 3 else cv2.cvtColor(raw, cv2.COLOR_GRAY2BGR)
@@ -42,5 +42,5 @@ for name in ['pira', 'kaelo', 'brontar', 'nerea', 'ombu', 'vey']:
     scale = HEIGHT / rgba.shape[0]
     rgba = cv2.resize(rgba, (max(1, round(rgba.shape[1] * scale)), HEIGHT), interpolation=cv2.INTER_AREA)
     rgba[:, :, 3] = np.where(rgba[:, :, 3] > 128, 255, 0).astype(np.uint8)
-    cv2.imwrite(f'{OUT}/{name}.png', rgba)
+    cv2.imwrite(f'{OUT}/{name}.webp', rgba, [cv2.IMWRITE_WEBP_QUALITY, 101])  # 101 = WebP sin pérdida
     print(name, rgba.shape[1], 'x', rgba.shape[0])

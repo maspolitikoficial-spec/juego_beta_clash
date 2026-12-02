@@ -1,5 +1,5 @@
 import { getEntity } from '../entities';
-import { gap, nearestBridge, riverMid } from '../geometry';
+import { gap, nearestBridge, riverMid, vlen } from '../geometry';
 import { effectiveMoveSpeed } from '../stats';
 import type { Entity, Vec, World } from '../types';
 
@@ -35,7 +35,7 @@ export function updateMovement(world: World): void {
     const goal = pathGoal(world, e, t.pos);
     const dx = goal.x - e.pos.x;
     const dy = goal.y - e.pos.y;
-    const len = Math.hypot(dx, dy);
+    const len = vlen(dx, dy);
     if (len < 1e-6) continue;
     const step = Math.min(len, effectiveMoveSpeed(e) * world.dt);
     const dir = steer(world, e, t, dx / len, dy / len);
@@ -58,7 +58,7 @@ export function measureProgress(world: World): void {
       e.stuckTicks = 0;
       continue;
     }
-    const moved = Math.hypot(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y);
+    const moved = vlen(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y);
     e.stuckTicks = moved < want * 0.25 ? e.stuckTicks + 1 : 0;
   }
 }
@@ -108,7 +108,7 @@ function steer(world: World, e: Entity, target: Entity, fx: number, fy: number):
   if (sx === 0 && sy === 0) return { x: fx, y: fy };
   const nx = fx + sx;
   const ny = fy + sy;
-  const n = Math.hypot(nx, ny) || 1;
+  const n = vlen(nx, ny) || 1;
   return { x: nx / n, y: ny / n };
 }
 

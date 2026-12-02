@@ -20,9 +20,14 @@ export class GameSession {
   private accumulator = 0;
   private pending: Action[] = [];
   paused = false;
+  /** Semilla de la partida y registro de jugadas con su paso exacto: con esto se puede repetir la partida
+   * (repeticiones, depuración de fallos y, en el futuro, comprobación en el servidor). */
+  readonly seed: number;
+  readonly log: { tick: number; action: Action }[] = [];
 
   constructor(opts: SessionOptions) {
     const seed = opts.seed ?? (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+    this.seed = seed;
     this.world = createMatch({ content: opts.content, seed, decks: [opts.playerDeck, opts.aiDeck], mapEvent: opts.mapEvent ?? null });
     this.ai = new RuleBasedAI(1, opts.difficulty, seed ^ 0x5bd1e995);
   }
@@ -50,6 +55,7 @@ export class GameSession {
       const aiAction = this.ai.decide(this.world);
       const actions = aiAction ? [...this.pending, aiAction] : this.pending;
       this.pending = [];
+      for (const action of actions) this.log.push({ tick: this.world.tick, action });
       step(this.world, actions);
       events.push(...this.world.events);
       this.accumulator -= this.world.dt;

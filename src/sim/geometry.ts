@@ -2,7 +2,13 @@ import type { ArenaDef, Entity, Team, Vec } from './types';
 
 export const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 
-export const dist = (a: Vec, b: Vec): number => Math.hypot(a.x - b.x, a.y - b.y);
+/**
+ * Longitud de un vector. Se usa Math.sqrt (resultado exacto según IEEE-754 en todos los motores) en vez de
+ * Math.hypot (su precisión depende del navegador): así un servidor y cualquier móvil simulan exactamente igual.
+ */
+export const vlen = (dx: number, dy: number): number => Math.sqrt(dx * dx + dy * dy);
+
+export const dist = (a: Vec, b: Vec): number => vlen(a.x - b.x, a.y - b.y);
 
 /** Distancia de borde a borde entre dos entidades (negativa si se solapan). */
 export const gap = (a: Entity, b: Entity): number => dist(a.pos, b.pos) - a.radius - b.radius;

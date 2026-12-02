@@ -18,6 +18,7 @@
  * Todo cuenta en pasos de simulación (enteros) para que las duraciones y los totales sean exactos. Los efectos
  * visuales solo leen este estado.
  */
+import { vlen } from '../geometry';
 import { Rng } from '../core/rng';
 import { emit } from '../core/events';
 import type { Entity, Flame, MapEventKind, MapEventState, World } from '../types';
@@ -163,7 +164,7 @@ function affectable(world: World, kind: MapEventKind, e: Entity): boolean {
 function fullRadius(world: World, ev: MapEventState): number {
   const dx = Math.max(ev.center.x, world.arena.width - ev.center.x);
   const dy = Math.max(ev.center.y, world.arena.height - ev.center.y);
-  return Math.hypot(dx, dy) + 1;
+  return vlen(dx, dy) + 1;
 }
 
 /** ¿Empieza en este paso el instante `at` (s) de la secuencia? */
@@ -201,7 +202,7 @@ function runFrost(world: World, ev: MapEventState, t: number): void {
   const ticks = Math.round(FROST.freeze / world.dt);
   for (const e of world.entities) {
     if (ev.hit.has(e.id)) continue;
-    if (Math.hypot(e.pos.x - ev.center.x, e.pos.y - ev.center.y) > ev.waveRadius) continue;
+    if (vlen(e.pos.x - ev.center.x, e.pos.y - ev.center.y) > ev.waveRadius) continue;
     ev.hit.add(e.id);
     if (!affectable(world, 'frost', e) || e.frozenTicks > 0) continue;
     e.frozenTicks = ticks;

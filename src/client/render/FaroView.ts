@@ -65,6 +65,8 @@ function roundedRect(ctx: CanvasRenderingContext2D, w: number, h: number, inset:
 }
 
 export class FaroView {
+  /** Texturas creadas por este faro (se liberan al destruirlo). */
+  private ownTextures: Texture[] = [];
   /** Capa del suelo (bajo las figuras): relleno, faro, muñón y escombros. */
   readonly root = new Container();
   private readonly body = new Container();
@@ -158,7 +160,9 @@ export class FaroView {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'destination-in';
     ctx.drawImage(softMask(w, h, shape, layers), 0, 0, c.width, c.height);
-    const s = new Sprite(Texture.from(c));
+    const tex = Texture.from(c);
+    this.ownTextures.push(tex);
+    const s = new Sprite(tex);
     s.position.set(x, y);
     s.scale.set(w / c.width, h / c.height);
     return s;
@@ -422,5 +426,8 @@ export class FaroView {
 
   destroy(): void {
     this.root.destroy({ children: true });
+    // Los recortes con borde suave son lienzos propios: hay que liberarlos (los demás comparten la textura del mapa).
+    for (const t of this.ownTextures) t.destroy(true);
+    this.ownTextures = [];
   }
 }

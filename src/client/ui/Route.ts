@@ -6,10 +6,11 @@
 import { OFFERINGS, ROUTE_REWARDS, routeXpFor, type OfferingKind, type RouteReward } from '../../economy/config';
 import { routeState, routeUnlocked, type Economy } from '../../economy/economy';
 import { TEST_TOOLS, h } from './dom';
-import { fmt } from './Offerings';
+import { fmt } from './format';
 
 const ROUTE_ART = import.meta.glob<string>('../assets/route/*.webp', { eager: true, import: 'default' });
-const OFFER_ART = import.meta.glob<string>('../assets/offerings/*.webp', { eager: true, import: 'default' });
+// Solo lo que usa la Ruta: la Ofrenda (fotograma 1), su icono y los iconos de recompensa.
+const OFFER_ART = import.meta.glob<string>(['../assets/offerings/*-1.webp', '../assets/offerings/*-icono.webp', '../assets/offerings/icono-*.webp'], { eager: true, import: 'default' });
 const r = (name: string): string => ROUTE_ART[`../assets/route/${name}.webp`] ?? '';
 const of = (name: string): string => OFFER_ART[`../assets/offerings/${name}.webp`] ?? '';
 
