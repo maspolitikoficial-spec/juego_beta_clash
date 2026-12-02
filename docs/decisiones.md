@@ -299,3 +299,24 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   carta y su ficha, con el daño por segundo recalculado. Ya era así (la Colección calcula todo de los datos); ahora
   el alcance se muestra con dos decimales (Nerea: 5,85) y la descripción de Nerea dice "el mayor alcance de los
   Guardianes" (la Atalaya, que no es un Guardián, tiene 6).
+
+## Santuario de las Ofrendas y aperturas animadas (diciembre 2026)
+- Pedido del usuario con dos láminas (`docs/referencias/santuario/menu.webp`, `apertura-ambar.webp`) y un vídeo de
+  la apertura de Ámbar (346×170, muy borroso: se tomó como guía de tiempos y composición).
+- **Menú** (`src/client/ui/sanctuary/Sanctuary.ts`): barra lateral (Ofrendas, Almacén n/10, Historial,
+  Probabilidades), escenario con los tres altares = las tres ranuras reales, etiquetas con temporizador, "+" en los
+  libres, ventana "Selecciona una Ofrenda del almacén" con ficha y "Colocar en ranura", panel de información.
+  Escenario = la lámina del usuario limpiada y ampliada con Real-ESRGAN (`tools/cut-sanctuary.py`).
+- **Cristales** dibujados por código (`crystal.ts`): gema facetada dentro de una jaula de garras (como el vídeo),
+  con soporte propio por tipo. **Nota**: los colores siguen la petición nueva (Ceniza gris, Primordial violeta y
+  oro, Celestial blanco y oro), distintos del arte anterior de las Ofrendas (Ceniza violeta, Primordial dorada).
+- **Apertura** (`stage.ts`): 3,5 s en las elementales con las fases del storyboard (activación, runas, energía,
+  vórtice, elevación, carga, grietas, la jaula se abre, fragmentos reales de las facetas, explosión con rayos,
+  columna de luz, marcos de recompensa, revelado, cantidades, confirmación). Primordial ×1,25 y Celestial ×1,5 de
+  duración, con más partículas, más anillos de runas, sacudida mayor; Primordial con descargas, Celestial con rayos
+  divinos y constelación. Elementales: Ámbar brasas, Cobalto púas de hielo y escarcha, Jade raíces en espiral y hojas,
+  Ceniza humo, ceniza y combustión.
+- **Economía intacta**: colocar = `startOpening`, reclamar = `claimSlot` (recompensas calculadas y guardadas ANTES de
+  la animación). La animación solo enseña `rec.rewards`. Doble clic: una sola apertura. "Omitir animación" (se
+  recuerda) y tocar la pantalla saltan al resultado. Historial: últimas 20 aperturas, solo en este dispositivo.
+- Se quitó la interfaz de Ofrendas anterior (inventario y animación por fotogramas).

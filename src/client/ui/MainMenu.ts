@@ -13,9 +13,10 @@ import type { Portraits } from '../render/portraits';
 import baseUrl from '../assets/ui/menu-base.webp';
 import { h } from './dom';
 import { collectionPanel, guardianSheet } from './Collection';
-import { offeringSheet, offeringsPanel, openingScene } from './Offerings';
+import { Sanctuary, openingOverlay, pushHistory } from './sanctuary/Sanctuary';
+import { openingTime } from '../../economy/config';
 import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
-import { OFFERING_ORDER, type OfferingKind } from '../../economy/config';
+import { OFFERING_ORDER } from '../../economy/config';
 import { addRouteXp, claimRoute, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
 import { OFFERINGS, ROUTE_REWARDS, routeXpFor } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
@@ -77,9 +78,12 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   /** Inventario (Ofrendas, oro, fragmentos, esencias, reliquias, niveles). */
   let economy = loadEconomy();
   const roster = rosterOf(opts.content);
-  /** Ofrenda mostrada en su ficha, y apertura en curso (ya aplicada y guardada). */
-  let offerView: OfferingKind | null = null;
+  /** Apertura en curso (ya aplicada y guardada). */
   let opening: OpeningRecord | null = null;
+  /** Altar (ranura) de la apertura en curso, para que la cámara se acerque a él. */
+  let openingSlot = 0;
+  /** Santuario de las Ofrendas: conserva vista, selección y animación entre redibujados. */
+  const sanct = new Sanctuary();
   /** Hito de la Ruta abierto en su ficha y texto tras reclamarlo. */
   let routeView: number | null = null;
   let routeNote: string | undefined;
@@ -112,7 +116,6 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     tab = t;
     note = null;
     sheet = null;
-    offerView = null;
     routeView = null;
     routeReveal = null;
     modal = null;
@@ -215,16 +218,28 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       }, box(0, 214, IW, IH));
     }
     if (tab === 'ofrendas') {
-      return offeringsPanel({
+      return sanct.render({
         content: opts.content, portraits: opts.portraits, economy,
-        onView: (k) => { offerView = k; render(); },
         now: trustedNow,
-        onClaimSlot: (i) => {
+        refresh: () => render(),
+        onPlace: (kind, slot) => {
+          const item = economy.offerings.find((o) => o.kind === kind);
+          if (!item || slot < 0) return;
+          const next = startOpening(economy, item.uid, slot, trustedNow());
+          if (typeof next === 'string') { flash('Ese altar no está libre.'); return; }
+          setEconomy(next);
+          flash(`${OFFERINGS[kind].name} consagrada en el altar ${slot + 1}: se abrirá en ${fmtTime(next.slots[slot]!.endsAt - next.slots[slot]!.startedAt)}.`);
+        },
+        onClaim: (i) => {
           // Se calcula y guarda antes de la animación; reclamar otra vez la misma ranura ya no da nada.
+          if (opening) return;
           const r = claimSlot(economy, i, trustedNow(), roster);
           if ('error' in r) { flash('Aún no ha terminado.'); return; }
           setEconomy(r.economy);
+          pushHistory(r.opening, Date.now());
           opening = r.opening;
+          openingSlot = i;
+          sanct.selected = -1;
           render();
         },
         onTestGrant: () => {
@@ -233,6 +248,11 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
           const got = e.offerings.length - economy.offerings.length;
           setEconomy(e);
           flash(got < OFFERING_ORDER.length ? `Almacén lleno: solo cabían ${got}.` : 'Has recibido una Ofrenda de cada tipo (pruebas).');
+        },
+        onTestFinish: () => {
+          const now = trustedNow();
+          setEconomy({ ...economy, slots: economy.slots.map((sl) => (sl ? { ...sl, startedAt: now - openingTime(sl.item.kind), endsAt: now } : sl)) });
+          flash('Altares terminados (pruebas).');
         },
         onTestChallenges: () => {
           let e = economy;
@@ -404,29 +424,14 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     if (tab !== 'inicio' && tab !== 'ruta' && !(tab === 'coleccion' && sheet)) {
       nodes.push(closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel', box(PANEL[2] - 80, PANEL[1] + 14, PANEL[2] - 14, PANEL[1] + 80)));
     }
-    if (tab === 'ofrendas' && offerView && !opening) {
-      const kind = offerView;
-      const items = economy.offerings.filter((o) => o.kind === kind);
-      const free = economy.slots.findIndex((x) => !x);
-      nodes.push(offeringSheet(kind, items.length, free, () => {
-        const item = economy.offerings.find((o) => o.kind === kind);
-        if (!item || free < 0) return;
-        const next = startOpening(economy, item.uid, free, trustedNow());
-        if (typeof next === 'string') return;
-        setEconomy(next);
-        offerView = null;
-        flash(`${OFFERINGS[kind].name}: se abrirá en ${fmtTime(next.slots[free]!.endsAt - next.slots[free]!.startedAt)}.`);
-      }, () => { offerView = null; render(); }));
-    }
     if (tab === 'ruta' && routeView !== null) {
       const lv = routeView;
       nodes.push(routeNodeSheet(lv, economy, () => claimLevel(lv), () => { routeView = null; render(); }, routeNote));
     }
     if (tab === 'ruta' && routeReveal) nodes.push(routeReveal);
     if (opening) {
-      nodes.push(openingScene(opening, opts.content, opts.portraits, () => {
+      nodes.push(openingOverlay(opening, openingSlot, opts.content, opts.portraits, () => {
         opening = null;
-        if (!economy.offerings.some((o) => o.kind === offerView)) offerView = null;
         render();
       }));
     }
@@ -443,16 +448,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   const timer = window.setInterval(() => {
     if (!root.isConnected) { window.clearInterval(timer); return; }
     if (tab !== 'ofrendas' || opening) return;
-    const now = trustedNow();
-    let finished = false;
-    content.querySelectorAll<HTMLElement>('.of-slot-time').forEach((el) => {
-      const left = Number(el.dataset.ends) - now;
-      if (left <= 0) finished = true;
-      else el.textContent = fmtTime(left);
-      const bar = el.parentElement?.querySelector<HTMLElement>('.of-slot-bar span');
-      const sl = economy.slots[Number(el.parentElement?.dataset.slot)];
-      if (bar && sl) bar.style.width = `${Math.min(100, ((now - sl.startedAt) / (sl.endsAt - sl.startedAt)) * 100)}%`;
-    });
+    const finished = sanct.tick(content, economy, trustedNow());
     if (finished) render();
   }, 1000);
 
@@ -466,7 +462,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     if (opening || routeReveal) return;
     if (modal) modal = null;
     else if (routeView !== null) routeView = null;
-    else if (offerView) offerView = null;
+    else if (tab === 'ofrendas' && sanct.picking !== null) sanct.picking = null;
     else if (sheet) sheet = null;
     else if (tab !== 'inicio') tab = 'inicio';
     else return;
