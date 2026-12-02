@@ -172,3 +172,11 @@ Referencias: `docs/referencias/ofrendas/` (6 láminas). Configuración única: `
 | Resultado (100 partidas por nivel contra la versión anterior): Aprendiz 60–39, Guardián 62–38, Maestro 70–30. Escalera: Maestro 78–21 Aprendiz, Guardián 68–31 Aprendiz, Maestro 64–35 Guardián | Subida clara y niveles ordenados |
 | Probado y descartado: "castigar" cuando el rival se queda sin Lumbre y "no atacar con desventaja de Lumbre" | Empeoraban al Maestro (38–62) |
 | Coste: 12 ms en la peor decisión, 0,014 ms de media por paso | Sin impacto en el rendimiento |
+
+## Ajuste del meta tras la IA nueva
+
+| Decisión | Motivo |
+|---|---|
+| **Nerea** alcance 7 → 6,5 | Con la IA nueva volvía a dominar (≈ 427 de daño por Lumbre, 369 a faros por carta). Su alcance era igual al de los Faroles (7): les disparaba sin desventaja. Ahora el Farol la alcanza antes |
+| **Brontar** daño 200 → 230 · **Vey** vida 700 → 760 · **Kaelo** vida 1.600 → 1.700 | Sus bandos ganaban el 44–45 % |
+| Resultado (`npm run meta`, 300 partidas): todos entre el 45 % y el 53 % | Horquilla sana; Kaelo sigue el más bajo (45 %), a vigilar |
