@@ -93,6 +93,8 @@ export interface RouteUi {
   economy: Economy;
   onNav(id: NavId): void;
   onSelect(level: number): void;
+  /** Reclamar un hito disponible: abre la escena de recompensa. */
+  onClaim(level: number): void;
   onTestXp(): void;
 }
 
@@ -137,7 +139,7 @@ export function routeScreen(ui: RouteUi, style: string): HTMLElement {
       onclick: (ev: Event) => {
         const node = ev.currentTarget as HTMLElement;
         burst(node, fxKind(rw), 14);
-        window.setTimeout(() => ui.onSelect(level), 260);
+        window.setTimeout(() => (st === 'claimable' ? ui.onClaim(level) : ui.onSelect(level)), 260);
       },
     },
     h('span', { class: 'rt-aura' }),
@@ -159,7 +161,9 @@ export function routeScreen(ui: RouteUi, style: string): HTMLElement {
       h('p', { class: 'rt-progress-level' }, claimed >= total ? 'Ruta completada' : `Nivel ${current} de ${total}`),
       h('div', { class: 'rt-bar' }, h('span', { style: `width:${pct}%` })),
       h('p', { class: 'rt-xp' }, nextXp === null ? '¡Has completado la Ruta!' : unlocked > claimed ? `Tienes ${unlocked - claimed} hito${unlocked - claimed > 1 ? 's' : ''} por reclamar` : `PX de Ruta: ${fmt(e.routeXp)} / ${fmt(nextXp)} · se gana jugando Vigilias`)),
-    h('span', { class: 'rt-pct' }, `${pct}%`));
+    unlocked > claimed && claimed < total
+      ? h('button', { class: 'btn-primary rt-claim-btn', type: 'button', 'data-fx': 'gold', onclick: () => ui.onClaim(claimed + 1) }, `Reclamar nivel ${claimed + 1}`)
+      : h('span', { class: 'rt-pct' }, `${pct}%`));
 
   // Recompensas totales, agrupadas a partir de los datos.
   const totals: { key: string; rw: RouteReward; n: number }[] = [];
@@ -218,4 +222,42 @@ export function routeNodeSheet(level: number, economy: Economy, onClaim: () => v
         st === 'claimable' ? h('button', { class: 'btn-primary', id: 'rt-claim', type: 'button', onclick: claim }, 'Reclamar') : null,
         h('button', { class: 'btn-ghost', type: 'button', onclick: onClose }, 'Volver'))));
   return wrap;
+}
+
+/**
+ * Escena de recompensa al reclamar un hito (diseño propio): el sello dorado de la Ruta gira y se resquebraja con
+ * rayos de luz, se abre con un destello y aparece la recompensa con partículas de su estética; la cantidad cuenta
+ * hacia arriba. La recompensa ya está guardada antes de empezar: la escena solo la muestra.
+ */
+export function claimScene(level: number, reward: { title: string; amount: number; icon: string; note?: string; kind: FxKind }, onDone: () => void): HTMLElement {
+  const amountEl = h('b', { class: 'rc-amount' }, '×0');
+  const icon = h('img', { class: 'rc-icon', src: reward.icon, alt: '' });
+  const prize = h('div', { class: `rc-prize fx-${reward.kind}` }, h('span', { class: 'rc-halo' }), icon);
+  const scene = h('div', { class: `rc-scene fx-${reward.kind}`, role: 'dialog', 'aria-label': `Recompensa del nivel ${level}` },
+    h('p', { class: 'rc-kicker' }, `Ruta de Velaria · Nivel ${level}`),
+    h('div', { class: 'rc-stage' },
+      h('span', { class: 'rc-rays' }),
+      h('img', { class: 'rc-seal', src: r('emblema'), alt: '' }),
+      prize),
+    h('div', { class: 'rc-info' },
+      h('p', { class: 'rc-title' }, '¡Recompensa obtenida!'),
+      h('p', { class: 'rc-name' }, reward.title), amountEl,
+      reward.note ? h('p', { class: 'rc-note' }, reward.note) : null,
+      h('button', { class: 'btn-primary rc-continue', type: 'button', onclick: onDone }, 'Continuar')));
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const show = () => {
+    scene.classList.add('open');
+    burst(prize, reward.kind, 36, 3.2);
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 700);
+      amountEl.textContent = `×${fmt(Math.round(reward.amount * (1 - (1 - k) ** 3)))}`;
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  if (reduced) requestAnimationFrame(show);
+  else window.setTimeout(show, 1150);
+  scene.addEventListener('click', (ev) => { if (!scene.classList.contains('open') && ev.target !== scene.querySelector('.rc-continue')) show(); });
+  return scene;
 }

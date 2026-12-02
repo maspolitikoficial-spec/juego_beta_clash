@@ -14,10 +14,10 @@ import baseUrl from '../assets/ui/menu-base.webp';
 import { h } from './dom';
 import { collectionPanel, guardianSheet } from './Collection';
 import { offeringSheet, offeringsPanel, openingScene } from './Offerings';
-import { routeNodeSheet, routeScreen } from './Route';
+import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER, type OfferingKind } from '../../economy/config';
 import { addRouteXp, claimRoute, routeUnlocked, completeChallenge, grantOffering, openOffering, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
-import { ROUTE_REWARDS, ROUTE_XP_PER_LEVEL } from '../../economy/config';
+import { OFFERINGS, ROUTE_REWARDS, ROUTE_XP_PER_LEVEL } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
@@ -81,6 +81,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   /** Hito de la Ruta abierto en su ficha y texto tras reclamarlo. */
   let routeView: number | null = null;
   let routeNote: string | undefined;
+  /** Escena de recompensa de la Ruta (ya reclamada y guardada). */
+  let routeReveal: HTMLElement | null = null;
   const setEconomy = (e: typeof economy) => {
     economy = e;
     saveEconomy(e);
@@ -109,6 +111,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     sheet = null;
     offerView = null;
     routeView = null;
+    routeReveal = null;
     modal = null;
     render();
   };
@@ -174,6 +177,22 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       h('h2', { class: 'm-panel-title' }, title), ...children);
   }
 
+  /** Reclama un hito de la Ruta: se guarda primero y luego se muestra la escena de recompensa. */
+  function claimLevel(lv: number): void {
+    const r = claimRoute(economy, lv, roster);
+    if ('error' in r) return;
+    setEconomy(r.economy);
+    const rw = ROUTE_REWARDS[lv - 1];
+    const w = r.reward;
+    const info = w.type === 'fragments'
+      ? { title: `Fragmentos de ${opts.content.characters[w.guardian].name}`, amount: w.amount, icon: opts.portraits[w.guardian], note: w.convertedGold ? `Nivel máximo: convertidos en ${w.convertedGold} de oro` : 'Para mejorar a este Guardián' }
+      : w.type === 'offering' ? { title: OFFERINGS[w.kind].name, amount: 1, icon: rewardIcon(rw, true), note: 'Guardada en tu inventario de Ofrendas' }
+        : { title: 'Oro', amount: w.type === 'gold' ? w.amount : 0, icon: rewardIcon(rw, true), note: 'Añadido a tu inventario' };
+    routeView = null;
+    routeReveal = claimScene(lv, { ...info, kind: fxKind(rw) }, () => { routeReveal = null; render(); });
+    render();
+  }
+
   function tabContent(): HTMLElement | null {
     if (tab === 'ruta') {
       return routeScreen({
@@ -183,6 +202,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
           go(id);
         },
         onSelect: (lv) => { routeView = lv; routeNote = undefined; render(); },
+        onClaim: (lv) => claimLevel(lv),
         onTestXp: () => { setEconomy(addRouteXp(economy, ROUTE_XP_PER_LEVEL)); render(); },
       }, box(0, 214, IW, IH));
     }
@@ -382,17 +402,9 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
     if (tab === 'ruta' && routeView !== null) {
       const lv = routeView;
-      nodes.push(routeNodeSheet(lv, economy, () => {
-        const r = claimRoute(economy, lv, roster);
-        if ('error' in r) return;
-        setEconomy(r.economy);
-        const w = r.reward;
-        routeNote = w.type === 'fragments'
-          ? `¡Reclamado! ${w.amount} fragmentos de ${opts.content.characters[w.guardian].name}${w.convertedGold ? ` (convertidos en ${w.convertedGold} de oro)` : ''}.`
-          : w.type === 'offering' ? '¡Reclamada! Ya está en tu inventario de Ofrendas.' : '¡Reclamado! El oro ya está en tu inventario.';
-        render();
-      }, () => { routeView = null; render(); }, routeNote));
+      nodes.push(routeNodeSheet(lv, economy, () => claimLevel(lv), () => { routeView = null; render(); }, routeNote));
     }
+    if (tab === 'ruta' && routeReveal) nodes.push(routeReveal);
     if (opening) {
       nodes.push(openingScene(opening, opts.content, opts.portraits, () => {
         opening = null;
@@ -416,7 +428,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       return;
     }
     if (ev.key !== 'Escape') return;
-    if (opening) return;
+    if (opening || routeReveal) return;
     if (modal) modal = null;
     else if (routeView !== null) routeView = null;
     else if (offerView) offerView = null;

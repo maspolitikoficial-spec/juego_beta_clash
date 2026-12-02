@@ -190,3 +190,12 @@ Referencias: `docs/referencias/ofrendas/` (6 láminas). Configuración única: `
 | Rótulos bajo los hitos sin caja, en crema con contorno marrón (el tono de los textos pintados de la ilustración); nombres cortos | Petición: que no parezca texto añadido |
 | Marcas y candados junto al número; "¡Reclamar!" encima de la recompensa | No se cortan en el borde |
 | Efectos por tipo de recompensa al pasar por encima (halo y destellos de su color), al pulsar, al abrir la ficha y al reclamar: monedas que saltan (oro), esquirlas de carta violetas (fragmentos), ascuas (Ámbar), esquirlas de hielo (Cobalto), hojas (Jade), humo violeta (Ceniza), estrellas doradas (Primordial) | Petición del usuario |
+
+## Ruta: reclamar con escena de recompensa
+
+| Decisión | Motivo |
+|---|---|
+| Con un hito disponible aparece "Reclamar nivel N" en el panel de progreso y "¡Reclamar!" sobre el hito; pulsar cualquiera de los dos reclama | Petición del usuario |
+| Escena de recompensa propia: el sello dorado de la Ruta aparece girando, se carga de luz y tiembla, estalla con un destello y aparecen la recompensa (con partículas de su tipo y rayos de su color), "¡Recompensa obtenida!" y la cantidad contando. Los fragmentos muestran el retrato del Guardián que ha tocado | Petición: animación de creación propia según lo conseguido |
+| La recompensa se guarda antes de la escena (la escena solo la muestra) | Sin duplicados al repetir o cerrar |
+| Hito conseguido: icono en gris, marca verde y sin "¡Reclamar!" | Petición del usuario |

@@ -925,3 +925,58 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .rt-sheet-art { display: grid; place-items: center; grid-template: 100% / 100%; }
 .rt-sheet-art > img { width: 100% !important; height: 100% !important; max-height: 40cqw; min-height: 0; grid-area: 1 / 1; }
 .rt-sheet-glow { grid-area: 1 / 1; }
+
+/* Ruta: hito conseguido en gris; botón de reclamar en el panel */
+.rt-claimed .rt-item { filter: grayscale(1) brightness(.72) contrast(.9) !important; animation: none; }
+.rt-claimed .rt-badge { filter: grayscale(.8) brightness(.85); }
+.rt-claimed .rt-label { opacity: .7; }
+.rt-claim-btn { font-size: 3cqw; padding: 1.6cqw 2.6cqw; white-space: nowrap; animation: m-bob 1.4s ease-in-out infinite; box-shadow: 0 0 2.4cqw rgba(255, 210, 110, .7); }
+
+/* Escena de recompensa de la Ruta (diseño propio) */
+.rc-scene { --fx: #ffd76a; position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw;
+  background: radial-gradient(circle at 50% 40%, rgba(60, 36, 90, .96), rgba(8, 5, 14, .98) 70%); animation: toast-in .25s ease-out; overflow: hidden; }
+.rc-scene.fx-fragments { --fx: #b47cff; } .rc-scene.fx-ambar { --fx: #ff8a2a; } .rc-scene.fx-cobalto { --fx: #6fc2ff; }
+.rc-scene.fx-jade { --fx: #7ee05a; } .rc-scene.fx-ceniza { --fx: #c27bff; } .rc-scene.fx-primordial { --fx: #ffe7a0; }
+.rc-kicker { margin: 0; font: 800 3.2cqw var(--serif); color: #e9dcc4; letter-spacing: .06em; }
+.rc-stage { position: relative; width: 70cqw; height: 70cqw; display: grid; place-items: center; }
+.rc-stage > * { grid-area: 1 / 1; }
+.rc-rays { width: 120cqw; height: 120cqw; border-radius: 50%; opacity: .25;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--fx) 60%, transparent) 0deg 7deg, transparent 7deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 12%, transparent 60%); mask: radial-gradient(circle, #000 12%, transparent 60%); animation: of-spin 12s linear infinite; transition: opacity .4s; }
+/* 1) el sello de la Ruta gira, late y tiembla cada vez más */
+.rc-seal { width: 34cqw; filter: drop-shadow(0 0 3cqw var(--fx)); animation: rc-charge 1.15s cubic-bezier(.5, 0, .9, .4) forwards; }
+@keyframes rc-charge {
+  0% { transform: scale(.3) rotate(-180deg); opacity: 0; }
+  35% { transform: scale(1) rotate(0); opacity: 1; }
+  70% { transform: scale(1.05) rotate(6deg); filter: drop-shadow(0 0 5cqw var(--fx)) brightness(1.3); }
+  80% { transform: scale(1.08) rotate(-6deg); }
+  90% { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 8cqw var(--fx)) brightness(1.8); }
+  100% { transform: scale(1.14) rotate(0); filter: drop-shadow(0 0 10cqw #fff) brightness(2.4); }
+}
+.rc-prize { position: relative; width: 46cqw; height: 46cqw; display: grid; place-items: center; opacity: 0; transform: scale(.2); }
+.rc-prize > * { grid-area: 1 / 1; }
+.rc-halo { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(closest-side, var(--fx), transparent); opacity: .6; animation: m-pulse 1.8s ease-in-out infinite; }
+.rc-icon { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 2cqw var(--fx)); }
+.rc-prize .rt-burst { left: 50%; top: 50%; font-size: 40px !important; }
+.rc-prize .rt-p { width: 20px; height: 20px; }
+.rc-info { display: flex; flex-direction: column; align-items: center; gap: .8cqw; opacity: 0; transform: translateY(4cqw); }
+.rc-title { margin: 0; font: 900 5.4cqw var(--serif); color: #ffe08a; text-shadow: 0 .4cqw 0 #120c1c, 0 0 3cqw var(--fx); }
+.rc-name { margin: 0; font: 800 4cqw var(--serif); color: #f4e2bd; }
+.rc-amount { font: 900 8cqw var(--serif); color: #fff3c4; text-shadow: 0 0 3cqw var(--fx); font-variant-numeric: tabular-nums; }
+.rc-note { margin: 0; font-size: 3cqw; color: #cdbfa6; }
+.rc-continue { margin-top: 1.6cqw; padding: 2.2cqw 12cqw; font-size: 4.2cqw; }
+/* 2) estalla: destello, el sello desaparece y aparece la recompensa */
+.rc-scene.open::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--fx) 40%, #fff); animation: of-flash .5s ease-out forwards; pointer-events: none; }
+.rc-scene.open .rc-seal { animation: rc-break .45s ease-out forwards; }
+@keyframes rc-break { from { transform: scale(1.14); opacity: 1; } to { transform: scale(2.2); opacity: 0; filter: blur(4px) brightness(3); } }
+.rc-scene.open .rc-rays { opacity: .85; }
+.rc-scene.open .rc-prize { animation: rc-pop .6s cubic-bezier(.2, 1.5, .4, 1) forwards, of-bob 3s ease-in-out .6s infinite; }
+@keyframes rc-pop { from { opacity: 0; transform: scale(.2) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+.rc-scene.open .rc-info { animation: rc-info .5s ease-out .35s forwards; }
+@keyframes rc-info { to { opacity: 1; transform: none; } }
+.rc-stage { width: 60cqw; height: 54cqw; }
+.rc-rays { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.rc-seal, .rc-prize { position: relative; z-index: 1; }
+.rc-prize { width: 40cqw; height: 40cqw; }
+.rc-prize.fx-fragments .rc-icon, .rc-icon[src*="portraits"] { border-radius: 50%; }
+.rc-scene.fx-fragments .rc-icon { border-radius: 50%; box-shadow: 0 0 0 1cqw #b47cff, 0 0 4cqw #b47cff; width: 80%; height: 80%; object-fit: cover; }
