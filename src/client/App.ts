@@ -158,6 +158,7 @@ export class App {
       onPreview: (p) => this.renderer.setPreview(p),
       onSelect: (i) => this.hud?.setSelected(i),
       onReject: (r) => this.hud?.showDeployError(r),
+      onPause: () => this.pause(!this.session?.paused),
     });
     this.app.ticker.start();
   }

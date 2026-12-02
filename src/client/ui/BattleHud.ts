@@ -82,7 +82,7 @@ export class BattleHud {
         h('img', { src: this.portraits[id], alt: '', draggable: 'false' }),
         h('span', { class: 'card-name' }, c.name),
         h('span', { class: 'cost' }, String(c.cost)),
-        h('span', { class: 'key' }, String(i + 1)),
+        h('span', { class: 'key', 'data-alt': 'QWER'[i] ?? '' }, String(i + 1)),
       );
       b.addEventListener('pointerdown', (ev) => this.cb.onCardDown(i, ev));
       return b;

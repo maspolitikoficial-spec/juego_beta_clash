@@ -25,7 +25,13 @@ abstract class CanvasLoop {
   protected time = 0;
   protected readonly acc = new Map<string, number>();
 
+  /** ¿Está el bucle en marcha? (se para solo al quitar el lienzo de la página). */
+  running = false;
+
   start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.last = 0;
     const loop = (now: number) => {
       if (!this.canvas.isConnected && this.last) return this.stop();
       const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
@@ -39,6 +45,7 @@ abstract class CanvasLoop {
   }
 
   stop(): void {
+    this.running = false;
     cancelAnimationFrame(this.raf);
   }
 

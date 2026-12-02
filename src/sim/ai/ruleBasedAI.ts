@@ -11,6 +11,52 @@ import { checkDeploy } from '../systems/deploy';
 import { cloneWorld } from '../core/world';
 import { step } from '../core/step';
 import type { Action, CharacterDef, Entity, Team, Vec, World } from '../types';
+import trained from './maestro-tuning.json';
+
+/**
+ * Números con los que decide la IA. Los de Aprendiz y Guardián son los de siempre; los del Maestro salen del
+ * entrenamiento por autojuego (tools/train-ai.ts → maestro-tuning.json): miles de partidas contra sí misma en las
+ * cinco arenas, quedándose con los cambios que ganan más.
+ */
+export interface Tuning {
+  /** Segundos de simulación con los que prueba cada jugada. */
+  horizon: number;
+  /** Cuánta vida de tropa "vale" un punto de Lumbre al comparar jugadas. */
+  elixirHp: number;
+  /** Peso de la vida del Gran Faro, de los faros laterales y de las tropas al valorar la partida. */
+  wCore: number;
+  wPost: number;
+  wUnit: number;
+  /** Valor de cada punto de marcador. */
+  wScore: number;
+  /** No responde a amenazas por debajo de este valor si tiene menos Lumbre que `minThreatEnergy`. */
+  minThreatValue: number;
+  minThreatEnergy: number;
+  /** Distancia (casillas) a la que coloca su respuesta detrás de la amenaza: a distancia y cuerpo a cuerpo. */
+  rangedBehind: number;
+  meleeBehind: number;
+  /** Distancia del apoyo detrás de su tanque. */
+  supportOffset: number;
+  /** Contraataque: vida mínima del grupo propio y Lumbre mínima. */
+  counterPushHp: number;
+  counterPushEnergy: number;
+  /** Lumbre de margen para abrir con tanque. */
+  tankMargin: number;
+  /** Fila (casillas desde su lado) donde suelta las tropas lentas y las rápidas al atacar. */
+  slowY: number;
+  fastY: number;
+  /** Diferencia de vida entre faros rivales por debajo de la cual elige carril al azar. */
+  laneTie: number;
+}
+
+export const DEFAULT_TUNING: Tuning = {
+  horizon: 4, elixirHp: 260, wCore: 3, wPost: 1.5, wUnit: 0.6, wScore: 3000, minThreatValue: 2, minThreatEnergy: 6,
+  rangedBehind: 4, meleeBehind: 1.8, supportOffset: 2.5, counterPushHp: 1200, counterPushEnergy: 5, tankMargin: 1.5,
+  slowY: 25.8, fastY: 18, laneTie: 200,
+};
+
+/** Valores entrenados del Maestro (si el archivo falta o está incompleto, se usan los de siempre). */
+export const MAESTRO_TUNING: Tuning = { ...DEFAULT_TUNING, ...(trained as { tuning?: Partial<Tuning> }).tuning };
 
 export type Difficulty = 'aprendiz' | 'guardian' | 'maestro';
 
@@ -32,14 +78,15 @@ interface Profile {
   defendDepth: number;
   /** Probabilidad (0–1) de probar sus respuestas simulando unos segundos antes de jugar. */
   lookahead: number;
+  tuning: Tuning;
 }
 
 // Dificultad subida dos veces un ~20 % (peticiones del usuario): piensa más rápido, ataca antes, coloca con más
 // precisión, apoya sus empujes y responde mejor.
 const PROFILES: Record<Difficulty, Profile> = {
-  aprendiz: { think: [1.15, 1.8], attackAt: 9, smartCounters: false, supportPushes: true, jitter: 1.3, defendDepth: -2.5, lookahead: 0.3 },
-  guardian: { think: [0.64, 1.04], attackAt: 7.8, smartCounters: true, supportPushes: true, jitter: 0.6, defendDepth: -1, lookahead: 0.55 },
-  maestro: { think: [0.32, 0.58], attackAt: 7.3, smartCounters: true, supportPushes: true, jitter: 0.24, defendDepth: 1, lookahead: 1 },
+  aprendiz: { think: [1.15, 1.8], attackAt: 9, smartCounters: false, supportPushes: true, jitter: 1.3, defendDepth: -2.5, lookahead: 0.3, tuning: DEFAULT_TUNING },
+  guardian: { think: [0.64, 1.04], attackAt: 7.8, smartCounters: true, supportPushes: true, jitter: 0.6, defendDepth: -1, lookahead: 0.55, tuning: DEFAULT_TUNING },
+  maestro: { think: [0.32, 0.58], attackAt: (trained as { attackAt?: number }).attackAt ?? 7.3, smartCounters: true, supportPushes: true, jitter: 0.24, defendDepth: (trained as { defendDepth?: number }).defendDepth ?? 1, lookahead: 1, tuning: MAESTRO_TUNING },
 };
 
 interface Option {
@@ -60,9 +107,18 @@ export class RuleBasedAI {
     readonly team: Team,
     readonly difficulty: Difficulty,
     seed: number,
+    /** Solo para el entrenamiento: sustituye números del perfil. */
+    override?: { tuning?: Partial<Tuning>; attackAt?: number; defendDepth?: number },
   ) {
     this.rng = new Rng(seed);
-    this.profile = PROFILES[difficulty];
+    const p = PROFILES[difficulty];
+    this.profile = override
+      ? { ...p, attackAt: override.attackAt ?? p.attackAt, defendDepth: override.defendDepth ?? p.defendDepth, tuning: { ...p.tuning, ...override.tuning } }
+      : p;
+  }
+
+  private get T(): Tuning {
+    return this.profile.tuning;
   }
 
   /** Devuelve como mucho una jugada por llamada. Llamar una vez por paso de simulación. */
@@ -116,7 +172,7 @@ export class RuleBasedAI {
     const group = threats.filter((t) => dist(t.pos, main.pos) < 3);
     const groupValue = group.reduce((s, t) => s + (world.content.characters[t.defId]?.cost ?? 0) / (world.content.characters[t.defId]?.count ?? 1), 0);
     // No gastar en amenazas mínimas si la Lumbre va justa.
-    if (groupValue < 2 && world.players[this.team].energy < 6) return null;
+    if (groupValue < this.T.minThreatValue && world.players[this.team].energy < this.T.minThreatEnergy) return null;
 
     const scored = options
       .map((o) => ({ o, s: this.counterScore(world, o.def, main, group) }))
@@ -134,7 +190,7 @@ export class RuleBasedAI {
     if (pick.def.kind === 'building') {
       return this.action(world, pick, { x: clamp((main.pos.x + world.arena.width / 2) / 2, 4, 14), y: 21.5 });
     }
-    const behind = isRanged(pick.def) ? 4 : 1.8;
+    const behind = isRanged(pick.def) ? this.T.rangedBehind : this.T.meleeBehind;
     return this.action(world, pick, { x: main.pos.x, y: tLocalY + behind });
   }
 
@@ -143,10 +199,10 @@ export class RuleBasedAI {
     let v = 0;
     for (const e of w.entities) {
       const sign = e.team === this.team ? 1 : -1;
-      if (e.kind === 'structure') v += sign * Math.max(0, e.hp) * (e.structureType === 'core' ? 3 : 1.5);
-      else v += sign * Math.max(0, e.hp) * 0.6;
+      if (e.kind === 'structure') v += sign * Math.max(0, e.hp) * (e.structureType === 'core' ? this.T.wCore : this.T.wPost);
+      else v += sign * Math.max(0, e.hp) * this.T.wUnit;
     }
-    v += (w.score[this.team] - w.score[(1 - this.team) as Team]) * 3000;
+    v += (w.score[this.team] - w.score[(1 - this.team) as Team]) * this.T.wScore;
     return v;
   }
 
@@ -155,8 +211,8 @@ export class RuleBasedAI {
    * Devuelve la mejor jugada, null si lo mejor es esperar, o undefined si no puede decidir.
    */
   private plan(world: World, cards: Option[], main: Entity): Action | null | undefined {
-    const HORIZON = Math.round(4 / world.dt);
-    const ELIXIR_HP = 260;
+    const HORIZON = Math.round(this.T.horizon / world.dt);
+    const ELIXIR_HP = this.T.elixirHp;
     const sim = (action: Action | null): number => {
       const w = cloneWorld(world);
       step(w, action ? [action] : []);
@@ -169,7 +225,7 @@ export class RuleBasedAI {
     for (const o of cards.slice(0, 4)) {
       const spots = o.def.kind === 'building'
         ? [{ x: clamp((main.pos.x + world.arena.width / 2) / 2, 4, 14), y: 21.5 }]
-        : [{ x: main.pos.x, y: tLocalY + (isRanged(o.def) ? 4 : 1.8) }, { x: main.pos.x, y: Math.min(world.arena.height - 1.5, tLocalY + (isRanged(o.def) ? 6 : 3.5)) }];
+        : [{ x: main.pos.x, y: tLocalY + (isRanged(o.def) ? this.T.rangedBehind : this.T.meleeBehind) }, { x: main.pos.x, y: Math.min(world.arena.height - 1.5, tLocalY + (isRanged(o.def) ? this.T.rangedBehind + 2 : this.T.meleeBehind + 1.7)) }];
       for (const p of spots) {
         const x = clamp(p.x, 1, world.arena.width - 1);
         const y = toWorldY(world.arena, this.team, clamp(p.y, world.arena.deployLine + 0.2, world.arena.height - 1));
@@ -211,7 +267,7 @@ export class RuleBasedAI {
     if (ranged.length === 0) return null;
     const opt = this.rng.pick(ranged);
     const tLocal = this.localY(world, tank.pos.y);
-    return this.action(world, opt, { x: tank.pos.x, y: Math.max(world.arena.deployLine + 0.5, tLocal + 2.5) });
+    return this.action(world, opt, { x: tank.pos.x, y: Math.max(world.arena.deployLine + 0.5, tLocal + this.T.supportOffset) });
   }
 
   /**
@@ -219,11 +275,11 @@ export class RuleBasedAI {
    * (con más Lumbre que el rival no puede responder igual de bien).
    */
   private counterPush(world: World): Entity | undefined {
-    if (world.players[this.team].energy < 5) return undefined;
+    if (world.players[this.team].energy < this.T.counterPushEnergy) return undefined;
     const mid = riverMid(world.arena);
     const mine = world.entities.filter((e) => e.team === this.team && e.kind === 'unit' && isAlive(e) && this.localY(world, e.pos.y) < mid + 1.5);
     const hp = mine.reduce((s, e) => s + e.hp, 0);
-    if (hp < 1200) return undefined;
+    if (hp < this.T.counterPushHp) return undefined;
     return mine.reduce((a, b) => (a.hp > b.hp ? a : b));
   }
 
@@ -233,7 +289,7 @@ export class RuleBasedAI {
     const me = world.players[this.team];
     const full = me.energy >= world.rules.energy.max - 0.05;
     // Con un tanque en la mano empuja en cuanto puede pagarlo con algo de margen para el apoyo.
-    const tankReady = options.some((o) => isTank(o.def) && me.energy >= o.def.cost + 1.5);
+    const tankReady = options.some((o) => isTank(o.def) && me.energy >= o.def.cost + this.T.tankMargin);
     if (me.energy < this.profile.attackAt && !full && !tankReady) return null;
 
     const units = options.filter((o) => o.def.kind === 'unit');
@@ -255,7 +311,7 @@ export class RuleBasedAI {
     const laneX = world.arena.bridges[lane]?.x ?? world.arena.width / 2;
     if (opt.def.kind === 'building') return this.action(world, opt, { x: world.arena.width / 2, y: 21.5 });
     const slow = world.rules.moveSpeeds[opt.def.stats.moveSpeed] <= 0.9;
-    return this.action(world, opt, { x: laneX, y: slow ? 25.8 : 18 });
+    return this.action(world, opt, { x: laneX, y: slow ? this.T.slowY : this.T.fastY });
   }
 
   private weakerEnemyLane(world: World): 0 | 1 {
@@ -266,7 +322,7 @@ export class RuleBasedAI {
     };
     const [a, b] = [hp(0), hp(1)];
     if (a === 0 || b === 0) return a === 0 ? 0 : 1; // carril abierto: ir a por el Gran Faro
-    if (Math.abs(a - b) < 200) return this.rng.next() < 0.5 ? 0 : 1;
+    if (Math.abs(a - b) < this.T.laneTie) return this.rng.next() < 0.5 ? 0 : 1;
     return a < b ? 0 : 1;
   }
 }

@@ -1154,3 +1154,15 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .sn-op-hint { position: absolute; left: 4%; bottom: 2.4%; margin: 0; font: 600 2.2cqw var(--body); color: rgba(233, 220, 196, .7); transition: opacity .3s; }
 .sn-op.ph-end .sn-op-hint { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .sn-plus, .sn-label.ready, .sn-scene-bg { animation: none; } }
+
+/* ===================== Controles según plataforma (input/platform.ts) ===================== */
+/* Móvil: sin atajos de teclado en las cartas, sin selección de texto ni menú de pulsación larga, sin zoom por doble toque. */
+.is-touch .card .key { display: none; }
+.battle { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.battle button, .battle .card { touch-action: manipulation; }
+/* PC: el cursor indica si se puede desplegar; las cartas muestran su tecla (1–4 o Q, W, E, R). */
+.is-mouse .stage canvas.can-deploy { cursor: copy; }
+.is-mouse .stage canvas.cant-deploy { cursor: not-allowed; }
+.is-mouse .card .key::after { content: attr(data-alt); margin-left: .25em; opacity: .65; font-size: .8em; }
+.is-mouse .card:hover { transform: translateY(-3px); }
+.sn-op:focus { outline: none; }

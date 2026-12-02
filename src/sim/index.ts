@@ -10,4 +10,4 @@ export { getEntity, isAlive, isTargetable } from './entities';
 export { postAlive } from './queries';
 export { effectiveMoveSpeed } from './stats';
 export { getEffect, listEffectIds } from './abilities/registry';
-export { RuleBasedAI, type Difficulty } from './ai/ruleBasedAI';
+export { DEFAULT_TUNING, MAESTRO_TUNING, RuleBasedAI, type Difficulty, type Tuning } from './ai/ruleBasedAI';

@@ -4,6 +4,7 @@ import { Application, type Texture } from 'pixi.js';
 import { loadGameContent } from '../data/loadContent';
 import { BIOMES, BIOME_ORDER, MAP_SIZE, type BiomeId } from './ambient/biomes';
 import { App } from './App';
+import { initPlatform } from './input/platform';
 import { loadImageTexture } from './render/hd2d';
 import { getVisual } from './render/units/visuals';
 import { renderPortraits } from './render/portraits';
@@ -19,8 +20,10 @@ async function boot(): Promise<void> {
       width: MAP_SIZE.width,
       height: MAP_SIZE.height,
       antialias: true,
-      // Densidad limitada a 2×: más no se aprecia en un móvil y multiplica el trabajo de la GPU.
-      resolution: Math.min(1, (Math.min(window.devicePixelRatio || 1, 2) * Math.min(window.innerWidth, 520)) / MAP_SIZE.width),
+      // Resolución según el ANCHO REAL con que se verá el campo (mismo cálculo que .battle-col en styles.css):
+      // en el móvil ~400 px × densidad; en PC el campo se ve más grande (700 px o más) y antes se dibujaba a 520 px
+      // y se veía borroso. Densidad limitada a 2×: más no se aprecia y multiplica el trabajo de la GPU.
+      resolution: Math.min(1, (Math.min(window.devicePixelRatio || 1, 2) * Math.min(window.innerWidth, Math.max(260, (window.innerHeight - 168) * 0.914))) / MAP_SIZE.width),
       autoDensity: true,
       background: 0x0b1222,
       preference: 'webgl',
@@ -40,6 +43,7 @@ async function boot(): Promise<void> {
     app.canvas.style.height = '100%';
     app.canvas.setAttribute('aria-label', 'Campo de batalla');
     const portraits = await renderPortraits(app, content);
+    initPlatform();
     const game = new App(root, app, content, portraits, mapTextures, spriteTextures);
     // Si el móvil reinicia la parte gráfica (falta de memoria), se avisa en vez de quedarse en negro.
     app.canvas.addEventListener('webglcontextlost', (ev) => {

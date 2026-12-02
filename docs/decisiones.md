@@ -320,3 +320,16 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   la animación). La animación solo enseña `rec.rewards`. Doble clic: una sola apertura. "Omitir animación" (se
   recuerda) y tocar la pantalla saltan al resultado. Historial: últimas 20 aperturas, solo en este dispositivo.
 - Se quitó la interfaz de Ofrendas anterior (inventario y animación por fotogramas).
+
+## Controles distintos en PC y en móvil (diciembre 2026)
+- Pedido del usuario: que PC y móvil tengan diferencias lógicas. `src/client/input/platform.ts` detecta la plataforma
+  (puntero principal, corregido con el último puntero usado) y marca `<html>` con `is-touch` / `is-mouse`.
+- **Móvil**: al arrastrar una carta el punto de despliegue va ~7,5 % del alto del campo por encima del dedo (el dedo no
+  tapa dónde cae la tropa); tocar carta + tocar campo usa el punto exacto; vibración al desplegar y doble vibración
+  si no se puede; sin menú de pulsación larga, sin selección de texto ni zoom por doble toque; sin atajos en las cartas.
+- **PC**: teclas 1–4 o Q, W, E, R; rueda del ratón sobre el campo para cambiar de carta; cursor que indica si se
+  puede desplegar; clic derecho y Esc cancelan; Esc sin carta, Espacio o P pausan; las cartas muestran su tecla.
+- **Nitidez en PC**: la resolución de la partida se calcula con el ancho real del campo en pantalla (antes, fija para
+  520 px: en un monitor el campo se ve a ~700 px y salía borroso).
+- Revisión de código: el bucle animado de los altares no se reanudaba al volver al Santuario (corregido); en la
+  apertura, Esc/Espacio no respondían hasta que el botón tenía el foco (corregido).

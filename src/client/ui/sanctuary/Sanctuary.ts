@@ -121,7 +121,6 @@ export class Sanctuary {
   picking: number | null = null;
   pickKind: OfferingKind | null = null;
   private stage = new AltarStage();
-  private started = false;
 
   render(ui: SanctuaryUi, style: string): HTMLElement {
     const e = ui.economy;
@@ -132,10 +131,8 @@ export class Sanctuary {
       return sl ? { kind: sl.item.kind, ready: slotRemaining(sl, now) <= 0, progress: slotProgress(sl, now) } : { kind: null, ready: false, progress: 0 };
     });
     this.stage.selected = this.selected;
-    if (!this.started) {
-      this.started = true;
-      this.stage.start();
-    }
+    // Se (re)arranca cada vez que se muestra: al salir de la pestaña el bucle se para solo para no gastar batería.
+    if (!this.stage.running) requestAnimationFrame(() => this.stage.start());
 
     const nav = h('nav', { class: 'sn-side', 'aria-label': 'Santuario' },
       ...(['ofrendas', 'almacen', 'historial', 'probabilidades'] as SanctuaryView[]).map((v) =>
@@ -438,7 +435,7 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
   skipBox.addEventListener('change', () => setSkipPref(skipBox.checked));
   const skipLabel = h('label', { class: 'sn-skip', for: 'sn-skip' }, skipBox, 'Omitir animación');
   const hint = h('p', { class: 'sn-op-hint' }, 'Toca para saltar');
-  const overlay = h('div', { class: `sn-op k-${kind} tier-${t.tier}`, role: 'dialog', 'aria-label': `Abriendo ${OFFERINGS[kind].name}` },
+  const overlay = h('div', { class: `sn-op k-${kind} tier-${t.tier}`, role: 'dialog', tabindex: -1, 'aria-label': `Abriendo ${OFFERINGS[kind].name}` },
     stage.bg, stage.canvas, title, header, rewards, cont, skipLabel, hint);
 
   let phase = '';
@@ -536,6 +533,7 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
   });
   // Arranca cuando el diálogo ya está en la página.
   requestAnimationFrame(() => {
+    overlay.focus({ preventScroll: true });
     stage.start();
     if (skipPref() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) skip();
     else raf = requestAnimationFrame(drive);
