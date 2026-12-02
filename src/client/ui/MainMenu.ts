@@ -7,12 +7,16 @@ import type { Difficulty, GameContent } from '../../sim';
 import { STARTER_DECK } from '../../data/decks';
 import { BIOMES, BIOME_ORDER, type BiomeId } from '../ambient/biomes';
 import type { MapChoice } from '../App';
-import { GAME_VERSION, levelInfo, nextMilestone, xpForLevel, type Profile } from '../meta/profile';
+import { GAME_VERSION, levelInfo, xpForLevel, type Profile } from '../meta/profile';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import baseUrl from '../assets/ui/menu-base.webp';
 import { h } from './dom';
 import { collectionPanel, guardianSheet } from './Collection';
+import { offeringSheet, offeringsPanel, openingScene } from './Offerings';
+import { OFFERING_ORDER, type OfferingKind } from '../../economy/config';
+import { completeChallenge, grantOffering, openOffering, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
 const IW = 941;
@@ -26,7 +30,7 @@ const DIFFICULTIES: { id: Difficulty; name: string; hint: string }[] = [
   { id: 'maestro', name: 'Maestro', hint: 'Construye empujes con tanque y apoyo.' },
 ];
 
-type Tab = 'inicio' | 'coleccion' | 'progresion' | 'misiones' | 'tienda';
+type Tab = 'inicio' | 'coleccion' | 'progresion' | 'misiones' | 'tienda' | 'ofrendas';
 type Modal = 'duelo' | 'ajustes' | 'novedades' | null;
 
 const NAV: { id: Tab; x0: number; x1: number; ready: boolean }[] = [
@@ -69,6 +73,16 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   let sheet: string | null = null;
   let note: string | null = null;
   let noteTimer = 0;
+  /** Inventario (Ofrendas, oro, fragmentos, esencias, reliquias, niveles). */
+  let economy = loadEconomy();
+  const roster = rosterOf(opts.content);
+  /** Ofrenda mostrada en su ficha, y apertura en curso (ya aplicada y guardada). */
+  let offerView: OfferingKind | null = null;
+  let opening: OpeningRecord | null = null;
+  const setEconomy = (e: typeof economy) => {
+    economy = e;
+    saveEconomy(e);
+  };
 
   const frame = h('div', { class: 'menu-frame', style: `background-image:url(${baseUrl})` });
   const content = h('div', { class: 'm-content' });
@@ -91,6 +105,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   const go = (t: Tab) => {
     tab = t;
     sheet = null;
+    offerView = null;
     modal = null;
     render();
   };
@@ -114,7 +129,6 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   function home(): HTMLElement[] {
     const lvl = levelInfo(profile.xp);
     const map = BIOMES[currentMap()];
-    const milestone = nextMilestone(profile.faros);
     const nodes: HTMLElement[] = [];
 
     // Banner: arena seleccionada, con su imagen real.
@@ -134,10 +148,11 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })),
     ));
 
-    // Hito de faros (cofre).
-    nodes.push(h('button', { class: 'm-card m-chest', 'data-fx': 'chest', type: 'button', 'aria-label': `Hito de faros: ${profile.faros} de ${milestone}`, onclick: () => flash(`Te faltan ${milestone - profile.faros} faros para el siguiente hito.`), style: box(700, 932, 888, 1045) },
-      h('span', { class: 'm-card-title small' }, 'Hito de', h('br'), 'Faros'),
-      h('span', { class: 'm-chest-row' }, span(ICONS.crown, 'm-ico'), h('span', {}, `${profile.faros} / ${milestone}`)),
+    // Cofre de la maqueta = inventario de Ofrendas.
+    const owned = economy.offerings.length;
+    nodes.push(h('button', { class: 'm-card m-chest', 'data-fx': 'chest', type: 'button', 'aria-label': `Ofrendas: tienes ${owned}`, onclick: () => go('ofrendas'), style: box(700, 932, 888, 1045) },
+      h('span', { class: 'm-card-title small' }, 'Ofrendas'),
+      h('span', { class: 'm-chest-row' }, span(ICONS.crown, 'm-ico'), h('span', {}, owned ? `${owned} por abrir` : 'Ninguna')),
     ));
 
     // Jugar, Duelo y Arena (botones pintados).
@@ -161,6 +176,24 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   }
 
   function tabContent(): HTMLElement | null {
+    if (tab === 'ofrendas') {
+      return offeringsPanel({
+        content: opts.content, portraits: opts.portraits, economy,
+        onView: (k) => { offerView = k; render(); },
+        onTestGrant: () => {
+          let e = economy;
+          for (const k of OFFERING_ORDER) e = grantOffering(e, k, freshSeed());
+          setEconomy(e);
+          flash('Has recibido una Ofrenda de cada tipo (pruebas).');
+        },
+        onTestChallenges: () => {
+          let e = economy;
+          for (const g of roster) for (let lv = 2; lv <= 15; lv++) e = completeChallenge(e, g.id, lv);
+          setEconomy(e);
+          flash('Desafíos marcados como superados (pruebas).');
+        },
+      }, box(26, 214, 915, 1500));
+    }
     if (tab === 'coleccion') {
       return collectionPanel(opts.content, opts.portraits, STARTER_DECK, box(26, 214, 915, 1500), (id) => { sheet = id; render(); });
     }
@@ -224,6 +257,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
           return;
         }
         profile = opts.onReset();
+        economy = resetEconomy();
         modal = null;
         render();
       });
@@ -295,7 +329,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
 
     for (const n of NAV) {
-      const label = { inicio: 'Inicio', coleccion: 'Colección', progresion: 'Progresión', misiones: 'Misiones', tienda: 'Tienda' }[n.id];
+      const label = { inicio: 'Inicio', coleccion: 'Colección', progresion: 'Progresión', misiones: 'Misiones', tienda: 'Tienda', ofrendas: 'Ofrendas' }[n.id];
       const btn = h('button', { class: 'm-tab' + (tab === n.id && n.id !== 'inicio' ? ' on' : ''), 'data-fx': n.ready ? 'tab' : 'locked', style: box(n.x0, 1512, n.x1, 1654), type: 'button',
         'aria-label': n.ready ? label : `${label} (próximamente)`, 'aria-current': tab === n.id ? 'page' : undefined, onclick: () => go(n.id) });
       if (!n.ready) btn.append(h('span', { class: 'm-tag' }, 'Pronto'));
@@ -303,12 +337,44 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
 
     if (tab === 'coleccion' && sheet) {
-      nodes.push(guardianSheet(opts.content, opts.portraits, STARTER_DECK, sheet, (id) => { sheet = id; render(); }));
+      const flameOf = (id: string) => opts.content.characters[id].flame;
+      nodes.push(guardianSheet(opts.content, opts.portraits, STARTER_DECK, sheet, (id) => { sheet = id; render(); }, {
+        economy,
+        onUpgrade: (id) => {
+          const next = upgradeGuardian(economy, id, flameOf(id));
+          if (next) { setEconomy(next); flash(`${opts.content.characters[id].name} sube al nivel ${next.levels[id]}.`); }
+        },
+        onRelic: (id) => {
+          const next = useRelic(economy, id, flameOf(id), flameOf(id));
+          if (typeof next !== 'string') { setEconomy(next); flash(`Reliquia usada: ${opts.content.characters[id].name} sube al nivel ${next.levels[id]}.`); }
+        },
+      }));
     }
     // Botón ✕ para cerrar cualquier pestaña abierta (vuelve a Inicio). Va fuera del panel para que no se
     // desplace con su contenido.
     if (tab !== 'inicio' && !(tab === 'coleccion' && sheet)) {
       nodes.push(closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel', box(833, 228, 905, 300)));
+    }
+    if (tab === 'ofrendas' && offerView && !opening) {
+      const kind = offerView;
+      const items = economy.offerings.filter((o) => o.kind === kind);
+      nodes.push(offeringSheet(kind, items.length, () => {
+        const item = economy.offerings.find((o) => o.kind === kind);
+        if (!item) return;
+        // Se abre y se guarda ANTES de la animación: la animación solo muestra el resultado.
+        const r = openOffering(economy, item.uid, roster);
+        if ('error' in r) return;
+        setEconomy(r.economy);
+        opening = r.opening;
+        render();
+      }, () => { offerView = null; render(); }));
+    }
+    if (opening) {
+      nodes.push(openingScene(opening, opts.content, opts.portraits, () => {
+        opening = null;
+        if (!economy.offerings.some((o) => o.kind === offerView)) offerView = null;
+        render();
+      }));
     }
     const m = modalContent();
     if (m) {
@@ -326,7 +392,9 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       return;
     }
     if (ev.key !== 'Escape') return;
+    if (opening) return;
     if (modal) modal = null;
+    else if (offerView) offerView = null;
     else if (sheet) sheet = null;
     else if (tab !== 'inicio') tab = 'inicio';
     else return;

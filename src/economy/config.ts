@@ -1,0 +1,132 @@
+/**
+ * Configuración central de la economía de VELARIA: Ofrendas, recompensas, mejoras de Guardianes y conversiones.
+ * Diseño aprobado por el usuario (docs/decisiones.md, "Sistema de Ofrendas"). Escala de cantidades y costes ×3;
+ * las probabilidades no se multiplican. Ningún otro archivo debe repetir estos números.
+ */
+import type { Flame } from '../sim/types';
+
+export type OfferingKind = 'ambar' | 'cobalto' | 'jade' | 'ceniza' | 'primordial' | 'celestial';
+export type CosmeticTier = 'uncommon' | 'special' | 'exclusive';
+
+export interface OfferingDef {
+  kind: OfferingKind;
+  name: string;
+  /** Elemental (de una Llama) o extraordinaria (sin elemento). */
+  tier: 'elemental' | 'extraordinary';
+  /** Solo las elementales. */
+  flame: Flame | null;
+  rarity: 'Especial' | 'Extraordinaria' | 'Mítica';
+  /** Fragmentos de un Guardián (siempre). Rango incluido. */
+  fragments: [number, number];
+  /** Oro (siempre). Rango incluido. */
+  gold: [number, number];
+  /** Esencias: probabilidad independiente y cantidad. */
+  essence: { chance: number; amount: [number, number] };
+  /** Reliquia elemental: probabilidad independiente (0 = nunca). */
+  relicChance: number;
+  /** Cosmético: probabilidad independiente y grupo del que sale. */
+  cosmetic: { chance: number; tier: CosmeticTier };
+  description: string;
+}
+
+/** Elementales: 80 % entre los Guardianes de su Llama, 20 % entre los demás (a partes iguales dentro de cada grupo). */
+export const ELEMENTAL_AFFINITY_CHANCE = 0.8;
+
+const elemental = (kind: OfferingKind, name: string, flame: Flame, description: string): OfferingDef => ({
+  kind, name, tier: 'elemental', flame, rarity: 'Especial',
+  fragments: [24, 42],
+  gold: [900, 1800],
+  essence: { chance: 0.15, amount: [3, 6] },
+  relicChance: 0,
+  cosmetic: { chance: 0.005, tier: 'uncommon' },
+  description,
+});
+
+export const OFFERINGS: Record<OfferingKind, OfferingDef> = {
+  ambar: elemental('ambar', 'Ofrenda de Ámbar', 'amber', 'Forjada con la esencia de la Brasa Eterna.'),
+  cobalto: elemental('cobalto', 'Ofrenda de Cobalto', 'cobalt', 'Forjada con la pureza del Hielo Eterno.'),
+  jade: elemental('jade', 'Ofrenda de Jade', 'jade', 'Una ofrenda viva, tejida con la fuerza del Bosque Eterno.'),
+  ceniza: elemental('ceniza', 'Ofrenda de Ceniza', 'ash', 'Forjada con los restos del Crepúsculo.'),
+  primordial: {
+    kind: 'primordial', name: 'Ofrenda Primordial', tier: 'extraordinary', flame: null, rarity: 'Extraordinaria',
+    fragments: [60, 105],
+    gold: [4500, 9000],
+    essence: { chance: 0.6, amount: [6, 12] },
+    relicChance: 0.01,
+    cosmetic: { chance: 0.03, tier: 'special' },
+    description: 'De origen anterior a los cuatro elementos.',
+  },
+  celestial: {
+    kind: 'celestial', name: 'Ofrenda Celestial', tier: 'extraordinary', flame: null, rarity: 'Mítica',
+    fragments: [120, 180],
+    gold: [12000, 21000],
+    essence: { chance: 1, amount: [12, 21] },
+    relicChance: 0.05,
+    cosmetic: { chance: 0.1, tier: 'exclusive' },
+    description: 'Vinculada al firmamento de Velaria.',
+  },
+};
+
+export const OFFERING_ORDER: OfferingKind[] = ['ambar', 'cobalto', 'jade', 'ceniza', 'primordial', 'celestial'];
+
+export const FLAMES: Flame[] = ['amber', 'cobalt', 'jade', 'ash'];
+
+// ---------- Mejoras de Guardianes ----------
+
+export const MAX_LEVEL = 15;
+
+/** Coste de cada mejora (índice 0 = del nivel 1 al 2). La esencia es la de la Llama del Guardián. */
+export const UPGRADE_COSTS: { fragments: number; gold: number; essence: number }[] = [
+  { fragments: 60, gold: 1500, essence: 0 },
+  { fragments: 75, gold: 2100, essence: 0 },
+  { fragments: 90, gold: 2700, essence: 0 },
+  { fragments: 120, gold: 3600, essence: 3 },
+  { fragments: 165, gold: 4800, essence: 0 },
+  { fragments: 195, gold: 6000, essence: 0 },
+  { fragments: 225, gold: 7500, essence: 3 },
+  { fragments: 270, gold: 9300, essence: 0 },
+  { fragments: 330, gold: 11400, essence: 6 },
+  { fragments: 420, gold: 13800, essence: 0 },
+  { fragments: 495, gold: 16500, essence: 6 },
+  { fragments: 585, gold: 19500, essence: 0 },
+  { fragments: 720, gold: 23100, essence: 9 },
+  { fragments: 870, gold: 27000, essence: 9 },
+];
+
+/** Coste de pasar del nivel `level` al siguiente, o null si ya está al máximo. */
+export const upgradeCost = (level: number): (typeof UPGRADE_COSTS)[number] | null =>
+  level >= 1 && level < MAX_LEVEL ? UPGRADE_COSTS[level - 1] : null;
+
+/** Fragmentos sobrantes de un Guardián al nivel máximo: se convierten en oro. */
+export const FRAGMENT_TO_GOLD = 15;
+
+// ---------- Cosméticos ----------
+
+/**
+ * Compensación por un cosmético repetido. **Cantidad pendiente de decidir por el usuario**: mientras sea null,
+ * cada repetido queda anotado como "compensación pendiente" y se podrá pagar cuando se fije la cantidad.
+ */
+export const DUPLICATE_COSMETIC_COMPENSATION: { gold: number } | null = null;
+
+export interface CosmeticDef {
+  id: string;
+  name: string;
+  tier: CosmeticTier;
+  /** Solo para los poco comunes de las Ofrendas elementales: sale de la Ofrenda de su Llama. */
+  flame?: Flame;
+}
+
+/**
+ * Catálogo **provisional** de cosméticos (no hay tienda ni personalización todavía). Solo existen para que el
+ * sistema funcione de principio a fin; sus nombres y cantidad están pendientes de diseño.
+ */
+export const COSMETICS: CosmeticDef[] = [
+  { id: 'estandarte-ambar', name: 'Estandarte de Ámbar', tier: 'uncommon', flame: 'amber' },
+  { id: 'estandarte-cobalto', name: 'Estandarte de Cobalto', tier: 'uncommon', flame: 'cobalt' },
+  { id: 'estandarte-jade', name: 'Estandarte de Jade', tier: 'uncommon', flame: 'jade' },
+  { id: 'estandarte-ceniza', name: 'Estandarte de Ceniza', tier: 'uncommon', flame: 'ash' },
+  { id: 'marco-primordial', name: 'Marco Primordial', tier: 'special' },
+  { id: 'rastro-primordial', name: 'Rastro de invocación Primordial', tier: 'special' },
+  { id: 'marco-celestial', name: 'Marco Celestial', tier: 'exclusive' },
+  { id: 'aura-celestial', name: 'Aura Celestial', tier: 'exclusive' },
+];

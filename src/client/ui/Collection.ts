@@ -14,6 +14,49 @@ import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import { h } from './dom';
 import { ROLE_NAMES } from './labels';
+import { MAX_LEVEL } from '../../economy/config';
+import { checkUpgrade, levelOf, type Economy } from '../../economy/economy';
+
+/** Progresión del Guardián en la ficha (nivel, fragmentos, mejora y reliquias). */
+export interface SheetProgress {
+  economy: Economy;
+  onUpgrade(id: string): void;
+  onRelic(id: string): void;
+}
+
+const fmtN = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+function progressBlock(c: CharacterDef, p: SheetProgress): HTMLElement {
+  const e = p.economy;
+  const chk = checkUpgrade(e, c.id, c.flame);
+  const level = levelOf(e, c.id);
+  const have = e.fragments[c.id] ?? 0;
+  const relics = e.relics[c.flame];
+  const need = (label: string, has: number, needs: number) =>
+    h('div', { class: 'g-need' + (has >= needs ? ' ok' : '') }, h('span', {}, label), h('span', {}, `${fmtN(has)} / ${fmtN(needs)}`));
+  const box = h('div', { class: 'g-progress' },
+    h('div', { class: 'g-level' }, h('span', { class: 'g-level-num' }, `Nivel ${level}`), h('span', { class: 'm-muted' }, ` / ${MAX_LEVEL}`)));
+  if (chk.maxed || !chk.cost) {
+    box.append(h('p', { class: 'm-muted small' }, 'Nivel máximo. Los fragmentos nuevos de este Guardián se convierten en oro (15 por fragmento).'));
+  } else {
+    const cost = chk.cost;
+    box.append(
+      h('div', { class: 'g-bar' }, h('span', { style: `width:${Math.min(100, (have / cost.fragments) * 100)}%` })),
+      need('Fragmentos', have, cost.fragments),
+      need('Oro', e.gold, cost.gold),
+    );
+    if (cost.essence) box.append(need(`Esencia de ${FLAME_NAMES[c.flame]}`, e.essences[c.flame], cost.essence));
+    box.append(      h('div', { class: 'g-need' + (chk.missing.challenge ? '' : ' ok') }, h('span', {}, `Desafío del nivel ${level + 1}`), h('span', {}, chk.missing.challenge ? 'Pendiente' : 'Superado')),
+    );
+    const actions = h('div', { class: 'g-progress-actions' },
+      h('button', { class: 'btn-primary', type: 'button', disabled: !chk.ok, onclick: () => p.onUpgrade(c.id) }, `Mejorar a nivel ${level + 1}`));
+    if (relics > 0) actions.append(h('button', { class: 'btn-ghost', type: 'button', onclick: () => p.onRelic(c.id) }, `Usar Reliquia de ${FLAME_NAMES[c.flame]} (${relics})`));
+    box.append(actions);
+    if (chk.missing.challenge) box.append(h('p', { class: 'm-muted small' }, 'Los desafíos individuales llegarán pronto.'));
+  }
+  box.append(h('p', { class: 'm-muted small' }, 'El nivel aún no cambia las estadísticas de combate.'));
+  return box;
+}
 
 const CARD_ART = import.meta.glob<string>('../assets/cards/*.webp', { eager: true, import: 'default' });
 const artFor = (id: string, portraits: Portraits): string => CARD_ART[`../assets/cards/${id}.webp`] ?? portraits[id];
@@ -101,7 +144,7 @@ export function collectionPanel(content: GameContent, portraits: Portraits, deck
 }
 
 /** Ficha ampliada de un Guardián. `onGo(null)` la cierra; `onGo(id)` cambia de Guardián. */
-export function guardianSheet(content: GameContent, portraits: Portraits, deck: string[], id: string, onGo: (id: string | null) => void): HTMLElement {
+export function guardianSheet(content: GameContent, portraits: Portraits, deck: string[], id: string, onGo: (id: string | null) => void, progress?: SheetProgress): HTMLElement {
   const c = content.characters[id];
   const n = guardianNumbers(c, content);
   const order = deck.filter((d) => content.characters[d]);
@@ -143,6 +186,7 @@ export function guardianSheet(content: GameContent, portraits: Portraits, deck: 
       svg(FLAME_ICON[c.flame], 'g-ability-ico'),
       h('div', {}, h('h3', {}, c.ui.abilityName), h('p', {}, c.ui.abilityText))),
     stats,
+    progress ? progressBlock(c, progress) : null,
     h('div', { class: 'g-nav' },
       h('button', { class: 'g-arrow', type: 'button', 'aria-label': 'Guardián anterior', 'data-fx': 'tab', onclick: () => go(-1) }, svg(ICON.prev, 'g-ico')),
       h('span', { class: 'g-dots' }, ...order.map((d, i) =>
