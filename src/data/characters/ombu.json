@@ -13,7 +13,7 @@
     "targetsAir": false, "onlyStructures": false
   },
   "abilities": [
-    { "effect": "periodicSummon", "params": { "defId": "retono", "interval": 6, "count": 1 } },
+    { "effect": "periodicSummon", "params": { "defId": "retono", "interval": 7.5, "count": 1 } },
     { "effect": "deathSummon", "params": { "defId": "retono", "count": 3 } }
   ],
   "ui": {
