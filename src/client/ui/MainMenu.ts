@@ -544,6 +544,12 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       if (m) box2.append(m);
       if (noteEl) box2.append(noteEl);
       wideLayer.replaceChildren(box2);
+      // La rueda desplaza la ventana aunque el ratón esté sobre las pestañas de arriba o los márgenes.
+      wideLayer.onwheel = (ev) => {
+        const pn = wideContent;
+        if (!pn || pn.contains(ev.target as Node) || (ev.target as Element).closest('.m-modal')) return;
+        pn.scrollTop += ev.deltaY;
+      };
       wideLayer.classList.add('on');
     } else {
       if (m) nodes.push(m);

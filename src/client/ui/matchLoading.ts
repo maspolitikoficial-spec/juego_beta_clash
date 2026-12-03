@@ -14,9 +14,9 @@ import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import { artFor, FLAME_ICON } from './Collection';
 import { h } from './dom';
-import landscapeUrl from '../assets/ui/paisaje.webp';
-import colLUrl from '../assets/ui/columna-izq.webp';
-import colRUrl from '../assets/ui/columna-der.webp';
+import landscapeUrl from '../assets/ui/paisaje-hd.webp';
+import colLUrl from '../assets/ui/columna-izq-hd.webp';
+import colRUrl from '../assets/ui/columna-der-hd.webp';
 
 /** Diez consejos sobre mecánicas que existen de verdad en el juego. */
 export const LOADING_TIPS = [

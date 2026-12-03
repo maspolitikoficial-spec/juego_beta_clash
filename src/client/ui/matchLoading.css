@@ -187,3 +187,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ld2, .ld2 *, .ld2::before { animation: none !important; }
 }
+/* Fondo ampliado ×4 (Real-ESRGAN): se dibuja suavizado, sin píxeles gruesos */
+.ld2-bg, .ld2-col { image-rendering: auto !important; }

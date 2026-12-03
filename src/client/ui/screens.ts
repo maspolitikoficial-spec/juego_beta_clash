@@ -18,9 +18,9 @@ import { h } from './dom';
 import { divider, icon, plaque, seal, type IconName } from './kit';
 import { fmt, fmtTime } from './format';
 import { STAT_ICONS } from './statIcons';
-import landscapeUrl from '../assets/ui/paisaje.webp';
-import colLUrl from '../assets/ui/columna-izq.webp';
-import colRUrl from '../assets/ui/columna-der.webp';
+import landscapeUrl from '../assets/ui/paisaje-hd.webp';
+import colLUrl from '../assets/ui/columna-izq-hd.webp';
+import colRUrl from '../assets/ui/columna-der-hd.webp';
 
 type Child = Node | string | null | undefined;
 

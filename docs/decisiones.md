@@ -494,3 +494,5 @@ Sin errores de consola en todo el recorrido.
 - **Tienda**: cartel de oferta "−25 %" en los packs de diamantes y oro, con el precio anterior tachado (+25 %). Solo es presentación: lo que se cobra no cambia. Aviso: en la UE, mostrar un "precio anterior" que nunca existió puede considerarse práctica engañosa cuando haya pagos reales.
 - **Abandono al cerrar o recargar** la página en mitad de una partida: se anota y se cobra al volver, igual que el botón "Abandonar" (gratis antes de 30 s).
 - **Estética del salón** (referencia de Progresión) aplicada a Progresión, Misiones, Tienda y a los rótulos de todas las ventanas. En PC esas pestañas se ven a lo ancho. Los iconos exactos de la referencia no se han podido usar: la imagen no llegó como archivo.
+- **Rueda del ratón en PC** (Progresión, Misiones y Tienda a lo ancho): la ventana mide lo que la pantalla y el contenido se desplaza dentro. La rueda funciona también con el ratón sobre las pestañas de arriba o los márgenes.
+- **Fondo de "Buscando partida" y de los menús en alta resolución**: paisaje y columnas ampliados ×4 con Real-ESRGAN (`tools/upscale-ui.py`, archivos `*-hd.webp`).

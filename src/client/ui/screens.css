@@ -805,3 +805,7 @@ button.m-chip.vx-tip-host { cursor: pointer; }
   font: 900 calc(var(--u) * 2.4) var(--vx-body); color: #fff; background: linear-gradient(180deg, #ff6a4a, #c0201a); border-radius: calc(var(--u) * .6); box-shadow: 0 0 0 1px #5a0a06, 0 calc(var(--u) * .4) calc(var(--u) * .8) rgba(0, 0, 0, .5); animation: sh-off 2.4s ease-in-out infinite; }
 @keyframes sh-off { 50% { transform: rotate(12deg) scale(1.08); } }
 .sh-was { color: #d8c8b4 !important; font-size: calc(var(--u) * 3) !important; text-decoration-thickness: 2.5px !important; }
+/* PC a lo ancho: la ventana mide lo que la pantalla y el contenido se desplaza dentro (rueda del ratón) */
+.vx-wide { height: calc(100dvh - 36px) !important; min-height: 0; }
+.vx-wide > .m-panel { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; overflow-y: auto !important; overscroll-behavior: contain; }
+.hall-sky, .hall-col, .hall-sec-body { image-rendering: auto !important; }
