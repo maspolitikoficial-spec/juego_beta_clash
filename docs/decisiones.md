@@ -443,3 +443,9 @@ Cálculo (media por victoria: partida ~30 + 90 % elemental + 8 % Primordial + 2 
 - Oro para llevar un Guardián al nivel 2: 1,6 victorias; al 3: 6; al 4: 17; al 6: 51; al 15: ~600.
 - Los fragmentos tardan parecido (~540 victorias por Guardián para el 15): oro y fragmentos avanzan al mismo ritmo y ninguno sobra.
 - Misiones, Ruta y la tienda no cambian. El oro con el almacén lleno (20–25 / 600–800 / 1.654–1.736) tampoco, porque lo fijó el usuario.
+
+## Apertura de Ofrendas en 2D (decisión del usuario)
+- El usuario pasó 4 vistas de su modelo 3D de la Ofrenda de Ámbar (guardadas en `docs/referencias/ofrendas/modelo-ambar/`). Se intentó recrearlo por código en three.js, pero el usuario prefirió dejar el 3D y animar la imagen 2D oficial.
+- La apertura usa ahora siempre la animación 2D (`stage.ts`, `OpeningStage`) sobre la imagen oficial de cada Ofrenda: altar y runas, levitación con haz de luz, carga, ruptura en pedazos de la propia imagen y recompensas. El 3D queda solo para comparar con `?con3d`.
+- Revisión fotograma a fotograma: el destello de la explosión dejaba la pantalla casi en blanco; se ha acotado (tamaño y opacidad).
+- Pendiente: el usuario envió las 6 Ofrendas en alta calidad como imágenes del chat, pero no llegaron como archivos al proyecto. Hay que adjuntarlas como archivo (PNG) para sustituir las actuales.

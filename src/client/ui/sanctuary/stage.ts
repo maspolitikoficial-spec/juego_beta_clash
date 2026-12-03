@@ -515,8 +515,9 @@ export class OpeningStage extends CanvasLoop {
     const d = this.density;
     shatterImage(this.ps, offeringImage(t.kind), coverOf(t.kind), x, y + s * 0.06, s * 1.12, 1 + t.tier * 0.3);
     this.shake = t.shake;
-    this.ps.add({ kind: 'flash', x, y: y - s * 0.5, life: 0.45 + t.tier * 0.15, size: s * (1.4 + t.tier * 0.7), size1: s * (3 + t.tier * 1.5), color: t.core });
-    this.ps.add({ kind: 'flash', x, y: y - s * 0.5, life: 0.9, size: s * 0.8, size1: s * 2.2, color: t.glow, alpha: 0.8 });
+    // Destello acotado: ilumina el altar sin dejar la pantalla en blanco (revisión fotograma a fotograma).
+    this.ps.add({ kind: 'flash', x, y: y - s * 0.5, life: 0.4 + t.tier * 0.12, size: s * (1.1 + t.tier * 0.4), size1: s * (2 + t.tier * 0.8), color: t.core, alpha: 0.7 });
+    this.ps.add({ kind: 'flash', x, y: y - s * 0.5, life: 0.8, size: s * 0.7, size1: s * 1.8, color: t.glow, alpha: 0.55 });
     // Rayos de luz que salen en todas direcciones (explosión del vídeo, 2,2 s).
     for (let i = 0; i < Math.round((26 + 14 * t.tier) * Math.min(1, d + 0.3)); i++) {
       const a = rand(0, Math.PI * 2);

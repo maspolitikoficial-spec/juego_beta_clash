@@ -645,8 +645,9 @@ export class OpeningScene3D implements OpeningView {
 
 /** ¿Puede este equipo dibujar la apertura en 3D? (si no, se usa la versión 2D). */
 export function canUse3D(): boolean {
-  // `?sin3d` en la dirección fuerza la versión 2D (equipos con problemas de gráficos o para comparar).
-  if (typeof location !== 'undefined' && /[?&]sin3d\b/.test(location.search)) return false;
+  // Decisión del usuario: la apertura es la animación 2D sobre la imagen oficial de cada Ofrenda. El 3D queda solo
+  // para comparar, con `?con3d` en la dirección.
+  if (typeof location === 'undefined' || !/[?&]con3d\b/.test(location.search)) return false;
   try {
     const c = document.createElement('canvas');
     return !!(c.getContext('webgl2') || c.getContext('webgl'));
