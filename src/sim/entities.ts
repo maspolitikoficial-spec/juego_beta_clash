@@ -58,7 +58,7 @@ export function spawnCharacter(world: World, team: Team, def: CharacterDef, pos:
     damage: s.damage,
     attackInterval: s.attackInterval,
     range: s.range,
-    baseMoveSpeed: world.rules.moveSpeeds[s.moveSpeed],
+    baseMoveSpeed: world.rules.moveSpeeds[s.moveSpeed] * s.moveSpeedMultiplier,
     targetsAir: s.targetsAir,
     onlyStructures: s.onlyStructures,
     areaRadius: s.areaRadius,

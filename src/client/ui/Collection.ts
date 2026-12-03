@@ -110,7 +110,7 @@ export function guardianNumbers(c: CharacterDef, content: GameContent) {
     range: melee ? 'Cuerpo' : `${num(s.range)} casillas`,
     targets: s.onlyStructures ? 'Solo faros' : s.targetsAir ? 'Tierra y aire' : 'Tierra',
     interval: `${num(s.attackInterval)} s`,
-    speed: `${SPEED_NAMES[s.moveSpeed]} · ${num(content.rules.moveSpeeds[s.moveSpeed])} cas/s`,
+    speed: `${SPEED_NAMES[s.moveSpeed]} · ${num(content.rules.moveSpeeds[s.moveSpeed] * s.moveSpeedMultiplier)} cas/s`,
     area: s.areaRadius > 0 ? `${num(s.areaRadius)} casillas` : null,
     cost: c.cost,
   };

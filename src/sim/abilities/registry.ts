@@ -3,6 +3,7 @@
  * Los personajes los referencian por id desde sus datos.
  */
 import { burningGround } from './effects/burningGround';
+import { deathFrost } from './effects/deathFrost';
 import { deathSummon } from './effects/deathSummon';
 import { periodicSummon } from './effects/periodicSummon';
 import { stealthLeap } from './effects/stealthLeap';
@@ -15,7 +16,7 @@ import type { EffectDefinition } from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const EFFECTS: EffectDefinition<any>[] = [
-  thresholdPulse, stackingDamage, firstStrike, burningGround, squadHaste, slowAura, periodicSummon, deathSummon, stealthLeap,
+  thresholdPulse, stackingDamage, firstStrike, burningGround, squadHaste, slowAura, periodicSummon, deathSummon, deathFrost, stealthLeap,
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

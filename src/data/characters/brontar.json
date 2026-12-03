@@ -28,11 +28,19 @@
         "knockback": 1.0,
         "maxTriggers": 3
       }
+    },
+    {
+      "effect": "deathFrost",
+      "params": {
+        "radius": 3.0,
+        "multiplier": 0.5,
+        "duration": 3.5
+      }
     }
   ],
   "ui": {
     "abilityName": "Corazón de escarcha",
-    "abilityText": "Cada vez que pierde un 25 % de su vida, libera una onda helada que hace 80 de daño y empuja a los enemigos cercanos.",
+    "abilityText": "Cada vez que pierde un 25 % de su vida, libera una onda helada que hace 80 de daño y empuja a los enemigos cercanos. Al morir, congela a las tropas enemigas cercanas: se mueven y atacan un 50 % más lento durante 3,5 s.",
     "blurb": "Gólem de piedra y hielo que solo ataca estructuras. Lento, caro y casi imparable si nadie le frena."
   }
 }

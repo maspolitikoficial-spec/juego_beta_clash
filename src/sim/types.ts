@@ -36,6 +36,8 @@ export interface CharacterStats {
   /** Alcance de borde a borde, en casillas. */
   range: number;
   moveSpeed: MoveSpeedClass;
+  /** Ajuste fino sobre la clase de velocidad (1 = sin cambio). */
+  moveSpeedMultiplier: number;
   radius: number;
   flying: boolean;
   targetsAir: boolean;
@@ -268,6 +270,7 @@ export type GameEvent =
   | { type: 'rescoldo'; team: Team; energy: number }
   | { type: 'area'; team: Team; pos: Vec; radius: number; sourceDefId: string }
   | { type: 'pulse'; team: Team; pos: Vec; radius: number }
+  | { type: 'frostNova'; team: Team; pos: Vec; radius: number }
   | { type: 'leap'; team: Team; entityId: number; from: Vec; to: Vec }
   | { type: 'zone'; zoneId: number; team: Team; pos: Vec; radius: number }
   | { type: 'phase'; phase: 'double' | 'overtime' }

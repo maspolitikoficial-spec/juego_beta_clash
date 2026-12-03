@@ -532,6 +532,21 @@ export class BattleRenderer {
           this.shake = Math.max(this.shake, 7);
           break;
         }
+        case 'frostNova': {
+          // Último aliento de Brontar: estallido de escarcha, anillo doble y corona de picos de hielo.
+          const x = proj.x(ev.pos.x);
+          const y = proj.y(ev.pos.y);
+          const r = ev.radius * proj.unit;
+          this.fx.ring(x, y, r, 0xbfe6ff, 0.6, 12);
+          this.fx.ring(x, y, r * 0.6, 0x7dd3fc, 0.5, 8);
+          this.combat.melee('slam', x, y, 5, 1.2, 0, 0xe0f2fe);
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            this.combat.spikes(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8 * 0.55, 2, 1.1, [0x7dd3fc, 0xe0f2fe], 10);
+          }
+          this.shake = Math.max(this.shake, 9);
+          break;
+        }
         case 'deploy': {
           // Invocación según la Llama: círculo rúnico y partículas propias del elemento.
           const def = this.content.characters[ev.defId];

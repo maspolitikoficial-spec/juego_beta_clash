@@ -337,3 +337,29 @@ describe('Pira: daño de área al 20 %', () => {
     expect(hb - b.hp).toBeCloseTo(33, 6);
   });
 });
+
+describe('Ajustes del usuario: Brontar, Retoños y Vey', () => {
+  it('Brontar al morir congela a las tropas cercanas: −50 % movimiento y ataque durante 3,5 s', () => {
+    const w = newWorld({ structures: false });
+    const br = place(w, 0, 'brontar', 9, 12);
+    const near = place(w, 1, 'kaelo', 10.5, 12);
+    const far = place(w, 1, 'nerea', 9, 20);
+    const baseInterval = near.attackInterval;
+    dealDamage(w, br, br.hp + 1, { team: 1, sourceId: near.id, empowered: false });
+    step(w);
+    const mods = (e: Entity) => e.modifiers.filter((m) => m.key.startsWith('deathFrost'));
+    expect(mods(near).map((m) => [m.stat, m.multiplier])).toEqual([['moveSpeed', 0.5], ['attackSpeed', 0.5]]);
+    expect(mods(far)).toHaveLength(0);
+    expect(baseInterval).toBe(content.characters.kaelo.stats.attackInterval);
+    run(w, 3.0);
+    expect(mods(near).length).toBe(2);
+    run(w, 0.6);
+    expect(mods(near).length).toBe(0);
+  });
+  it('Retoño hace 44 de daño (+10 %) y Vey se mueve un 10 % más rápido', () => {
+    expect(content.characters.retono.stats.damage).toBe(44);
+    const w = newWorld({ structures: false });
+    const v = place(w, 0, 'vey', 5, 5);
+    expect(v.baseMoveSpeed).toBeCloseTo(content.rules.moveSpeeds.fast * 1.1, 9);
+  });
+});

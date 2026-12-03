@@ -9,6 +9,8 @@ export const StatsSchema = z.object({
   attackInterval: z.number().positive(),
   range: z.number().nonnegative(),
   moveSpeed: MoveSpeed,
+  /** Ajuste fino de la velocidad sobre su clase (1,1 = un 10 % más rápido). */
+  moveSpeedMultiplier: z.number().positive().default(1),
   radius: z.number().positive(),
   flying: z.boolean().default(false),
   targetsAir: z.boolean(),

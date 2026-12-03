@@ -402,3 +402,9 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 - **Gana partidas**: 5, 10, 15, 20 y 25 victorias en cada dificultad (Aprendiz, Guardián, Maestro: 15 misiones). Oro 200 y +100 cada una: 200, 300, 400, 500, 600.
 - Interpretaciones a confirmar: el +25 % se acumula (sobre la anterior, no sobre 400); "hasta 500" no encaja con cinco subidas de 100, se ha usado 200–600 siguiendo la regla de +100.
 - El progreso cuenta desde esta versión (no se suman las partidas anteriores). Pruebas: `tests/missions.test.ts`.
+
+## Ajustes de combate (decisión del usuario)
+- **Brontar — Último aliento helado** (efecto `deathFrost`): al morir congela a las tropas enemigas a 3 casillas: −50 % de movimiento y −50 % de velocidad de ataque durante 3,5 s (modificadores `deathFrost-move` / `deathFrost-attack`; no se acumulan entre sí). Solo tropas: faros y edificios no se mueven y se ha preferido no ralentizar sus disparos (a confirmar con el usuario). Efecto visual propio (`frostNova`: anillo doble y corona de picos de hielo); las tropas afectadas se tiñen de azul.
+- **Retoños de Ombú**: daño 40 → 44 (+10 %).
+- **Vey**: +10 % de velocidad de movimiento (nuevo dato opcional `moveSpeedMultiplier`, 1,1; la ficha de Colección muestra la velocidad real).
+- `npm run balance` antes y después: cambios de pocas centésimas (Vey algo mejor contra Nerea, +0,34 → +0,41; Brontar sin cambios apreciables, su muerte suele llegar ya en los faros). Pruebas en `tests/sim.test.ts`.
