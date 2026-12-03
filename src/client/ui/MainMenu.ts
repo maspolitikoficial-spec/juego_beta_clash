@@ -21,7 +21,7 @@ import { addRouteXp, buyDiamondPack, buyGold, buyOffering, finishSlotWithDiamond
 import { DIAMOND_PACKS, GOLD_PACKS, MISSIONS, NAME_CHANGE, OFFERINGS, OFFERING_DIAMOND_PRICE, ROUTE_REWARDS, routeXpFor, type OfferingKind } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 import { trustedNow } from '../meta/clock';
-import { fmtTime } from './format';
+import { fmt, fmtTime } from './format';
 import { animateOut } from './kit';
 import goldIconUrl from '../assets/offerings/icono-oro.webp';
 import { DIAMOND_URL } from './diamond';
@@ -304,7 +304,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         const r = claimMission(economy, m.id);
         if ('error' in r) { flash('Esa misión ya no se puede reclamar.'); return; }
         setEconomy(r.economy);
-        flash(`¡Misión cumplida! +${r.gold.toLocaleString('es-ES')} de oro.`);
+        flash(`¡Misión cumplida! +${fmt(r.gold)} de oro.`);
       });
     }
     if (tab === 'tienda') {
@@ -360,19 +360,19 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       const kind = 'offering' in b ? b.offering : undefined;
       const done = () => { buying = null; modal = null; render(); };
       if (pack) {
-        return buyConfirm({ title: `${pack.diamonds.toLocaleString('es-ES')} diamantes`, detail: 'Pack de diamantes', test: true, img: DIAMOND_URL,
+        return buyConfirm({ title: `${fmt(pack.diamonds)} diamantes`, detail: 'Pack de diamantes', test: true, img: DIAMOND_URL,
           price: pack.priceEur.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }), onCancel: done,
-          onOk: () => { const next = buyDiamondPack(economy, pack.id); if (next) setEconomy(next); done(); flash(`+${pack.diamonds.toLocaleString('es-ES')} diamantes (compra de prueba).`); } });
+          onOk: () => { const next = buyDiamondPack(economy, pack.id); if (next) setEconomy(next); done(); flash(`+${fmt(pack.diamonds)} diamantes (compra de prueba).`); } });
       }
       if ('gold' in b) {
         const g = GOLD_PACKS.find((x) => x.id === b.gold);
         if (g) {
-          return buyConfirm({ title: `${g.gold.toLocaleString('es-ES')} de oro`, detail: 'Se suma a tu oro', test: false, img: goldIconUrl,
-            price: `${g.diamonds.toLocaleString('es-ES')} diamantes`, onCancel: done,
+          return buyConfirm({ title: `${fmt(g.gold)} de oro`, detail: 'Se suma a tu oro', test: false, img: goldIconUrl,
+            price: `${fmt(g.diamonds)} diamantes`, onCancel: done,
             onOk: () => {
               const r = buyGold(economy, g.id);
               if (r === 'no_diamonds' || !r) { done(); flash('No tienes diamantes suficientes.'); return; }
-              setEconomy(r); done(); flash(`+${g.gold.toLocaleString('es-ES')} de oro.`);
+              setEconomy(r); done(); flash(`+${fmt(g.gold)} de oro.`);
             } });
         }
       }
@@ -452,13 +452,13 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         h('span', { class: 'm-level' }, h('span', { class: 'm-gold' }, `Nv. ${lvl.level}`),
           h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })))),
       // Estadísticas reales en las fichas superiores.
-      chip(508, 562, profile.trophies.toLocaleString('es-ES'), 'Trofeos'),
-      chip(708, 792, economy.diamonds.toLocaleString('es-ES'), 'Diamantes', () => go('tienda')),
-      chip(936, 1012, profile.wins.toLocaleString('es-ES'), 'Victorias'),
+      chip(508, 562, fmt(profile.trophies), 'Trofeos'),
+      chip(708, 792, fmt(economy.diamonds), 'Diamantes', () => go('tienda')),
+      chip(936, 1012, fmt(profile.wins), 'Victorias'),
       // Oro: ficha propia (la maqueta no la trae pintada), bajo las espadas y junto al engranaje.
       h('button', { class: 'm-gold-chip vx-tip-host', type: 'button', 'data-fx': 'coin', 'data-tip': 'Oro', style: box(800, 126, 972, 180),
-        'aria-label': `Oro: ${economy.gold.toLocaleString('es-ES')}`, onclick: () => go('tienda') },
-        h('img', { class: 'm-gold-ico', src: goldIconUrl, alt: '' }), h('span', { class: 'm-chip-value' }, economy.gold.toLocaleString('es-ES'))),
+        'aria-label': `Oro: ${fmt(economy.gold)}`, onclick: () => go('tienda') },
+        h('img', { class: 'm-gold-ico', src: goldIconUrl, alt: '' }), h('span', { class: 'm-chip-value' }, fmt(economy.gold))),
       // Buzón (novedades) y ajustes.
       hotspot(box(20, 118, 96, 186), 'Novedades de la versión', () => {
         modal = 'novedades';
@@ -528,7 +528,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       m.querySelector('.m-modal-box')?.append(closeButton('Cerrar', closeModal, 'm-close-modal'));
       nodes.push(m);
     }
-    if (note) nodes.push(h('div', { class: 'm-note', role: 'status' }, note));
+    // Los avisos no se dibujan encima de una apertura o de la escena de la Ruta (taparían sus botones).
+    if (note && !opening && !routeReveal) nodes.push(h('div', { class: 'm-note', role: 'status' }, note));
     content.replaceChildren(...nodes);
     // Fondo del mundo con la arena elegida y, en pantallas anchas, alas con datos reales.
     backdrop.style.setProperty('--scene', `url(${BIOMES[currentMap()].image})`);

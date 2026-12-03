@@ -113,7 +113,7 @@ export class CombatFx {
           const a = (i / 6) * Math.PI * 2;
           const leaf = new Graphics().ellipse(0, -R * 0.42, R * 0.14, R * 0.32).stroke({ width: 3, color: i % 2 ? c2 : c1 });
           leaf.rotation = a;
-          g.addChild(leaf);
+          outer.addChild(leaf); // en PixiJS v8 un Graphics no puede tener hijos: las hojas van en el contenedor
         }
         break;
       case 'ash': // pentagrama y ojo
@@ -129,7 +129,7 @@ export class CombatFx {
         }
         break;
     }
-    outer.addChild(g);
+    outer.addChildAt(g, 0);
     outer.blendMode = 'add';
     outer.position.set(x, y);
     this.sigils.addChild(outer);

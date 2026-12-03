@@ -204,11 +204,14 @@ export function guardianSheet(content: GameContent, portraits: Portraits, deck: 
     else if (ev.key === 'ArrowRight') go(1);
   });
   // Deslizar con el dedo para pasar de Guardián.
+  // Solo gestos claramente horizontales: al bajar por la ficha con el dedo algo torcido no se cambia de Guardián.
   let sx = 0;
-  sheet.addEventListener('touchstart', (ev) => { sx = ev.touches[0].clientX; }, { passive: true });
+  let sy = 0;
+  sheet.addEventListener('touchstart', (ev) => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, { passive: true });
   sheet.addEventListener('touchend', (ev) => {
     const dx = ev.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+    const dy = ev.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1);
   });
   requestAnimationFrame(() => sheet.focus({ preventScroll: true }));
   const wrap = h('div', { class: 'm-modal g-sheet-wrap', onclick: (ev: Event) => { if (ev.target === wrap) onGo(null); } }, sheet);

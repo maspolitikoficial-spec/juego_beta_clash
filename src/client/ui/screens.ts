@@ -16,11 +16,10 @@ import { offeringUrl } from './sanctuary/offering';
 import { artFor } from './Collection';
 import { h } from './dom';
 import { divider, icon, plaque, seal, type IconName } from './kit';
-import { fmtTime } from './format';
+import { fmt, fmtTime } from './format';
 
 type Child = Node | string | null | undefined;
-/** Cifras con punto de millar también en 4 dígitos (5.000), como en la Colección. */
-const fmt = (n: number): string => (Math.abs(n) >= 1000 && Math.abs(n) < 10000 ? `${Math.trunc(n / 1000)}.${String(Math.abs(n) % 1000).padStart(3, '0')}` : n.toLocaleString('es-ES'));
+
 
 /** Panel de pestaña con ambientación propia. */
 export function screenPanel(scene: string, style: string, title: string, sub: string | undefined, ...children: Child[]): HTMLElement {

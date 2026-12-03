@@ -39,6 +39,14 @@ export async function loadImageTexture(url: string): Promise<Texture> {
   img.decoding = 'async';
   img.src = url;
   await img.decode();
+  // Mapa de bits ya decodificado: PixiJS lo sube directo (con un <img> avisaba y lo copiaba a un lienzo).
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return Texture.from(await createImageBitmap(img));
+    } catch {
+      /* navegadores antiguos: se usa la imagen tal cual */
+    }
+  }
   return Texture.from(img);
 }
 

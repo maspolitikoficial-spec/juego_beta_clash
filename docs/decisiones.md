@@ -449,3 +449,22 @@ Cálculo (media por victoria: partida ~30 + 90 % elemental + 8 % Primordial + 2 
 - La apertura usa ahora siempre la animación 2D (`stage.ts`, `OpeningStage`) sobre la imagen oficial de cada Ofrenda: altar y runas, levitación con haz de luz, carga, ruptura en pedazos de la propia imagen y recompensas. El 3D queda solo para comparar con `?con3d`.
 - Revisión fotograma a fotograma: el destello de la explosión dejaba la pantalla casi en blanco; se ha acotado (tamaño y opacidad).
 - Pendiente: el usuario envió las 6 Ofrendas en alta calidad como imágenes del chat, pero no llegaron como archivos al proyecto. Hay que adjuntarlas como archivo (PNG) para sustituir las actuales.
+
+## Revisión completa del juego (recorrido de todas las opciones)
+Recorrido automático en móvil, PC y móvil girado:
+- Abrir y cerrar cada ventana con X, Escape, botón y toque fuera.
+- Todas las pestañas, la ficha con sus flechas y el gesto de deslizar.
+- Reclamar misiones e hitos de la Ruta.
+- Comprar packs, oro y Ofrendas (también con el almacén lleno).
+- Santuario: tres altares, "Abrir ya", apertura e historial.
+- Partida: tocar y arrastrar cartas, pausa con Escape, abandonar, victoria y derrota.
+- Además, 880 clics al azar con 4 partidas seguidas.
+
+Arreglos:
+- El aviso "Altar terminado" tapaba el botón Continuar de la apertura: los avisos ya no se pintan encima de aperturas ni de la escena de la Ruta.
+- Las cifras de 4 dígitos salían sin punto de millar en algunas fichas (5000 → 5.000): un único formato en todo el menú.
+- El círculo de invocación de Jade metía las hojas dentro de un dibujo, algo que PixiJS v8 va a dejar de admitir (aviso en consola). Corregido.
+- Carga de imágenes del campo sin copia intermedia (aviso de PixiJS).
+- Deslizar en la ficha: solo cambia de Guardián con un gesto claramente horizontal (antes, bajar con el dedo algo torcido pasaba de Guardián).
+
+Sin errores de consola en todo el recorrido.
