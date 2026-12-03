@@ -809,3 +809,10 @@ button.m-chip.vx-tip-host { cursor: pointer; }
 .vx-wide { height: calc(100dvh - 36px) !important; min-height: 0; }
 .vx-wide > .m-panel { flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; overflow-y: auto !important; overscroll-behavior: contain; }
 .hall-sky, .hall-col, .hall-sec-body { image-rendering: auto !important; }
+/* Fuentes como en la referencia de Progresión: rótulos en capitales grabadas (Cinzel), cifras y nombres en Alegreya */
+.hc-label, .pg3-crest-l, .pg3-kicker, .hall-sec-title span { font-family: var(--vx-display) !important; }
+.hc-label { font-weight: 700 !important; letter-spacing: .08em; }
+.pg3-pennant b, .pg3-xp b, .hc-num, .pg3-name, .pg3-crest-n { font-family: var(--vx-title) !important; }
+.pg3-pennant b { font-weight: 800; }
+.pg3-rules li { font-family: var(--vx-title); }
+.hall-title-sub span { font-family: var(--vx-title); font-style: italic; }
