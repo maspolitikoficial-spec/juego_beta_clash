@@ -612,3 +612,21 @@ button.m-chip.vx-tip-host { cursor: pointer; }
 @media (hover: hover) { .m-gold-chip:hover { filter: brightness(1.12); } }
 .m-gold-ico { position: absolute; left: -2.4cqw; top: 50%; transform: translateY(-50%); width: 8.4cqw; height: 8.4cqw; object-fit: contain; image-rendering: pixelated;
   filter: drop-shadow(0 .3cqw 0 rgba(26, 11, 3, .8)) drop-shadow(0 0 1cqw rgba(255, 200, 90, .45)); }
+@media (max-height: 480px) {
+  .vx-result { margin-top: 18px; }
+  .overlay .panel.vx-result { padding: 30px 10px 8px !important; gap: 4px !important; width: min(100%, 420px) !important; }
+  .rs-crest { top: -26px; width: 52px; height: 52px; margin-left: -26px; }
+  .rs-emblem { width: 48px; height: 48px; }
+  .rs-emblem .vx-ico { width: 26px; height: 26px; }
+  .rs-rays { inset: -30px; }
+  .result-title { font-size: 22px !important; }
+  .rs-reason, .rs-route { display: none !important; }
+  .result-stats { grid-template-columns: repeat(4, 1fr) !important; gap: 4px !important; }
+  .result-stats dt { font-size: 7.5px !important; letter-spacing: .04em !important; }
+  .result-stats dt .vx-ico { display: none; }
+  .result-stats dd { font-size: 14px !important; }
+  .result-offering img { width: 28px !important; height: 28px !important; }
+  .result-offering { font-size: 13px !important; }
+  .result .actions button { font-size: 13px !important; min-height: 2.2em; }
+  .vx-pause .vx-plaque-sub, .pause-note { display: none; }
+}
