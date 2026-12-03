@@ -65,7 +65,7 @@ function progressBlock(c: CharacterDef, p: SheetProgress): HTMLElement {
 const CARD_ART = import.meta.glob<string>('../assets/cards/*.webp', { eager: true, import: 'default' });
 export const artFor = (id: string, portraits: Portraits): string => CARD_ART[`../assets/cards/${id}.webp`] ?? portraits[id];
 
-const FLAME_ICON: Record<Flame, string> = {
+export const FLAME_ICON: Record<Flame, string> = {
   amber: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb02e" stroke="#7a2400" stroke-width="1.4" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9Z"/><path fill="#ffe7a3" d="M12 13c1 1.5 2.5 2.5 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.5 1.5-2.5 2.5-4.5Z"/></svg>',
   cobalt: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10.5l3.4.8L5.3 14.6M21 13.5l-3.4-.8 1.1-3.3M3 13.5l3.4-.8-1.1-3.3M21 10.5l-3.4.8 1.1 3.3"/></g></svg>',
   jade: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#6ee26b" stroke="#14532d" stroke-width="1.4" d="M12 21c-5-3-7-8-4-13 2-3 5-5 8-6 1 4 2 9-1 13-1 2-2 4-3 6Z"/><path fill="none" stroke="#14532d" stroke-width="1.4" d="M12 21c0-5 1-9 3-13"/></svg>',

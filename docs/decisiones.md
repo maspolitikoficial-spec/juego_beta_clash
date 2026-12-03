@@ -468,3 +468,29 @@ Arreglos:
 - Deslizar en la ficha: solo cambia de Guardián con un gesto claramente horizontal (antes, bajar con el dedo algo torcido pasaba de Guardián).
 
 Sin errores de consola en todo el recorrido.
+
+## Consolidación tras la auditoría (decisiones del usuario)
+- **Aliento del Dragón**: daño base **20 %** de la vida máxima (Ámbar 1 %, Ceniza 2 %, Cobalto 6 %, Jade 8 %). Confirmado por el usuario; sustituye al 40 % anterior.
+- **Tiempo de apertura de Ofrendas**: se mantiene X = 3 h (elementales), 3X Primordial y 5X Celestial.
+- **Equilibrio** (el usuario autorizó tocar lo necesario). `npm run meta` (180 partidas) antes → después:
+
+| Guardián | Cambio | % en bando ganador antes | después |
+|---|---|---|---|
+| Brontar | coste 6 → 5 (también pedido expresamente por el usuario) | 41 % | 50 % |
+| Ombú | un Retoño cada 6 s → 7,5 s | 56 % | 51 % |
+| Nerea | daño 210 → 196 (−7 %) | 55 % | 53 % |
+| Vey | vida 760 → 900 (+18 %) | 45 % | 46 % |
+| Kaelo | vida 1.700 → 1.900 (+12 %) | 44 % | 46 % |
+| Pira | sin cambios | 52 % | 51 % |
+
+  Rango total: 41–56 % → 46–53 %. Victorias por lado: 100/80 → 89/91 (sin sesgo). Con 180 partidas el margen de error ronda ±3 puntos: Vey y Kaelo quedan algo bajos y se revisarán con más partidas.
+- **Pantalla "Buscando partida"** (`ui/matchLoading.ts` y `.css`; referencia `docs/referencias/carga/pantalla-de-carga.webp`):
+  - Composición: logotipo, cinta, dos perfiles con VS, tres cartas por jugador con el emblema de su Llama, la arena real de la partida, barra de 0 a 100 % y un consejo (10 consejos de mecánicas reales).
+  - Datos: el jugador lleva sus 3 Guardianes más usados (o el orden del mazo si aún no hay datos). El rival de la IA tiene nombre y avatar al azar, nivel según la dificultad y como cartas las de su mano inicial real.
+  - Carga: unos 5 s. La partida se prepara detrás, en pausa, y la barra no pasa del 95 % hasta que está lista.
+  - Partidas en línea: no existen todavía; la pantalla ya recibe los datos de cada lado como parámetro.
+  - Disposición por espacio real: apaisada (la referencia), vertical ancha (tablet) y vertical estrecha (móvil, escalonada).
+  - Probada en 1920×1080, 2560×1440, 3840×2160, 3440×1440, tablet 1180×820 y 820×1180, y móviles de 360×640, 393×852, 430×932 y girado, con densidades 1, 2 y 3.
+- **Tienda**: cartel de oferta "−25 %" en los packs de diamantes y oro, con el precio anterior tachado (+25 %). Solo es presentación: lo que se cobra no cambia. Aviso: en la UE, mostrar un "precio anterior" que nunca existió puede considerarse práctica engañosa cuando haya pagos reales.
+- **Abandono al cerrar o recargar** la página en mitad de una partida: se anota y se cobra al volver, igual que el botón "Abandonar" (gratis antes de 30 s).
+- **Estética del salón** (referencia de Progresión) aplicada a Progresión, Misiones, Tienda y a los rótulos de todas las ventanas. En PC esas pestañas se ven a lo ancho. Los iconos exactos de la referencia no se han podido usar: la imagen no llegó como archivo.

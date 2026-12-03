@@ -12,13 +12,15 @@ import { BattleRenderer } from './render/BattleRenderer';
 import type { Portraits } from './render/portraits';
 import { BattleHud } from './ui/BattleHud';
 import { h } from './ui/dom';
-import { loadProfile, penalizeTrophies, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
+import { levelInfo, loadProfile, penalizeTrophies, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
 import { freshSeed, loadEconomy, saveEconomy } from './meta/economy';
 import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, abandonPenalty, recordMissionMatch, rollWinOffering, trophyDelta, trophyPerformance, settleWinGold, swapWinOffering } from '../economy/economy';
 import { OFFERING_ORDER, type OfferingKind } from '../economy/config';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
-import { battleBackdrop, loadingScreen } from './ui/battleScreens';
+import { battleBackdrop } from './ui/battleScreens';
+import { matchLoading, RIVAL_NAMES, type LoadingSide, type LoadingView } from './ui/matchLoading';
+import './ui/matchLoading.css';
 import { icon, plaque } from './ui/kit';
 
 const PREFS_KEY = 'velaria.prefs';
@@ -63,6 +65,15 @@ function savePrefs(prefs: Prefs): void {
   }
 }
 
+const ABANDON_KEY = 'velaria.abandon';
+const clearAbandon = (): void => {
+  try {
+    localStorage.removeItem(ABANDON_KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
+};
+
 export class App {
   private session: GameSession | null = null;
   private hud: BattleHud | null = null;
@@ -74,6 +85,32 @@ export class App {
   private resultShown = false;
   /** Usos de cada Guardián en la partida en curso (se guardan al terminar). */
   private uses: Record<string, number> = {};
+  /** Pantalla de carga en curso (la partida espera en pausa detrás). */
+  private loading: LoadingView | null = null;
+
+  /** Perfil del jugador para la carga: nombre, nivel, avatar (su Guardián más usado) y sus 3 más usados. */
+  private playerSide(): LoadingSide {
+    const lvl = levelInfo(this.profile.xp);
+    const uses = loadEconomy().uses;
+    const ranked = [...STARTER_DECK].sort((a, b) => (uses[b] ?? 0) - (uses[a] ?? 0) || STARTER_DECK.indexOf(a) - STARTER_DECK.indexOf(b));
+    // Sin estadísticas suficientes, el orden del mazo actual.
+    const cards = ranked.slice(0, 3);
+    return { name: this.profile.name, level: lvl.level, frac: lvl.into / lvl.needed, avatar: cards[0], cards };
+  }
+
+  /** Rival de la IA: nombre y avatar al azar; nivel acorde con la dificultad. Sus cartas llegan con la partida. */
+  private rivalSide(): LoadingSide {
+    const me = levelInfo(this.profile.xp).level;
+    const off = { aprendiz: -1, guardian: 0, maestro: 2 }[this.prefs.difficulty] + Math.floor(Math.random() * 2);
+    const pool = STARTER_DECK.filter((id) => id !== this.playerSide().avatar);
+    return {
+      name: RIVAL_NAMES[Math.floor(Math.random() * RIVAL_NAMES.length)],
+      level: Math.max(1, me + off),
+      frac: 0.2 + Math.random() * 0.6,
+      avatar: pool[Math.floor(Math.random() * pool.length)],
+      cards: null,
+    };
+  }
   /** Tropas enemigas eliminadas y propias perdidas en la partida en curso (estadísticas del perfil). */
   private kills = 0;
   private unitsLost = 0;
@@ -88,6 +125,29 @@ export class App {
   ) {
     this.renderer = new BattleRenderer(app, content, this.prefs.reducedEffects, mapTextures, spriteTextures);
     app.ticker.add((t) => this.frame(t.deltaMS / 1000));
+    // Abandono al cerrar o recargar la página en mitad de una partida: se anota y se cobra al volver (como pulsar
+    // "Abandonar": gratis antes de 30 s; después, 5–20 trofeos).
+    try {
+      const owed = Number(localStorage.getItem(ABANDON_KEY) ?? 0);
+      localStorage.removeItem(ABANDON_KEY);
+      if (owed > 0) this.profile = penalizeTrophies(this.profile, owed);
+    } catch {
+      /* sin almacenamiento */
+    }
+    // Se anota al ocultarse la página (en el móvil cerrar la pestaña no siempre avisa) y se borra si el jugador vuelve
+    // a la partida, si termina o si abandona desde el menú de pausa.
+    const note = () => {
+      if (!this.session || this.session.ended || this.loading) return;
+      try {
+        const cost = this.abandonCost();
+        if (cost > 0) localStorage.setItem(ABANDON_KEY, String(cost));
+      } catch {
+        /* sin almacenamiento */
+      }
+    };
+    window.addEventListener('pagehide', note);
+    window.addEventListener('beforeunload', note);
+    document.addEventListener('visibilitychange', () => (document.hidden ? note() : clearAbandon()));
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.session && !this.session.ended) this.pause(true);
     });
@@ -136,14 +196,33 @@ export class App {
     this.settlePending();
     this.teardownBattle();
     const mapId = this.prefs.map === 'aleatorio' ? BIOME_ORDER[Math.floor(Math.random() * BIOME_ORDER.length)] : this.prefs.map;
-    // 1) Pantalla de carga inmediata: el jugador ve que su toque ha funcionado (con la arena que se prepara).
-    this.root.replaceChildren(h('main', { class: 'battle vx-shell' }, battleBackdrop(BIOMES[mapId].image), loadingScreen(BIOMES[mapId])));
-    // 2) El trabajo pesado (mapa HD-2D, figuras) se hace en el siguiente fotograma, cuando la carga ya se ve.
+    // 1) Pantalla "Buscando partida" inmediata, con los datos reales: perfil, cartas más usadas y arena asignada.
+    const view = matchLoading({
+      content: this.content, portraits: this.portraits, map: BIOMES[mapId],
+      me: this.playerSide(), rival: this.rivalSide(),
+      onDone: () => {
+        this.loading = null;
+        if (this.session) this.session.paused = false;
+      },
+    });
+    this.loading = view;
+    this.root.replaceChildren(h('main', { class: 'battle vx-shell' }, battleBackdrop(BIOMES[mapId].image)), view.el);
+    // 2) La partida se prepara DETRÁS de la carga (en el siguiente fotograma, cuando la carga ya se ve) y espera
+    // en pausa hasta que la barra termine.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       try {
         this.buildBattle(mapId);
+        if (this.session) {
+          this.session.paused = true;
+          // Cartas del rival: las de su mano inicial (las que de verdad va a jugar primero).
+          view.setCards(1, this.session.world.players[1].hand.slice(0, 3));
+        }
+        this.root.append(view.el);
+        view.ready();
       } catch (err) {
         console.error(err);
+        this.loading = null;
+        view.el.remove();
         this.showFatal('No se pudo preparar la partida.', err);
       }
     }));
@@ -202,6 +281,7 @@ export class App {
   }
 
   private teardownBattle(): void {
+    clearAbandon();
     this.input?.destroy();
     this.input = null;
     this.session = null;
@@ -210,7 +290,7 @@ export class App {
   }
 
   private pause(on: boolean): void {
-    if (!this.session || !this.stageEl) return;
+    if (!this.session || !this.stageEl || this.loading) return;
     this.session.paused = on;
     this.stageEl.querySelector('.overlay.pause')?.remove();
     if (!on) return;
@@ -262,6 +342,7 @@ export class App {
     this.hud?.update(s.world, events);
     if (s.ended && !this.resultShown && s.world.result) {
       this.resultShown = true;
+      clearAbandon();
       this.input?.destroy();
       this.renderer.setPreview(null);
       const result = s.world.result;

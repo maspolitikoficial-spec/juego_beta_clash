@@ -144,6 +144,9 @@ export function missionsScreen(economy: Economy, difficulties: { id: Difficulty;
 }
 
 // ───────────── Tienda: bazar de diamantes y Ofrendas ─────────────
+/** Oferta de la tienda (decisión del usuario): todo se muestra con −25 % y, tachado, el precio con un 25 % más.
+ * Solo es presentación: los precios que se cobran son los de config.ts. */
+const SHOP_WAS = 1.25;
 const eur = (n: number): string => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 export const diamondImg = (cls = ''): HTMLElement => h('img', { class: `vx-diamond ${cls}`.trim(), src: DIAMOND_URL, alt: '' });
 
@@ -156,7 +159,9 @@ export function shopScreen(o: { economy: Economy; style: string; goldIcon: strin
       bonus > 0 ? h('span', { class: 'sh-bonus' }, i === DIAMOND_PACKS.length - 1 ? `Mejor valor · +${bonus} %` : `+${bonus} %`) : null,
       h('span', { class: 'sh-pile', 'aria-hidden': 'true' }, ...Array.from({ length: i + 1 }, () => diamondImg())),
       h('b', { class: 'sh-amount vx-num' }, fmt(p.diamonds)), h('span', { class: 'vx-label' }, 'Diamantes'),
-      h('button', { class: 'vx-btn buy', type: 'button', 'data-fx': 'gold', 'data-pack': p.id, onclick: () => o.onPack(p.id) }, eur(p.priceEur)));
+      h('span', { class: 'sh-was' }, eur(Math.round(p.priceEur * SHOP_WAS * 100) / 100)),
+      h('button', { class: 'vx-btn buy', type: 'button', 'data-fx': 'gold', 'data-pack': p.id, onclick: () => o.onPack(p.id) }, eur(p.priceEur)),
+      h('span', { class: 'sh-off' }, '−25 %'));
   });
   const offers = OFFERING_ORDER.map((k, i) => {
     const price = OFFERING_DIAMOND_PRICE[k];
@@ -174,8 +179,10 @@ export function shopScreen(o: { economy: Economy; style: string; goldIcon: strin
       bonus > 0 ? h('span', { class: 'sh-bonus' }, i === GOLD_PACKS.length - 1 ? `Mejor valor · +${bonus} %` : `+${bonus} %`) : null,
       h('span', { class: 'sh-pile', 'aria-hidden': 'true' }, ...Array.from({ length: i + 1 }, () => h('img', { class: 'sh-coin', src: o.goldIcon, alt: '' }))),
       h('b', { class: 'sh-amount gold vx-num' }, fmt(p.gold)), h('span', { class: 'vx-label' }, 'Oro'),
+      h('span', { class: 'sh-was' }, diamondImg('sm'), fmt(Math.round(p.diamonds * SHOP_WAS))),
       h('button', { class: 'vx-btn primary', type: 'button', 'data-fx': 'gold', 'data-gold': p.id, disabled: e.diamonds < p.diamonds, title: e.diamonds < p.diamonds ? `Te faltan ${p.diamonds - e.diamonds} diamantes` : undefined, onclick: () => o.onGold(p.id) },
-        diamondImg('sm'), h('span', { class: 'vx-num' }, fmt(p.diamonds))));
+        diamondImg('sm'), h('span', { class: 'vx-num' }, fmt(p.diamonds))),
+      h('span', { class: 'sh-off' }, '−25 %'));
   });
   const cats: [IconName, string][] = [['palette', 'Aspectos'], ['tower', 'Faros'], ['sparkles', 'Efectos'], ['banner', 'Emblemas']];
   return screenPanel('market', o.style, 'Bazar de Velaria', 'Diamantes y Ofrendas',

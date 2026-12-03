@@ -8,7 +8,7 @@
   "cost": 3,
   "count": 1,
   "stats": {
-    "hp": 860, "damage": 260, "attackInterval": 1.5, "range": 0.5,
+    "hp": 900, "damage": 260, "attackInterval": 1.5, "range": 0.5,
     "moveSpeed": "fast", "moveSpeedMultiplier": 1.1, "radius": 0.4, "flying": false,
     "targetsAir": false, "onlyStructures": false
   },
