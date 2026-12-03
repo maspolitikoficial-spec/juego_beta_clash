@@ -14,7 +14,7 @@ import { BattleHud } from './ui/BattleHud';
 import { h } from './ui/dom';
 import { loadProfile, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
 import { freshSeed, loadEconomy, saveEconomy } from './meta/economy';
-import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, recordMissionMatch, rollWinOffering, settleWinGold, swapWinOffering } from '../economy/economy';
+import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, recordMissionMatch, rollWinOffering, trophyDelta, trophyPerformance, settleWinGold, swapWinOffering } from '../economy/economy';
 import { OFFERING_ORDER, type OfferingKind } from '../economy/config';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
@@ -74,6 +74,9 @@ export class App {
   private resultShown = false;
   /** Usos de cada Guardián en la partida en curso (se guardan al terminar). */
   private uses: Record<string, number> = {};
+  /** Tropas enemigas eliminadas y propias perdidas en la partida en curso (estadísticas del perfil). */
+  private kills = 0;
+  private unitsLost = 0;
 
   constructor(
     private readonly root: HTMLElement,
@@ -152,6 +155,8 @@ export class App {
     this.session = new GameSession({ content: this.content, difficulty: this.prefs.difficulty, playerDeck: deck, aiDeck: deck, mapEvent: BIOMES[mapId].mapEvent ?? null });
     this.resultShown = false;
     this.uses = {};
+    this.kills = 0;
+    this.unitsLost = 0;
     this.renderer.reset(BIOMES[mapId]);
 
     this.hud = new BattleHud(this.content, this.portraits, {
@@ -229,7 +234,13 @@ export class App {
     const events = s.update(dt);
     // Usos de cada Guardián (desafíos individuales): cada carta propia jugada cuenta 1 (las invocaciones, como los
     // Retoños de Ombú, no cuentan).
-    for (const ev of events) if (ev.type === 'deploy' && ev.team === 0 && !this.content.characters[ev.defId]?.token) this.uses[ev.defId] = (this.uses[ev.defId] ?? 0) + 1;
+    for (const ev of events) {
+      if (ev.type === 'deploy' && ev.team === 0 && !this.content.characters[ev.defId]?.token) this.uses[ev.defId] = (this.uses[ev.defId] ?? 0) + 1;
+      else if (ev.type === 'death' && ev.kind === 'unit') {
+        if (ev.team === 1) this.kills++;
+        else if (!this.content.characters[ev.defId]?.token) this.unitsLost++;
+      }
+    }
     this.renderer.render(s.world, s.paused ? 0 : s.alpha, events, s.paused ? 0 : dt);
     this.hud?.update(s.world, events);
     if (s.ended && !this.resultShown && s.world.result) {
@@ -237,12 +248,19 @@ export class App {
       this.input?.destroy();
       this.renderer.setPreview(null);
       const result = s.world.result;
-      const rec = recordMatch(this.profile, result);
+      const rules = s.world.rules;
+      const maxSeconds = rules.matchDuration + rules.overtimeDuration;
+      // Trofeos según la actuación: rapidez, faros apagados y daño recibido (media de las tres).
+      const trophies = trophyDelta(result, trophyPerformance(result, s.world.time, maxSeconds));
+      const before = this.profile.trophies;
+      const rec = recordMatch(this.profile, result, { seconds: s.world.time, kills: this.kills, unitsLost: this.unitsLost, trophies });
+      const trophyChange = rec.profile.trophies - before;
+      this.kills = 0;
+      this.unitsLost = 0;
       this.profile = rec.profile;
       // La misma experiencia de la Vigilia avanza la Ruta de Velaria (contador propio, aparte del nivel de cuenta).
       // Oro según lo bien que se jugó y usos de cada Guardián (desafíos), guardados a la vez.
-      const rules = s.world.rules;
-      const gold = matchGold(result, matchPerformance(result, s.world.time, rules.matchDuration + rules.overtimeDuration));
+      const gold = matchGold(result, matchPerformance(result, s.world.time, maxSeconds));
       let eco = applyMatch(addRouteXp(loadEconomy(), rec.routeXp), gold, this.uses);
       // Victoria: una Ofrenda (90 % elemental, 8 % Primordial, 2 % Celestial). Con el almacén lleno, el jugador elige
       // su oro o cambiarla por una del almacén (si no elige, al salir se queda el oro).
@@ -258,7 +276,7 @@ export class App {
       eco = recordMissionMatch(eco, deploys, result.winner === 0, s.difficulty);
       saveEconomy(eco);
       this.uses = {};
-      const reward = { xp: rec.xp, levelUp: rec.levelUp, gold, offering };
+      const reward = { xp: rec.xp, levelUp: rec.levelUp, gold, offering, trophies: trophyChange };
       setTimeout(() => {
         if (this.session !== s || !this.stageEl) return;
         const fullStorage = offering && !offering.stored ? {

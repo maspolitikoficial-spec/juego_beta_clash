@@ -12,7 +12,7 @@
 import { Rng } from '../sim/core/rng';
 import type { Flame, MatchResult } from '../sim/types';
 import {
-  CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
+  CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, OFFERING_DIAMOND_DROP, OFFERING_DIAMOND_PRICE, DIAMOND_PACKS, TROPHIES, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
   MISSIONS, MISSION_DIFFICULTIES, OFFERING_SLOTS, OFFERING_STORAGE_CAP, type Mission, type MissionDifficulty, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
@@ -28,6 +28,7 @@ export interface OfferingItem {
 export type Reward =
   | { type: 'fragments'; guardian: string; amount: number; /** Parte convertida en oro por estar al nivel 15. */ convertedGold: number }
   | { type: 'gold'; amount: number }
+  | { type: 'diamonds'; amount: number }
   | { type: 'essence'; flame: Flame; amount: number }
   | { type: 'relic'; flame: Flame }
   | { type: 'cosmetic'; id: string; duplicate: boolean; compensationGold: number; compensationPending: boolean };
@@ -41,6 +42,8 @@ export interface OpeningRecord {
 export interface Economy {
   version: 1;
   gold: number;
+  /** Diamantes: moneda de la tienda (packs) que compra Ofrendas y cambios de nombre. */
+  diamonds: number;
   fragments: Record<string, number>;
   essences: Record<Flame, number>;
   relics: Record<Flame, number>;
@@ -91,7 +94,7 @@ const zeroFlames = (): Record<Flame, number> => ({ amber: 0, cobalt: 0, jade: 0,
 
 export function newEconomy(): Economy {
   return {
-    version: 1, gold: 0, fragments: {}, essences: zeroFlames(), relics: zeroFlames(), cosmetics: [], pendingCompensations: 0,
+    version: 1, gold: 0, diamonds: 0, fragments: {}, essences: zeroFlames(), relics: zeroFlames(), cosmetics: [], pendingCompensations: 0,
     levels: {}, challenges: {}, uses: {}, offerings: [], openings: [], nextUid: 1,
     routeXp: 0, routeClaimed: [], routeSeed: 0,
     slots: Array.from({ length: OFFERING_SLOTS }, () => null),
@@ -117,6 +120,7 @@ export function sanitize(raw: unknown, now = Date.now()): Economy {
   if (!raw || typeof raw !== 'object') return e;
   const r = raw as Record<string, unknown>;
   e.gold = nonNeg(r.gold);
+  e.diamonds = nonNeg(r.diamonds);
   for (const [k, v] of Object.entries(record(r.fragments))) if (nonNeg(v)) e.fragments[k] = nonNeg(v);
   for (const f of FLAMES) {
     e.essences[f] = nonNeg(record(r.essences)[f]);
@@ -231,7 +235,7 @@ const roll = (rng: Rng, [a, b]: [number, number]): number => a + Math.floor(rng.
  * Calcula lo que contiene una Ofrenda (sin aplicarlo). Depende solo de su tipo, su semilla y los Guardianes.
  * Orden fijo de tiradas: Guardián, fragmentos, oro, esencia, reliquia, cosmético.
  */
-export function rollOffering(kind: OfferingKind, seed: number, roster: Roster): { guardian: string; fragments: number; gold: number; essence: { flame: Flame; amount: number } | null; relic: Flame | null; cosmetic: string | null } {
+export function rollOffering(kind: OfferingKind, seed: number, roster: Roster): { guardian: string; fragments: number; gold: number; essence: { flame: Flame; amount: number } | null; relic: Flame | null; cosmetic: string | null; diamonds: number } {
   const def = OFFERINGS[kind];
   const rng = new Rng(seed ^ 0x0ffe41da);
   let guardian: string;
@@ -255,8 +259,13 @@ export function rollOffering(kind: OfferingKind, seed: number, roster: Roster): 
   const cosmeticHit = rng.next() < def.cosmetic.chance;
   const pool = COSMETICS.filter((c) => c.tier === def.cosmetic.tier && (!def.flame || !c.flame || c.flame === def.flame));
   const cosmeticId = pool.length ? rng.pick(pool).id : null;
+  // Diamantes: tirada añadida AL FINAL para no cambiar lo que dan las Ofrendas ya guardadas.
+  const dr = rng.next();
+  let diamonds = 0;
+  let acc = 0;
+  for (const [amount, p] of OFFERING_DIAMOND_DROP[kind].chances) { acc += p; if (dr < acc) { diamonds = amount; break; } }
   return {
-    guardian, fragments, gold,
+    guardian, fragments, gold, diamonds,
     essence: essenceHit ? { flame: essenceFlame, amount: essenceAmount } : null,
     relic: relicHit ? relicFlame : null,
     cosmetic: cosmeticHit ? cosmeticId : null,
@@ -293,6 +302,10 @@ export function openOffering(e: Economy, uid: string, roster: Roster): { economy
 
   next.gold += r.gold;
   rewards.push({ type: 'gold', amount: r.gold });
+  if (r.diamonds > 0) {
+    next.diamonds = Math.min(Number.MAX_SAFE_INTEGER, next.diamonds + r.diamonds);
+    rewards.push({ type: 'diamonds', amount: r.diamonds });
+  }
 
   if (r.essence) {
     next.essences[r.essence.flame] += r.essence.amount;
@@ -526,4 +539,48 @@ export function claimMission(e: Economy, id: string): { economy: Economy; gold: 
     economy: { ...e, gold: Math.min(Number.MAX_SAFE_INTEGER, e.gold + m.gold), missions: { ...e.missions, claimed: [...e.missions.claimed, m.id] } },
     gold: m.gold,
   };
+}
+
+/* ───────────── Diamantes y tienda ───────────── */
+
+/** Compra de un pack de diamantes (la tienda de la beta no cobra: ver ui/screens.ts). */
+export function buyDiamondPack(e: Economy, packId: string): Economy | null {
+  const pack = DIAMOND_PACKS.find((p) => p.id === packId);
+  if (!pack) return null;
+  return { ...e, diamonds: Math.min(Number.MAX_SAFE_INTEGER, e.diamonds + pack.diamonds) };
+}
+
+/** Compra una Ofrenda con diamantes. Falla si no alcanzan o si el almacén está lleno (no se cobra nada). */
+export function buyOffering(e: Economy, kind: OfferingKind, seed: number): Economy | 'no_diamonds' | 'storage_full' {
+  const price = OFFERING_DIAMOND_PRICE[kind];
+  if (e.diamonds < price) return 'no_diamonds';
+  if (storageFree(e) <= 0) return 'storage_full';
+  return grantOffering({ ...e, diamonds: e.diamonds - price }, kind, seed);
+}
+
+/** Gasta diamantes (p. ej. cambio de nombre). null si no alcanzan. */
+export function spendDiamonds(e: Economy, amount: number): Economy | null {
+  if (amount < 0 || e.diamonds < amount) return null;
+  return { ...e, diamonds: e.diamonds - amount };
+}
+
+/* ───────────── Trofeos ───────────── */
+
+/**
+ * Actuación para los trofeos (0–1): media de rapidez (ganar o perder pronto/tarde), faros rivales apagados (de 3)
+ * y vida conservada de tus faros (el daño que te han hecho). `seconds` = duración; `maxSeconds` = tiempo + prórroga.
+ */
+export function trophyPerformance(result: MatchResult, seconds: number, maxSeconds: number): number {
+  const speed = Math.max(0, Math.min(1, 1 - seconds / maxSeconds));
+  const towers = Math.max(0, Math.min(1, result.score[0] / 3));
+  const kept = Math.max(0, Math.min(1, result.structureHealth[0]));
+  return (speed + towers + kept) / 3;
+}
+
+/** Cambio de trofeos: victoria +20…+30, derrota −25…−15 (mejor actuación, menos pérdida), empate 0. */
+export function trophyDelta(result: MatchResult, performance: number): number {
+  const p = Math.max(0, Math.min(1, performance));
+  if (result.winner === 0) return Math.round(TROPHIES.win[0] + (TROPHIES.win[1] - TROPHIES.win[0]) * p);
+  if (result.winner === 1) return -Math.round(TROPHIES.loss[1] - (TROPHIES.loss[1] - TROPHIES.loss[0]) * p);
+  return 0;
 }

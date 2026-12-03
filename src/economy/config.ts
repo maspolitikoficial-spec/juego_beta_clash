@@ -231,3 +231,27 @@ export const MISSIONS: Mission[] = [
   ...MISSION_DIFFICULTIES.flatMap((difficulty) =>
     [5, 10, 15, 20, 25].map((target, i): Mission => ({ id: `win-${difficulty}-${target}`, type: 'win', difficulty, target, gold: 200 + 100 * i }))),
 ];
+
+/* ───────────── Diamantes, trofeos y nombre (decisión del usuario) ─────────────
+ * Diamantes: se compran en la tienda y sirven para comprar Ofrendas y cambiar el nombre. Cuanto más grande el
+ * pack, más barato sale cada diamante (24, 28 y 30 por euro). El pack grande pasa de 800 a 1.050 para cumplir esa
+ * regla (con 800 saldría más caro por diamante que el de 15 €); pendiente de confirmar con el usuario. */
+export const DIAMOND_PACKS = [
+  { id: 'pack-s', diamonds: 120, priceEur: 5 },
+  { id: 'pack-m', diamonds: 420, priceEur: 15 },
+  { id: 'pack-l', diamonds: 1050, priceEur: 35 },
+] as const;
+/** Precio en diamantes: 5 € = 4 elementales; 15 € ≈ 1 Primordial; Celestial ≈ 30 €. */
+export const OFFERING_DIAMOND_PRICE: Record<OfferingKind, number> = {
+  ambar: 30, cobalto: 30, jade: 30, ceniza: 30, primordial: 400, celestial: 800,
+};
+/** Diamantes dentro de las Ofrendas: elementales 30 % uno y 20 % dos; Primordial 3 o 4; Celestial 11 o 12 (50/50). */
+export const OFFERING_DIAMOND_DROP: Record<OfferingKind, { chances: [number, number][] }> = {
+  ambar: { chances: [[1, 0.3], [2, 0.2]] }, cobalto: { chances: [[1, 0.3], [2, 0.2]] },
+  jade: { chances: [[1, 0.3], [2, 0.2]] }, ceniza: { chances: [[1, 0.3], [2, 0.2]] },
+  primordial: { chances: [[3, 0.5], [4, 0.5]] }, celestial: { chances: [[11, 0.5], [12, 0.5]] },
+};
+/** Trofeos por partida según la actuación (0–1): victoria 20–30; derrota −15–25 (peor actuación, más pérdida); empate 0. */
+export const TROPHIES = { win: [20, 30] as [number, number], loss: [15, 25] as [number, number] };
+/** Cambio de nombre: uno gratis cada 6 meses; fuera de plazo, 60 diamantes. */
+export const NAME_CHANGE = { freeEveryDays: 182, diamonds: 60 };

@@ -13,6 +13,7 @@ import type { CharacterDef, Flame, GameContent } from '../../sim';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import { h } from './dom';
+import { STAT_ICONS } from './statIcons';
 import { fmt } from './format';
 import { ROLE_NAMES } from './labels';
 import { MAX_LEVEL } from '../../economy/config';
@@ -129,8 +130,8 @@ function card(c: CharacterDef, content: GameContent, portraits: Portraits, i: nu
   h('span', { class: 'g-cost' }, String(c.cost)),
   h('span', { class: 'g-name' }, c.name),
   h('span', { class: 'g-foot' },
-    h('span', { class: 'g-stat' }, svg(ICON.heart, 'g-ico'), big(n.hp)),
-    h('span', { class: 'g-stat' }, svg(ICON.sword, 'g-ico'), String(n.dps))),
+    h('span', { class: 'g-stat' }, svg(STAT_ICONS.heart, 'g-ico'), big(n.hp)),
+    h('span', { class: 'g-stat' }, svg(STAT_ICONS.dps, 'g-ico'), String(n.dps))),
   );
 }
 
@@ -158,16 +159,16 @@ export function guardianSheet(content: GameContent, portraits: Portraits, deck: 
     h('div', { class: 'g-row' }, svg(icon, 'g-ico'), h('dt', {}, label), h('dd', {}, value));
 
   const stats = h('dl', { class: 'g-stats' },
-    row(ICON.heart, 'Vida', big(n.hp)),
-    row(ICON.sword, 'Daño por golpe', String(n.damage) + (n.area ? ' en área' : '')),
-    row(ICON.sword, 'Daño por segundo', String(n.dps)),
-    row(ICON.range, 'Alcance', n.range),
-    row(ICON.target, 'Ataca a', n.targets),
-    row(ICON.lumbre, 'Coste de Lumbre', String(n.cost)),
-    row(ICON.clock, 'Cadencia', `1 golpe cada ${n.interval}`),
-    row(ICON.boot, 'Velocidad', n.speed),
+    row(STAT_ICONS.heart, 'Vida', big(n.hp)),
+    row(STAT_ICONS.sword, 'Daño por golpe', String(n.damage) + (n.area ? ' en área' : '')),
+    row(STAT_ICONS.dps, 'Daño por segundo', String(n.dps)),
+    row(STAT_ICONS.range, 'Alcance', n.range),
+    row(STAT_ICONS.target, 'Ataca a', n.targets),
+    row(STAT_ICONS.lumbre, 'Coste de Lumbre', String(n.cost)),
+    row(STAT_ICONS.clock, 'Cadencia', `1 golpe cada ${n.interval}`),
+    row(STAT_ICONS.boot, 'Velocidad', n.speed),
   );
-  if (n.area) stats.append(row(ICON.target, 'Radio del área', n.area));
+  if (n.area) stats.append(row(STAT_ICONS.target, 'Radio del área', n.area));
 
   const sheet = h('div', { class: `g-sheet flame-${c.flame}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'g-sheet-name', tabindex: -1 },
     h('button', { class: 'g-close', type: 'button', 'aria-label': 'Cerrar ficha', 'data-fx': 'spark', onclick: () => onGo(null) }, svg(ICON.close, 'g-ico')),

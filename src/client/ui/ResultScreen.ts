@@ -62,7 +62,7 @@ function offeringRow(o: { kind: OfferingKind; stored: boolean; bonusGold: number
 export function resultPanel(
   result: MatchResult,
   stats: PlayerStats,
-  reward: { xp: number; levelUp: boolean; gold: number; offering: { kind: OfferingKind; stored: boolean; bonusGold: number } | null },
+  reward: { xp: number; levelUp: boolean; gold: number; trophies?: number; offering: { kind: OfferingKind; stored: boolean; bonusGold: number } | null },
   opts: { onRematch(): void; onMenu(): void; fullStorage?: FullStorageChoice },
 ): HTMLElement {
   const won = result.winner === 0;
@@ -80,6 +80,7 @@ export function resultPanel(
         h('span', { class: 'rs-chip' }, icon('star'), h('b', {}, `+${reward.xp} PX`)),
         h('span', { class: 'rs-sep', 'aria-hidden': 'true' }, ' · '),
         h('span', { class: 'rs-chip' }, icon('gold'), h('b', {}, `+${reward.gold} de oro`)),
+        reward.trophies ? h('span', { class: `rs-chip ${reward.trophies > 0 ? 'tr-up' : 'tr-down'}` }, icon('trophy'), h('b', {}, `${reward.trophies > 0 ? '+' : ''}${reward.trophies} trofeos`)) : null,
         reward.levelUp ? h('span', { class: 'rs-chip up' }, icon('shield'), h('b', {}, '¡Subes de nivel!')) : null),
       reward.offering ? offeringRow(reward.offering, opts.fullStorage) : null,
       reward.offering && !reward.offering.stored && opts.fullStorage ? null : h('p', { class: 'muted small rs-route' }, icon('map'), ' También avanza tu Ruta de Velaria.'),

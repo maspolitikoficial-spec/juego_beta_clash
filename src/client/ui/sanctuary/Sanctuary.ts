@@ -7,11 +7,12 @@
  * repetirla o recargar no da nada más, y una ranura ya reclamada no se puede reclamar otra vez.
  */
 import type { Flame, GameContent } from '../../../sim';
-import { COSMETICS, OFFERINGS, OFFERING_ORDER, OFFERING_SLOTS, OFFERING_STORAGE_CAP, FLAMES, openingTime, type OfferingKind } from '../../../economy/config';
+import { COSMETICS, OFFERING_DIAMOND_DROP, OFFERINGS, OFFERING_ORDER, OFFERING_SLOTS, OFFERING_STORAGE_CAP, FLAMES, openingTime, type OfferingKind } from '../../../economy/config';
 import { slotProgress, slotRemaining, type Economy, type OpeningRecord, type Reward } from '../../../economy/economy';
 import { FLAME_NAMES } from '../../render/characterArt';
 import type { Portraits } from '../../render/portraits';
 import { TEST_TOOLS, h } from '../dom';
+import { DIAMOND_URL } from '../diamond';
 import { fmt, fmtTime } from '../format';
 import sceneUrl from '../../assets/sanctuary/escena.webp';
 import { offeringImage, offeringUrl } from './offering';
@@ -70,7 +71,7 @@ export function readHistory(): HistoryEntry[] {
   try {
     const v = JSON.parse(localStorage.getItem(HIST_KEY) ?? '[]');
     // Validación completa: un historial dañado nunca rompe la pantalla (auditoría).
-    const okReward = (r: unknown): r is Reward => !!r && typeof r === 'object' && ['fragments', 'gold', 'essence', 'relic', 'cosmetic'].includes((r as Reward).type);
+    const okReward = (r: unknown): r is Reward => !!r && typeof r === 'object' && ['fragments', 'gold', 'diamonds', 'essence', 'relic', 'cosmetic'].includes((r as Reward).type);
     return Array.isArray(v)
       ? v.filter((x) => x && typeof x.at === 'number' && Object.hasOwn(OFFERINGS, x.kind) && Array.isArray(x.rewards) && x.rewards.every(okReward)).slice(0, 20)
       : [];
@@ -284,6 +285,7 @@ export class Sanctuary {
           ['Esencia', `${range(d.essence.amount)} · ${pct(d.essence.chance)}`],
           ['Reliquia', d.relicChance ? pct(d.relicChance) : '—'],
           ['Cosmético', pct(d.cosmetic.chance)],
+          ['Diamantes', OFFERING_DIAMOND_DROP[k].chances.map(([n, p]) => `${n}: ${pct(p)}`).join(' · ')],
           ['Apertura', `${fmtTime(openingTime(k))} (${timeNote(k)})`],
         ];
         return h('div', { class: `sn-odd k-${k}` }, h('div', { class: 'sn-odd-head' }, crystalIcon(k, 40), h('strong', {}, d.name), h('span', { class: 'sn-tag' }, rarityLabel(k))),
@@ -354,6 +356,7 @@ function rewardText(r: Reward, content: GameContent): string {
   switch (r.type) {
     case 'fragments': return `${fmt(r.amount)} fragm. ${content.characters[r.guardian]?.name ?? ''}`;
     case 'gold': return `${fmt(r.amount)} oro`;
+    case 'diamonds': return `${fmt(r.amount)} ${r.amount === 1 ? 'diamante' : 'diamantes'}`;
     case 'essence': return `${r.amount} esencia ${FLAME_NAMES[r.flame]}`;
     case 'relic': return `Reliquia ${FLAME_NAMES[r.flame]}`;
     case 'cosmetic': return COSMETICS.find((c) => c.id === r.id)?.name ?? 'Cosmético';
@@ -385,6 +388,12 @@ function rewardTile(r: Reward, content: GameContent, portraits: Portraits): { el
       title = 'Oro';
       amount = r.amount;
       rare = 'gold';
+      break;
+    case 'diamonds':
+      icon = DIAMOND_URL;
+      title = r.amount === 1 ? 'Diamante' : 'Diamantes';
+      amount = r.amount;
+      rare = 'epic';
       break;
     case 'essence':
       icon = art(`icono-${ESSENCE_ICON[r.flame]}`);

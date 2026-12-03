@@ -8,9 +8,11 @@ import type { Difficulty, GameContent } from '../../sim';
 import { BIOMES, BIOME_ORDER } from '../ambient/biomes';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
-import { MISSIONS, MAX_LEVEL, OFFERING_STORAGE_CAP, ROUTE_REWARDS, upgradeCost, type Mission } from '../../economy/config';
+import { DIAMOND_PACKS, MISSIONS, MAX_LEVEL, NAME_CHANGE, OFFERINGS, OFFERING_DIAMOND_PRICE, OFFERING_ORDER, OFFERING_STORAGE_CAP, ROUTE_REWARDS, upgradeCost, type Mission, type OfferingKind } from '../../economy/config';
 import { levelOf, missionProgress, missionStatus, type Economy } from '../../economy/economy';
-import { levelInfo, xpForLevel, type Profile } from '../meta/profile';
+import { levelInfo, nameChangeFree, nextFreeNameChange, xpForLevel, type Profile } from '../meta/profile';
+import { DIAMOND_URL } from './diamond';
+import { offeringUrl } from './sanctuary/offering';
 import { artFor } from './Collection';
 import { h } from './dom';
 import { divider, icon, plaque, seal, type IconName } from './kit';
@@ -103,23 +105,54 @@ export function missionsScreen(economy: Economy, difficulties: { id: Difficulty;
     h('div', { class: 'qn-board vx-stagger' }, ...notes));
 }
 
-// ───────────── Tienda: bazar (aún sin productos) ─────────────
-export function shopScreen(style: string): HTMLElement {
-  const cats: [IconName, string, string][] = [
-    ['palette', 'Aspectos', 'Nuevos atuendos para tus Guardianes.'],
-    ['tower', 'Faros', 'Estilos para tus faros y tu Gran Faro.'],
-    ['sparkles', 'Efectos', 'Estelas de invocación y de victoria.'],
-    ['banner', 'Emblemas', 'Estandartes y marcos para tu perfil.'],
-  ];
-  return screenPanel('market', style, 'Bazar de Velaria', 'Los mercaderes aún están montando sus puestos',
+// ───────────── Tienda: bazar de diamantes y Ofrendas ─────────────
+const eur = (n: number): string => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+export const diamondImg = (cls = ''): HTMLElement => h('img', { class: `vx-diamond ${cls}`.trim(), src: DIAMOND_URL, alt: '' });
+
+export function shopScreen(o: { economy: Economy; style: string; onPack(id: string): void; onOffering(kind: OfferingKind): void }): HTMLElement {
+  const e = o.economy;
+  const base = DIAMOND_PACKS[0].diamonds / DIAMOND_PACKS[0].priceEur;
+  const packs = DIAMOND_PACKS.map((p, i) => {
+    const bonus = Math.round(((p.diamonds / p.priceEur) / base - 1) * 100);
+    return h('article', { class: `sh-pack vx-card tier-${i}`, style: `--i:${i}` },
+      bonus > 0 ? h('span', { class: 'sh-bonus' }, i === DIAMOND_PACKS.length - 1 ? `Mejor valor · +${bonus} %` : `+${bonus} %`) : null,
+      h('span', { class: 'sh-pile', 'aria-hidden': 'true' }, ...Array.from({ length: i + 1 }, () => diamondImg())),
+      h('b', { class: 'sh-amount vx-num' }, fmt(p.diamonds)), h('span', { class: 'vx-label' }, 'Diamantes'),
+      h('button', { class: 'vx-btn buy', type: 'button', 'data-fx': 'gold', 'data-pack': p.id, onclick: () => o.onPack(p.id) }, eur(p.priceEur)));
+  });
+  const offers = OFFERING_ORDER.map((k, i) => {
+    const price = OFFERING_DIAMOND_PRICE[k];
+    const missing = Math.max(0, price - e.diamonds);
+    return h('article', { class: `sh-offer vx-card k-${k}`, style: `--i:${i}` },
+      h('img', { class: 'sh-offer-img', src: offeringUrl(k), alt: '' }),
+      h('b', { class: 'sh-offer-name' }, OFFERINGS[k].name.replace('Ofrenda ', '').replace(/^de /, '')),
+      h('button', { class: 'vx-btn primary sh-offer-buy', type: 'button', 'data-offer': k, disabled: missing > 0, title: missing ? `Te faltan ${missing} diamantes` : undefined, onclick: () => o.onOffering(k) },
+        diamondImg('sm'), h('span', { class: 'vx-num' }, fmt(price))));
+  });
+  const cats: [IconName, string][] = [['palette', 'Aspectos'], ['tower', 'Faros'], ['sparkles', 'Efectos'], ['banner', 'Emblemas']];
+  return screenPanel('market', o.style, 'Bazar de Velaria', 'Diamantes y Ofrendas',
     h('div', { class: 'sh-awning', 'aria-hidden': 'true' }),
-    h('div', { class: 'sh-grid vx-stagger' }, ...cats.map(([ic, t, d], i) =>
-      h('article', { class: 'sh-stall vx-card', style: `--i:${i}` },
-        h('span', { class: 'sh-medal' }, icon(ic, 'xl')),
-        h('h3', { class: 'vx-h3' }, t), h('p', { class: 'vx-body small' }, d),
-        h('span', { class: 'sh-ribbon' }, 'Próximamente')))),
-    h('div', { class: 'sh-pledge vx-inset' }, icon('shield', 'lg'),
-      h('p', { class: 'vx-body' }, h('b', {}, 'Solo cosméticos. '), 'Sin cofres al azar y sin ventajas de pago: todos los Guardianes se consiguen jugando.')));
+    h('div', { class: 'sh-wallet vx-inset' }, diamondImg('md'), h('b', { class: 'vx-num' }, fmt(e.diamonds)), h('span', { class: 'vx-label' }, 'diamantes'),
+      icon('gold', 'lg'), h('b', { class: 'vx-num' }, fmt(e.gold)), h('span', { class: 'vx-label' }, 'oro')),
+    h('h3', { class: 'sh-sec' }, 'Diamantes'),
+    h('div', { class: 'sh-packs vx-stagger' }, ...packs),
+    h('h3', { class: 'sh-sec' }, 'Ofrendas'),
+    h('div', { class: 'sh-offers vx-stagger' }, ...offers),
+    h('p', { class: 'vx-body small center' }, `Las Ofrendas compradas van a tu almacén (${e.offerings.length}/${OFFERING_STORAGE_CAP}). También se ganan jugando: cada victoria da una.`),
+    h('h3', { class: 'sh-sec' }, 'Cosméticos'),
+    h('div', { class: 'sh-cats' }, ...cats.map(([ic, t]) => h('span', { class: 'sh-cat vx-inset' }, icon(ic), h('b', {}, t), h('small', {}, 'Próximamente')))));
+}
+
+/** Confirmación de compra. Los pagos reales aún no existen: la compra de diamantes es de prueba y no cobra nada. */
+export function buyConfirm(o: { title: string; detail: string; price: string; test: boolean; img: string; onOk(): void; onCancel(): void }): HTMLElement {
+  return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'buy-title' },
+    h('div', { class: 'm-modal-box vx-buy' },
+      plaque('Comprar', { id: 'buy-title' }),
+      h('div', { class: 'by-item vx-inset' }, h('img', { src: o.img, alt: '' }), h('span', {}, h('b', {}, o.title), h('small', {}, o.detail)), h('strong', { class: 'vx-num' }, o.price)),
+      o.test ? h('p', { class: 'by-test' }, icon('info'), h('span', {}, h('b', {}, 'Versión de prueba: '), 'los pagos reales aún no están activados. No se te cobrará nada y los diamantes se añaden para probar la tienda.')) : null,
+      h('div', { class: 'm-actions st-actions' },
+        h('button', { class: 'btn-ghost', type: 'button', onclick: o.onCancel }, 'Cancelar'),
+        h('button', { class: o.test ? 'vx-btn buy' : 'btn-primary', id: 'buy-ok', type: 'button', 'data-fx': 'gold', onclick: o.onOk }, o.test ? 'Confirmar (prueba)' : 'Comprar'))));
 }
 
 // ───────────── Novedades: carta lacrada ─────────────
@@ -161,8 +194,7 @@ export function duelModal(o: {
 }
 
 // ───────────── Ajustes: taller del Guardafaros ─────────────
-export function settingsModal(o: { name: string; effectsOn: boolean; onSave(name: string): void; onEffects(on: boolean): void; onReset(): void; onClose(): void }): HTMLElement {
-  const input = h('input', { id: 'player-name', class: 'vx-input', type: 'text', maxlength: 16, value: o.name, 'aria-label': 'Nombre de Guardafaros', autocomplete: 'off' });
+export function settingsModal(o: { effectsOn: boolean; onEffects(on: boolean): void; onReset(): void; onClose(): void; onProfile(): void }): HTMLElement {
   const effects = h('input', { id: 'effects', class: 'vx-switch', type: 'checkbox', checked: o.effectsOn, role: 'switch', 'aria-label': 'Efectos de luz y clima' });
   effects.addEventListener('change', () => o.onEffects(effects.checked));
   let confirm = false;
@@ -176,44 +208,65 @@ export function settingsModal(o: { name: string; effectsOn: boolean; onSave(name
   return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'settings-title' },
     h('div', { class: 'm-modal-box vx-settings' },
       plaque('Ajustes', { id: 'settings-title' }),
-      group('user', 'Perfil', h('label', { class: 'vx-label', for: 'player-name' }, 'Nombre de Guardafaros'), input),
+      group('user', 'Perfil', h('p', { class: 'vx-body small' }, 'El nombre se cambia desde tu perfil (pulsa tu nombre arriba a la izquierda).'),
+        h('button', { class: 'btn-ghost', type: 'button', onclick: o.onProfile }, icon('user'), 'Abrir mi perfil')),
       group('eye', 'Gráficos', h('label', { class: 'st-row' }, h('span', {}, h('b', {}, 'Efectos de luz y clima'), h('small', {}, 'Desactívalos si tu dispositivo va lento.')), effects)),
       group('sound', 'Sonido', h('p', { class: 'vx-body small' }, 'El juego aún no tiene música ni efectos de sonido. Llegarán más adelante.')),
       group('scroll', 'Datos', h('p', { class: 'vx-body small' }, 'Tu progreso se guarda en este navegador.'), reset),
-      h('div', { class: 'm-actions st-actions' },
-        h('button', { class: 'btn-ghost', type: 'button', onclick: o.onClose }, 'Cerrar'),
-        h('button', { class: 'btn-primary', type: 'button', onclick: () => o.onSave(input.value.trim().slice(0, 16) || 'Guardafaros') }, 'Guardar'))));
+      h('div', { class: 'm-actions' }, h('button', { class: 'btn-primary', type: 'button', onclick: o.onClose }, 'Hecho'))));
 }
 
 // ───────────── Perfil del Guardafaros ─────────────
-export function profileModal(o: { profile: Profile; economy: Economy; content: GameContent; portraits: Portraits; deck: string[]; onEdit(): void; onClose(): void }): HTMLElement {
+const fmtPlay = (sec: number): string => {
+  const h_ = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return h_ ? `${h_} h ${m} min` : `${m} min`;
+};
+export function profileModal(o: {
+  profile: Profile; economy: Economy; content: GameContent; portraits: Portraits; deck: string[]; now: number; editing: boolean;
+  onEdit(on: boolean): void; onRename(name: string): void; onClose(): void;
+}): HTMLElement {
   const p = o.profile;
   const lvl = levelInfo(p.xp);
   const rate = p.matches ? Math.round((p.wins / p.matches) * 100) : 0;
   const best = [...o.deck].sort((a, b) => levelOf(o.economy, b) - levelOf(o.economy, a))[0];
-  const missionsDone = MISSIONS.filter((m) => missionStatus(o.economy, m) === 'claimed').length;
+  const free = nameChangeFree(p, o.now);
+  const canPay = o.economy.diamonds >= NAME_CHANGE.diamonds;
+  let nameBlock: HTMLElement;
+  if (o.editing) {
+    const input = h('input', { id: 'player-name', class: 'vx-input', type: 'text', maxlength: 16, value: p.name, 'aria-label': 'Nuevo nombre', autocomplete: 'off' });
+    const nextFree = new Date(nextFreeNameChange(p)).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    nameBlock = h('div', { class: 'pf-rename vx-inset' },
+      h('label', { class: 'vx-label', for: 'player-name' }, 'Nuevo nombre'), input,
+      h('p', { class: 'vx-body small' }, free ? 'Tienes un cambio gratis. El siguiente gratis será dentro de 6 meses.' : `Próximo cambio gratis: ${nextFree}. Ahora cuesta ${NAME_CHANGE.diamonds} diamantes (tienes ${fmt(o.economy.diamonds)}).`),
+      h('div', { class: 'm-actions st-actions' },
+        h('button', { class: 'btn-ghost', type: 'button', onclick: () => o.onEdit(false) }, 'Cancelar'),
+        h('button', { class: free ? 'btn-primary' : 'vx-btn primary', id: 'rename-ok', type: 'button', disabled: !free && !canPay,
+          onclick: () => { const v = (input as HTMLInputElement).value.trim(); if (v && v !== p.name) o.onRename(v); else o.onEdit(false); } },
+          ...(free ? ['Cambiar gratis'] : [diamondImg('sm'), `Cambiar por ${NAME_CHANGE.diamonds}`]))));
+  } else {
+    nameBlock = h('button', { class: 'pf-name-btn', type: 'button', title: 'Cambiar nombre', onclick: () => o.onEdit(true) },
+      h('h2', { id: 'profile-title', class: 'pf-name' }, p.name), icon('scroll'), h('small', {}, free ? 'Cambio gratis disponible' : `Cambiar: ${NAME_CHANGE.diamonds} diamantes`));
+  }
   return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'profile-title' },
     h('div', { class: 'm-modal-box vx-profile' },
       h('div', { class: 'pf-banner' },
         h('span', { class: 'pf-portrait', style: `background-image:url(${artFor(best, o.portraits)})` }),
         h('div', { class: 'pf-id' },
-          h('span', { class: 'vx-label' }, 'Guardafaros'),
-          h('h2', { id: 'profile-title', class: 'pf-name' }, p.name),
-          h('span', { class: 'pf-level' }, icon('shield'), h('b', { class: 'vx-num' }, `Nivel ${lvl.level}`)),
+          h('span', { class: 'vx-label', id: o.editing ? 'profile-title' : undefined }, 'Guardafaros'),
+          o.editing ? h('strong', { class: 'pf-name' }, p.name) : nameBlock,
+          h('span', { class: 'pf-level' }, icon('shield'), h('b', { class: 'vx-num' }, `Nivel ${lvl.level}`), icon('trophy'), h('b', { class: 'vx-num' }, `${fmt(p.trophies)} trofeos`)),
           h('div', { class: 'vx-bar' }, h('span', { style: `width:${(lvl.into / lvl.needed) * 100}%` })))),
-      h('div', { class: 'vx-stats vx-stagger' },
-        stat('swords', 'Partidas', fmt(p.matches), 0), stat('trophy', 'Victorias', fmt(p.wins), 1),
+      o.editing ? nameBlock : null,
+      h('h3', { class: 'sh-sec' }, 'Estadísticas'),
+      h('div', { class: 'vx-stats pf-stats vx-stagger' },
+        stat('hourglass', 'Tiempo en partida', fmtPlay(p.playSeconds), 0), stat('trophy', 'Victorias', fmt(p.wins), 1),
         stat('skull', 'Derrotas', fmt(p.losses), 2), stat('star', '% victorias', `${rate} %`, 3),
-        stat('tower', 'Faros apagados', fmt(p.faros), 4), stat('quest', 'Misiones', `${missionsDone} / ${MISSIONS.length}`, 5)),
-      h('div', { class: 'pf-row vx-inset' }, icon('map', 'lg'),
-        h('span', {}, h('b', {}, 'Ruta de Velaria'), h('small', {}, `${o.economy.routeClaimed.length} de ${ROUTE_REWARDS.length} hitos`)),
-        icon('cards', 'lg'), h('span', {}, h('b', {}, `${o.content.characters[best].name}`), h('small', {}, `Guardián de mayor nivel · Nv. ${levelOf(o.economy, best)}`))),
-      h('div', { class: 'pf-ranked' }, icon('crown', 'lg'),
-        h('span', {}, h('b', {}, 'Arena clasificatoria'), h('small', {}, 'Rango, divisiones e historial llegarán con las partidas en línea. Los trofeos públicos y el Ranked serán independientes.')),
-        h('span', { class: 'sh-ribbon' }, 'Próximamente')),
-      h('div', { class: 'm-actions st-actions' },
-        h('button', { class: 'btn-ghost', type: 'button', onclick: o.onClose }, 'Cerrar'),
-        h('button', { class: 'btn-primary', type: 'button', onclick: o.onEdit }, icon('gear'), 'Editar nombre'))));
+        stat('crown', 'Derrotas en Ranked', `${fmt(p.rankedLosses)}`, 4), stat('tower', 'Faros derribados', fmt(p.faros), 5),
+        stat('swords', 'Enemigos eliminados', fmt(p.kills), 6), stat('heart', 'Tropas perdidas', fmt(p.unitsLost), 7),
+        stat('shield', 'Partidas', fmt(p.matches), 8)),
+      h('p', { class: 'vx-body small center' }, 'El tiempo cuenta solo dentro de las partidas. La Arena clasificatoria (Ranked) llegará con el juego en línea; sus resultados irán aparte de los trofeos.'),
+      h('div', { class: 'm-actions' }, h('button', { class: 'btn-primary', type: 'button', onclick: o.onClose }, 'Cerrar'))));
 }
 
 // ───────────── Alas laterales (solo PC / pantallas anchas) ─────────────

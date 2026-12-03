@@ -7,7 +7,7 @@ import type { Difficulty, GameContent } from '../../sim';
 import { STARTER_DECK } from '../../data/decks';
 import { BIOMES, BIOME_ORDER, type BiomeId } from '../ambient/biomes';
 import type { MapChoice } from '../App';
-import { GAME_VERSION, levelInfo, type Profile } from '../meta/profile';
+import { GAME_VERSION, levelInfo, nameChangeFree, renameProfile, type Profile } from '../meta/profile';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import baseUrl from '../assets/ui/menu-base.webp';
@@ -17,13 +17,16 @@ import { Sanctuary, openingOverlay, pushHistory } from './sanctuary/Sanctuary';
 import { openingTime } from '../../economy/config';
 import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER } from '../../economy/config';
-import { addRouteXp, claimMission, claimRoute, missionStatus, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
-import { MISSIONS, OFFERINGS, ROUTE_REWARDS, routeXpFor } from '../../economy/config';
+import { addRouteXp, buyDiamondPack, buyOffering, spendDiamonds, claimMission, claimRoute, missionStatus, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { DIAMOND_PACKS, MISSIONS, NAME_CHANGE, OFFERINGS, OFFERING_DIAMOND_PRICE, ROUTE_REWARDS, routeXpFor, type OfferingKind } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 import { trustedNow } from '../meta/clock';
 import { fmtTime } from './format';
 import { animateOut } from './kit';
-import { duelModal, missionsScreen, newsLetter, profileModal, progressionScreen, settingsModal, shopScreen, wingGuardian, wingStatus } from './screens';
+import goldIconUrl from '../assets/offerings/icono-oro.webp';
+import { DIAMOND_URL } from './diamond';
+import { offeringUrl } from './sanctuary/offering';
+import { buyConfirm, duelModal, missionsScreen, newsLetter, profileModal, progressionScreen, settingsModal, shopScreen, wingGuardian, wingStatus } from './screens';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
 const IW = 1086;
@@ -38,14 +41,14 @@ const DIFFICULTIES: { id: Difficulty; name: string; hint: string }[] = [
 ];
 
 type Tab = 'inicio' | 'coleccion' | 'progresion' | 'misiones' | 'tienda' | 'ofrendas' | 'ruta';
-type Modal = 'duelo' | 'ajustes' | 'novedades' | 'perfil' | null;
+type Modal = 'duelo' | 'ajustes' | 'novedades' | 'perfil' | 'compra' | null;
 
 const NAV: { id: Tab; x0: number; x1: number; ready: boolean }[] = [
   { id: 'inicio', x0: 14, x1: 216, ready: true },
   { id: 'coleccion', x0: 222, x1: 429, ready: true },
   { id: 'progresion', x0: 435, x1: 646, ready: true },
   { id: 'misiones', x0: 652, x1: 866, ready: true },
-  { id: 'tienda', x0: 872, x1: 1076, ready: false },
+  { id: 'tienda', x0: 872, x1: 1076, ready: true },
 ];
 /** Fila de la barra de navegación. */
 const NAV_Y0 = 1270;
@@ -76,6 +79,9 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   /** Guardián abierto en la ficha ampliada de la Colección. */
   let sheet: string | null = null;
   let note: string | null = null;
+  /** Perfil: editando el nombre. Tienda: compra pendiente de confirmar. */
+  let renaming = false;
+  let buying: { pack: string } | { offering: OfferingKind } | null = null;
   let noteTimer = 0;
   /** Inventario (Ofrendas, oro, fragmentos, esencias, reliquias, niveles). */
   let economy = loadEconomy();
@@ -146,9 +152,12 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   };
 
   /** Cifra real sobre una ficha pintada de la maqueta (el icono ya está pintado). */
-  function chip(x0: number, x1: number, value: string, label: string): HTMLElement {
-    return h('div', { class: 'm-chip', 'data-fx': 'coin', style: box(x0, 28, x1, 78), title: label, 'aria-label': `${label}: ${value}` },
+  /** Cifra real sobre una ficha pintada de la maqueta, con rótulo al pasar el ratón (o al mantener pulsado). */
+  function chip(x0: number, x1: number, value: string, label: string, onClick?: () => void): HTMLElement {
+    // La zona sensible cubre también el icono pintado (a la izquierda de la cifra).
+    const el = h(onClick ? 'button' : 'div', { class: 'm-chip vx-tip-host', 'data-fx': 'coin', 'data-tip': label, style: box(x0 - 74, 20, x1, 86), 'aria-label': `${label}: ${value}`, tabindex: onClick ? undefined : '0', type: onClick ? 'button' : undefined, onclick: onClick },
       h('span', { class: 'm-chip-value' }, value));
+    return el;
   }
 
   function hotspot(coords: string, label: string, onClick: () => void, cls = '', fx = 'spark'): HTMLButtonElement {
@@ -295,7 +304,11 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         flash(`¡Misión cumplida! +${r.gold.toLocaleString('es-ES')} de oro.`);
       });
     }
-    if (tab === 'tienda') return shopScreen(box(...PANEL));
+    if (tab === 'tienda') {
+      return shopScreen({ economy, style: box(...PANEL),
+        onPack: (id) => { buying = { pack: id }; modal = 'compra'; render(); },
+        onOffering: (kind) => { buying = { offering: kind }; modal = 'compra'; render(); } });
+    }
     return null;
   }
 
@@ -313,16 +326,52 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
     if (modal === 'ajustes') {
       return settingsModal({
-        name: profile.name, effectsOn: !opts.effectsReduced,
+        effectsOn: !opts.effectsReduced,
         onEffects: (on) => opts.onEffects(!on),
-        onSave: (name) => { profile = { ...profile, name }; opts.onProfile(profile); flash('Ajustes guardados.'); closeModal(); },
         onReset: () => { profile = opts.onReset(); economy = resetEconomy(); modal = null; render(); },
         onClose: closeModal,
+        onProfile: () => { modal = 'perfil'; renaming = false; render(); },
       });
     }
     if (modal === 'perfil') {
-      return profileModal({ profile, economy, content: opts.content, portraits: opts.portraits, deck: STARTER_DECK,
-        onEdit: () => { modal = 'ajustes'; render(); }, onClose: closeModal });
+      return profileModal({ profile, economy, content: opts.content, portraits: opts.portraits, deck: STARTER_DECK, now: trustedNow(), editing: renaming,
+        onEdit: (on) => { renaming = on; render(); },
+        onRename: (name) => {
+          const now = trustedNow();
+          if (!nameChangeFree(profile, now)) {
+            const paid = spendDiamonds(economy, NAME_CHANGE.diamonds);
+            if (!paid) { flash(`Necesitas ${NAME_CHANGE.diamonds} diamantes para cambiar el nombre antes de 6 meses.`); return; }
+            setEconomy(paid);
+          }
+          profile = renameProfile(profile, name, now);
+          opts.onProfile(profile);
+          renaming = false;
+          flash(`Ahora te llamas ${profile.name}.`);
+        },
+        onClose: () => { renaming = false; closeModal(); } });
+    }
+    if (modal === 'compra' && buying) {
+      const b = buying;
+      const pack = 'pack' in b ? DIAMOND_PACKS.find((x) => x.id === b.pack) : undefined;
+      const kind = 'offering' in b ? b.offering : undefined;
+      const done = () => { buying = null; modal = null; render(); };
+      if (pack) {
+        return buyConfirm({ title: `${pack.diamonds.toLocaleString('es-ES')} diamantes`, detail: 'Pack de diamantes', test: true, img: DIAMOND_URL,
+          price: pack.priceEur.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }), onCancel: done,
+          onOk: () => { const next = buyDiamondPack(economy, pack.id); if (next) setEconomy(next); done(); flash(`+${pack.diamonds.toLocaleString('es-ES')} diamantes (compra de prueba).`); } });
+      }
+      if (kind) {
+        return buyConfirm({ title: OFFERINGS[kind].name, detail: 'Se guarda en tu almacén de Ofrendas', test: false, img: offeringUrl(kind),
+          price: `${OFFERING_DIAMOND_PRICE[kind]} diamantes`, onCancel: done,
+          onOk: () => {
+            const r = buyOffering(economy, kind, freshSeed());
+            if (r === 'no_diamonds') { done(); flash('No tienes diamantes suficientes.'); return; }
+            if (r === 'storage_full') { done(); flash('Tu almacén de Ofrendas está lleno (10). Abre alguna para hacer sitio.'); return; }
+            setEconomy(r);
+            done();
+            flash(`${OFFERINGS[kind].name} guardada en tu almacén.`);
+          } });
+      }
     }
     if (modal === 'novedades') {
       return newsLetter(GAME_VERSION, [
@@ -341,14 +390,19 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
           'Misiones: usa tropas (100 a 500) y gana partidas en cada dificultad (5 a 25), con oro de premio.',
           'Desafíos de los Guardianes: úsalo 30 veces para el nivel 2 (400 de oro) y 60 para el nivel 3 (1.000 de oro).',
           'Ruta de Velaria: diez hitos con oro, fragmentos y Ofrendas.'] },
+        { title: 'Tienda, diamantes y trofeos', ico: 'shop', items: [
+          'Bazar de Velaria: packs de diamantes (120, 420 y 1.050) y Ofrendas a cambio de diamantes. En esta versión de prueba las compras no cobran nada.',
+          'Las Ofrendas también pueden dar diamantes: las elementales a veces 1 o 2, la Primordial 3 o 4 y la Celestial 11 o 12.',
+          'Trofeos: entre 20 y 30 por victoria y se pierden entre 15 y 25 por derrota, según lo bien que juegues.',
+          'Nombre: un cambio gratis cada 6 meses; antes, cuesta 60 diamantes.'] },
         { title: 'Santuario de las Ofrendas', ico: 'gem', items: [
           'Tres altares para abrir Ofrendas a la vez, almacén de 10, historial y probabilidades.',
           'Aperturas animadas propias de cada Ofrenda: Ámbar, Cobalto, Jade, Ceniza, Primordial y Celestial.'] },
         { title: 'Interfaz', ico: 'palette', items: [
           'Nueva identidad visual: marcos de oro con filigrana, rótulos grabados, pergaminos y sellos de lacre.',
-          'Perfil del Guardafaros, Misiones en un tablón de avisos y un Bazar en preparación.',
+          'Perfil del Guardafaros con estadísticas, Misiones en un tablón de avisos y el Bazar de Velaria.',
           'En PC, el menú se rodea de la arena elegida y muestra a tu Guardián destacado y el resumen de tu Vigilia.'] },
-        { title: 'Próximamente', ico: 'hourglass', items: ['Más desafíos de Guardianes, Arena clasificatoria en línea, pase cosmético y 14 Guardianes más.'] },
+        { title: 'Próximamente', ico: 'hourglass', items: ['Más desafíos de Guardianes, Arena clasificatoria en línea, cosméticos, pase de temporada y 14 Guardianes más.'] },
       ], closeModal);
     }
     return null;
@@ -366,9 +420,13 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         h('span', { class: 'm-level' }, h('span', { class: 'm-gold' }, `Nv. ${lvl.level}`),
           h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })))),
       // Estadísticas reales en las fichas superiores.
-      chip(508, 562, String(profile.wins), 'Victorias'),
-      chip(708, 792, String(profile.faros), 'Faros apagados'),
-      chip(936, 1012, String(profile.matches), 'Partidas jugadas'),
+      chip(508, 562, profile.trophies.toLocaleString('es-ES'), 'Trofeos'),
+      chip(708, 792, economy.diamonds.toLocaleString('es-ES'), 'Diamantes', () => go('tienda')),
+      chip(936, 1012, profile.wins.toLocaleString('es-ES'), 'Victorias'),
+      // Oro: ficha propia (la maqueta no la trae pintada), bajo las espadas y junto al engranaje.
+      h('button', { class: 'm-gold-chip vx-tip-host', type: 'button', 'data-fx': 'coin', 'data-tip': 'Oro', style: box(800, 126, 972, 180),
+        'aria-label': `Oro: ${economy.gold.toLocaleString('es-ES')}`, onclick: () => go('tienda') },
+        h('img', { class: 'm-gold-ico', src: goldIconUrl, alt: '' }), h('span', { class: 'm-chip-value' }, economy.gold.toLocaleString('es-ES'))),
       // Buzón (novedades) y ajustes.
       hotspot(box(20, 118, 96, 186), 'Novedades de la versión', () => {
         modal = 'novedades';
