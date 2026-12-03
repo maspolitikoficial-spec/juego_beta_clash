@@ -9,6 +9,12 @@
  * Los materiales (piedra, tinta, oro, pergamino) y los estados de los botones viven en kit.css.
  */
 import { h } from './dom';
+// Iconos ilustrados recortados de la referencia de Progresión (tools/cut-progression.py), decisión del usuario:
+// en cualquier sitio que hable de derrotas va esa calavera y en cualquier sitio de faros, ese faro.
+import refSkull from '../assets/ui/progresion/r-derrota.webp';
+import refTower from '../assets/ui/progresion/r-faro.webp';
+
+const ART_ICONS: Partial<Record<string, string>> = { skull: refSkull, tower: refTower };
 
 const P: Record<string, string> = {
   // Recursos
@@ -60,6 +66,8 @@ export type IconName = keyof typeof P;
 
 /** Icono del sistema (SVG en línea). `cls` añade clases (tamaño o color). */
 export function icon(name: IconName, cls = ''): HTMLSpanElement {
+  const art = ART_ICONS[name];
+  if (art) return h('span', { class: `vx-ico art ${cls}`.trim(), 'aria-hidden': 'true' }, h('img', { src: art, alt: '', draggable: 'false' }));
   const s = h('span', { class: `vx-ico ${cls}`.trim(), 'aria-hidden': 'true' });
   s.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${P[name] ?? P.rune}</svg>`;
   return s;

@@ -323,7 +323,7 @@ export function profileModal(o: {
       h('div', { class: 'vx-stats pf-stats vx-stagger' },
         stat('hourglass', 'Tiempo en partida', fmtPlay(p.playSeconds), 0), stat('trophy', 'Victorias', fmt(p.wins), 1),
         stat('skull', 'Derrotas', fmt(p.losses), 2), stat('star', '% victorias', `${rate} %`, 3),
-        stat('crown', 'Derrotas en Ranked', `${fmt(p.rankedLosses)}`, 4), stat('tower', 'Faros derribados', fmt(p.faros), 5),
+        stat('skull', 'Derrotas en Ranked', `${fmt(p.rankedLosses)}`, 4), stat('tower', 'Faros derribados', fmt(p.faros), 5),
         stat('swords', 'Enemigos eliminados', fmt(p.kills), 6), stat('heart', 'Tropas perdidas', fmt(p.unitsLost), 7),
         stat('shield', 'Partidas', fmt(p.matches), 8)),
       h('p', { class: 'vx-body small center' }, 'El tiempo cuenta solo dentro de las partidas. La Arena clasificatoria (Ranked) llegará con el juego en línea; sus resultados irán aparte de los trofeos.'),

@@ -504,3 +504,6 @@ Sin errores de consola en todo el recorrido.
   con Real-ESRGAN. Salida en `src/client/assets/ui/progresion/`. Sustituyen a los dibujos SVG propios en esa pantalla.
 - Fuentes como en la referencia: rótulos en capitales grabadas (Cinzel), nombre y cifras en Alegreya negrita.
 - Arreglo: la placa de "Experiencia por Vigilia" no se estiraba y el rótulo se salía; ahora se estira en 9 partes.
+- Reutilización (decisión del usuario): en todo el juego, cualquier icono de derrotas es la calavera de la referencia y
+  cualquier icono de faros es su faro (`icon('skull')` / `icon('tower')` en `ui/kit.ts`): perfil (Derrotas, Derrotas en
+  Ranked, Faros derribados), pantalla de resultados (derrota, faros apagados) y tienda (cosméticos de Faros).
