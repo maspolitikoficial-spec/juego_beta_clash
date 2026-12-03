@@ -193,6 +193,11 @@ export class OpeningStage extends CanvasLoop {
     this.density = deviceDensity() * (reducedMotion() ? 0.35 : 1) * this.t.density;
   }
 
+  /** Momento (s) de una fase de esta apertura (misma interfaz que la versión 3D). */
+  key(n: KeyName): number {
+    return keyTime(this.t, n);
+  }
+
   /** Salta al estado final: sin explosión pendiente ni partículas de la secuencia. */
   skip(): void {
     this.clock = keyTime(this.t, 'end') + 0.01;

@@ -383,3 +383,10 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   que el anterior (200, 400, 800…). La experiencia de la **Ruta** no cambia (su ritmo lo aprobó el usuario; pendiente
   de confirmar si también se reduce). Los jugadores que ya tenían experiencia ven su nivel recalculado con la curva nueva.
 - **Novedades**: versión 0.1 con la lista completa por apartados.
+
+## Apertura 3D de las Ofrendas (diciembre 2026)
+- Encargo "AAA Animation & 3D Art Department". three.js 0.187 (fijo) solo en la apertura; el combate sigue en PixiJS.
+  Modelos 3D por código siguiendo el diseño oficial (urna, bandas, cristal, estandarte y extras de cada tipo), altar
+  octogonal tallado y animación de 4 s en seis fases. Informe completo en `docs/arte/apertura-3d.md`.
+- Respaldo 2D sin WebGL o con `?sin3d`. Economía, recompensas, omitir y protección contra doble reclamación, sin cambios.
+- Instrucción permanente del usuario: los encargos de animación se trabajan con este método (ver `CLAUDE.md`).

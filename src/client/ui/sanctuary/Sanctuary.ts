@@ -15,7 +15,8 @@ import { TEST_TOOLS, h } from '../dom';
 import { fmt, fmtTime } from '../format';
 import sceneUrl from '../../assets/sanctuary/escena.webp';
 import { offeringImage, offeringUrl } from './offering';
-import { AltarStage, OpeningStage, keyTime, type KeyName } from './stage';
+import { AltarStage, OpeningStage, type KeyName } from './stage';
+import { OpeningScene3D, canUse3D, type OpeningView } from './three/OpeningScene3D';
 import { ALTARS, THEMES, SCENE_ASPECT } from './themes';
 
 // Solo los iconos de recompensa (las demás imágenes de esa carpeta no se usan y no deben ir en el paquete).
@@ -420,7 +421,15 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
   const t = THEMES[kind];
   const img = new Image();
   img.src = sceneUrl;
-  const stage = new OpeningStage(kind, Math.max(0, Math.min(2, slot)), img);
+  // Apertura cinematográfica en 3D (modelos y luz reales); si el equipo no tiene WebGL, la versión 2D.
+  let stage: OpeningView;
+  try {
+    stage = canUse3D() ? new OpeningScene3D(kind, img) : new OpeningStage(kind, Math.max(0, Math.min(2, slot)), img);
+  } catch {
+    stage = new OpeningStage(kind, Math.max(0, Math.min(2, slot)), img);
+  }
+  // Solo en desarrollo: acceso para las pruebas de fotogramas (tools y scripts de QA visual).
+  if (import.meta.env.DEV) (window as unknown as { __op: OpeningView }).__op = stage;
   stage.canvas.className = 'sn-op-fx';
   stage.bg.className = 'sn-op-bg';
   const tiles = rec.rewards.map((r) => rewardTile(r, content, portraits));
@@ -480,7 +489,7 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
     onDone();
   };
   // Línea de tiempo: la escena dibuja; aquí solo se encadenan las fases de las cartas.
-  const K = (n: KeyName) => keyTime(t, n);
+  const K = (n: KeyName) => stage.key(n);
   const drive = () => {
     const c = stage.clock;
     if (c >= K('runes')) set('runes');
