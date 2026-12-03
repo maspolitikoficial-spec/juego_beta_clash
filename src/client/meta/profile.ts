@@ -7,7 +7,7 @@
  */
 import type { MatchResult } from '../../sim';
 
-export const GAME_VERSION = '0.2';
+export const GAME_VERSION = '0.1';
 
 export interface Profile {
   name: string;
@@ -49,8 +49,9 @@ export function resetProfile(): Profile {
   return fresh;
 }
 
-/** Experiencia necesaria para pasar del nivel n al n+1. */
-export const xpForLevel = (n: number): number => 200 + 50 * (n - 1);
+/** Experiencia necesaria para pasar del nivel n al n+1: cada nivel cuesta el doble que el anterior (decisión del
+ * usuario): 200, 400, 800, 1.600… */
+export const xpForLevel = (n: number): number => 200 * 2 ** Math.min(40, Math.max(0, n - 1));
 
 export function levelInfo(xp: number): { level: number; into: number; needed: number } {
   let level = 1;
@@ -62,14 +63,20 @@ export function levelInfo(xp: number): { level: number; into: number; needed: nu
   return { level, into: rest, needed: xpForLevel(level) };
 }
 
-/** Experiencia de una partida: más por ganar y por cada faro apagado. */
+/**
+ * Experiencia de RUTA de una partida (su ritmo lo aprobó el usuario): 100 victoria · 60 empate · 40 derrota · +20 por
+ * faro apagado (máximo 3).
+ */
 export function matchXp(result: MatchResult): number {
   const base = result.winner === 0 ? 100 : result.winner === -1 ? 60 : 40;
   return base + Math.min(3, result.score[0]) * 20;
 }
 
-export function recordMatch(p: Profile, result: MatchResult): { profile: Profile; xp: number; levelUp: boolean } {
-  const xp = matchXp(result);
+/** Experiencia de CUENTA de una partida: la mitad que la de Ruta (el usuario la redujo un 50 %): 50 · 30 · 20 · +10. */
+export const accountXp = (result: MatchResult): number => Math.round(matchXp(result) / 2);
+
+export function recordMatch(p: Profile, result: MatchResult): { profile: Profile; xp: number; routeXp: number; levelUp: boolean } {
+  const xp = accountXp(result);
   const before = levelInfo(p.xp).level;
   const next: Profile = {
     ...p,
@@ -81,7 +88,7 @@ export function recordMatch(p: Profile, result: MatchResult): { profile: Profile
     faros: p.faros + Math.min(3, result.score[0]),
   };
   saveProfile(next);
-  return { profile: next, xp, levelUp: levelInfo(next.xp).level > before };
+  return { profile: next, xp, routeXp: matchXp(result), levelUp: levelInfo(next.xp).level > before };
 }
 
 /** Hitos de faros apagados (siguiente objetivo). */

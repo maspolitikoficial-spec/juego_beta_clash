@@ -53,7 +53,9 @@ export interface HitInfo {
 export function resolveHit(world: World, hit: HitInfo, target: Entity | null, impact: Vec): void {
   if (hit.areaRadius > 0) {
     const victims = enemiesInRadius(world, hit.team, impact, hit.areaRadius, (e) => canTarget(hit, e));
-    for (const v of victims) dealDamage(world, v, hit.damage, { team: hit.team, sourceId: hit.sourceId, empowered: hit.empowered });
+    // El objetivo principal recibe el golpe entero; el resto del círculo, la fracción de área del personaje.
+    const splash = world.content.characters[hit.sourceDefId]?.stats.splashFraction ?? 1;
+    for (const v of victims) dealDamage(world, v, v === target ? hit.damage : hit.damage * splash, { team: hit.team, sourceId: hit.sourceId, empowered: hit.empowered });
     emit(world, { type: 'area', team: hit.team, pos: { ...impact }, radius: hit.areaRadius, sourceDefId: hit.sourceDefId });
   } else if (target && !target.dead) {
     dealDamage(world, target, hit.damage, { team: hit.team, sourceId: hit.sourceId, empowered: hit.empowered });

@@ -16,7 +16,7 @@ import { h } from './dom';
 import { fmt } from './format';
 import { ROLE_NAMES } from './labels';
 import { MAX_LEVEL } from '../../economy/config';
-import { checkUpgrade, levelOf, type Economy } from '../../economy/economy';
+import { challengeProgress, checkUpgrade, levelOf, type Economy } from '../../economy/economy';
 
 /** Progresión del Guardián en la ficha (nivel, fragmentos, mejora y reliquias). */
 export interface SheetProgress {
@@ -46,13 +46,16 @@ function progressBlock(c: CharacterDef, p: SheetProgress): HTMLElement {
       need('Oro', e.gold, cost.gold),
     );
     if (cost.essence) box.append(need(`Esencia de ${FLAME_NAMES[c.flame]}`, e.essences[c.flame], cost.essence));
-    box.append(      h('div', { class: 'g-need' + (chk.missing.challenge ? '' : ' ok') }, h('span', {}, `Desafío del nivel ${level + 1}`), h('span', {}, chk.missing.challenge ? 'Pendiente' : 'Superado')),
-    );
+    // Desafío: usos del Guardián en partida (definidos por el usuario para los niveles 2 y 3).
+    const ch = challengeProgress(e, c.id, level + 1);
+    box.append(ch
+      ? need(`Desafío: úsalo ${ch.need} veces en partida`, Math.min(ch.have, ch.need), ch.need)
+      : h('div', { class: 'g-need' + (chk.missing.challenge ? '' : ' ok') }, h('span', {}, `Desafío del nivel ${level + 1}`), h('span', {}, chk.missing.challenge ? 'Aún no disponible' : 'Superado')));
     const actions = h('div', { class: 'g-progress-actions' },
       h('button', { class: 'btn-primary', type: 'button', disabled: !chk.ok, onclick: () => p.onUpgrade(c.id) }, `Mejorar a nivel ${level + 1}`));
     if (relics > 0) actions.append(h('button', { class: 'btn-ghost', type: 'button', onclick: () => p.onRelic(c.id) }, `Usar Reliquia de ${FLAME_NAMES[c.flame]} (${relics})`));
     box.append(actions);
-    if (chk.missing.challenge) box.append(h('p', { class: 'm-muted small' }, 'Los desafíos individuales llegarán pronto.'));
+    if (chk.missing.challenge && !ch) box.append(h('p', { class: 'm-muted small' }, 'El desafío de este nivel todavía no está diseñado.'));
   }
   box.append(h('p', { class: 'm-muted small' }, 'El nivel aún no cambia las estadísticas de combate.'));
   return box;

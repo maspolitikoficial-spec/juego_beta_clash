@@ -367,3 +367,19 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   pixelada): rediseñados con el material común. Las cartas de la mano llevan el color de su Llama en el marco.
   Progresión rediseñada (blasón, barra y camino de niveles). Corregido el salto de los paneles al redibujar.
 - No se cambió ninguna mecánica, estadística, probabilidad ni economía.
+
+## Primeros desafíos, oro por partida, Pira, experiencia y novedades (diciembre 2026)
+- **Desafíos individuales** (usuario): subir al nivel 2 = haber usado el Guardián 30 veces; al nivel 3 = 60 veces.
+  "Usar" = jugar su carta en una partida (las invocaciones, como los Retoños, no cuentan); el contador es acumulado.
+  Los niveles 4–15 siguen sin desafío definido (bloqueados). `CHALLENGES` en `src/economy/config.ts`.
+- **Oro de las mejoras** (usuario): nivel 1→2 = 400 de oro y 2→3 = 1.000 (antes 1.500 y 2.100).
+- **Oro por partida** (usuario): victoria 20–40, derrota 5–10, según una nota 0–1 = media de (vida que conservan tus
+  faros, rapidez = 1 − duración/270 s, vida quitada a los faros rivales). El empate se paga como derrota (sin especificar:
+  pendiente de confirmar). `matchPerformance`/`matchGold`/`applyMatch` en `src/economy/economy.ts`.
+- **Pira** (usuario): alcance 5 → 4 casillas (−20 %); daño de área: el objetivo recibe el 100 % y el resto del círculo
+  el 20 % (nuevo dato `splashFraction`). `npm run balance`: su fuerza media en duelos baja de +0,32 a −0,05; en
+  partidas completas, 52 % en el bando ganador (estable).
+- **Experiencia de cuenta** (usuario): la mitad por partida (50 · 30 · 20 · +10 por faro) y cada nivel cuesta el doble
+  que el anterior (200, 400, 800…). La experiencia de la **Ruta** no cambia (su ritmo lo aprobó el usuario; pendiente
+  de confirmar si también se reduce). Los jugadores que ya tenían experiencia ven su nivel recalculado con la curva nueva.
+- **Novedades**: versión 0.1 con la lista completa por apartados.

@@ -1223,3 +1223,7 @@ body { background: radial-gradient(120% 70% at 50% 0%, #241a3a 0%, var(--v-ink-0
    tienen alturas desiguales y el 0 parecía una "o" en estadísticas, temporizadores y cantidades. */
 body, .menu-frame, .battle, .sn-op { font-variant-numeric: lining-nums tabular-nums; }
 .m-stats dd { font-family: var(--serif); color: var(--v-title); }
+/* Novedades: apartados con título de oro */
+.m-news { display: flex; flex-direction: column; gap: 1cqw; padding-left: 0; max-height: 92cqw; overflow-y: auto; }
+.m-news-h { margin: 1.4cqw 0 0; font: 900 3.6cqw var(--serif); color: var(--v-gold-hi); }
+.m-news ul { margin: 0; padding-left: 4cqw; display: flex; flex-direction: column; gap: .8cqw; font: 500 3cqw/1.35 var(--body); color: var(--v-text); }

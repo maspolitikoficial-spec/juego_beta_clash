@@ -10,9 +10,9 @@
  *  - La animación solo lee el registro de la apertura; no concede nada.
  */
 import { Rng } from '../sim/core/rng';
-import type { Flame } from '../sim/types';
+import type { Flame, MatchResult } from '../sim/types';
 import {
-  COSMETICS, DUPLICATE_COSMETIC_COMPENSATION, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
+  CHALLENGES, COSMETICS, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
   OFFERING_SLOTS, OFFERING_STORAGE_CAP, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
@@ -51,6 +51,8 @@ export interface Economy {
   levels: Record<string, number>;
   /** Desafíos individuales superados: niveles de destino (2–15) por Guardián. */
   challenges: Record<string, number[]>;
+  /** Veces que se ha usado (desplegado en partida) cada Guardián: cuenta para los desafíos. */
+  uses: Record<string, number>;
   offerings: OfferingItem[];
   /** Aperturas ya hechas (las más recientes al final). */
   openings: OpeningRecord[];
@@ -74,7 +76,7 @@ const zeroFlames = (): Record<Flame, number> => ({ amber: 0, cobalt: 0, jade: 0,
 export function newEconomy(): Economy {
   return {
     version: 1, gold: 0, fragments: {}, essences: zeroFlames(), relics: zeroFlames(), cosmetics: [], pendingCompensations: 0,
-    levels: {}, challenges: {}, offerings: [], openings: [], nextUid: 1,
+    levels: {}, challenges: {}, uses: {}, offerings: [], openings: [], nextUid: 1,
     routeXp: 0, routeClaimed: [], routeSeed: 0,
     slots: Array.from({ length: OFFERING_SLOTS }, () => null),
   };
@@ -105,6 +107,7 @@ export function sanitize(raw: unknown, now = Date.now()): Economy {
   e.cosmetics = [...new Set(list(r.cosmetics).filter((c): c is string => typeof c === 'string'))];
   e.pendingCompensations = nonNeg(r.pendingCompensations);
   for (const [k, v] of Object.entries(record(r.levels))) e.levels[k] = Math.max(1, Math.min(MAX_LEVEL, nonNeg(v) || 1));
+  for (const [k, v] of Object.entries(record(r.uses))) if (nonNeg(v)) e.uses[k] = nonNeg(v);
   for (const [k, v] of Object.entries(record(r.challenges))) e.challenges[k] = [...new Set(list(v).filter((n): n is number => Number.isInteger(n) && (n as number) >= 2 && (n as number) <= MAX_LEVEL))];
   const seen = new Set<string>();
   for (const raw of list(r.offerings)) {
@@ -262,6 +265,42 @@ export interface UpgradeCheck {
   missing: { fragments: number; gold: number; essence: number; challenge: boolean };
 }
 
+/** Progreso del desafío para subir a `target`: hecho, cuánto lleva y cuánto pide (null si no hay desafío definido). */
+export function challengeProgress(e: Economy, id: string, target: number): { done: boolean; have: number; need: number } | null {
+  const def = CHALLENGES[target];
+  if (!def) return null;
+  const have = e.uses[id] ?? 0;
+  return { done: (e.challenges[id] ?? []).includes(target) || have >= def.count, have, need: def.count };
+}
+
+/** ¿Está superado el desafío del nivel `target`? (marcado a mano o cumplido por usos). Sin desafío definido: no. */
+export const challengeDone = (e: Economy, id: string, target: number): boolean =>
+  (e.challenges[id] ?? []).includes(target) || (challengeProgress(e, id, target)?.done ?? false);
+
+/**
+ * Nota de una partida (0–1) para el oro: media de vida conservada de tus faros, rapidez y daño hecho a los faros
+ * rivales. `seconds` = duración real de la partida; `maxSeconds` = tiempo normal + prórroga.
+ */
+export function matchPerformance(result: MatchResult, seconds: number, maxSeconds: number): number {
+  const kept = Math.max(0, Math.min(1, result.structureHealth[0]));
+  const dealt = Math.max(0, Math.min(1, 1 - result.structureHealth[1]));
+  const speed = Math.max(0, Math.min(1, 1 - seconds / maxSeconds));
+  return (kept + speed + dealt) / 3;
+}
+
+/** Oro de la partida: victoria 20–40, derrota (o empate) 5–10, según la nota. */
+export function matchGold(result: MatchResult, performance: number): number {
+  const [lo, hi] = result.winner === 0 ? MATCH_GOLD.win : MATCH_GOLD.loss;
+  return Math.round(lo + (hi - lo) * Math.max(0, Math.min(1, performance)));
+}
+
+/** Aplica lo ganado en una partida: oro y usos de cada Guardián desplegado. */
+export function applyMatch(e: Economy, gold: number, uses: Record<string, number>): Economy {
+  const next = { ...e, gold: Math.min(Number.MAX_SAFE_INTEGER, e.gold + Math.max(0, Math.round(gold))), uses: { ...e.uses } };
+  for (const [id, n] of Object.entries(uses)) if (n > 0) next.uses[id] = (next.uses[id] ?? 0) + Math.floor(n);
+  return next;
+}
+
 export function checkUpgrade(e: Economy, id: string, flame: Flame): UpgradeCheck {
   const level = levelOf(e, id);
   const cost = upgradeCost(level);
@@ -270,7 +309,7 @@ export function checkUpgrade(e: Economy, id: string, flame: Flame): UpgradeCheck
     fragments: Math.max(0, cost.fragments - (e.fragments[id] ?? 0)),
     gold: Math.max(0, cost.gold - e.gold),
     essence: Math.max(0, cost.essence - e.essences[flame]),
-    challenge: !(e.challenges[id] ?? []).includes(level + 1),
+    challenge: !challengeDone(e, id, level + 1),
   };
   const ok = !missing.fragments && !missing.gold && !missing.essence && !missing.challenge;
   return { ok, level, maxed: false, cost, missing };

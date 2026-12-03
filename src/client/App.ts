@@ -14,7 +14,7 @@ import { BattleHud } from './ui/BattleHud';
 import { h } from './ui/dom';
 import { loadProfile, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
 import { loadEconomy, saveEconomy } from './meta/economy';
-import { addRouteXp } from '../economy/economy';
+import { addRouteXp, applyMatch, matchGold, matchPerformance } from '../economy/economy';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
 
@@ -69,6 +69,8 @@ export class App {
   private prefs: Prefs = loadPrefs();
   private profile: Profile = loadProfile();
   private resultShown = false;
+  /** Usos de cada Guardián en la partida en curso (se guardan al terminar). */
+  private uses: Record<string, number> = {};
 
   constructor(
     private readonly root: HTMLElement,
@@ -139,6 +141,7 @@ export class App {
     // Cada arena puede traer su evento ambiental (de momento solo Cobalto: Congelación).
     this.session = new GameSession({ content: this.content, difficulty: this.prefs.difficulty, playerDeck: deck, aiDeck: deck, mapEvent: BIOMES[mapId].mapEvent ?? null });
     this.resultShown = false;
+    this.uses = {};
     this.renderer.reset(BIOMES[mapId]);
 
     this.hud = new BattleHud(this.content, this.portraits, {
@@ -213,6 +216,9 @@ export class App {
     const s = this.session;
     if (!s) return;
     const events = s.update(dt);
+    // Usos de cada Guardián (desafíos individuales): cada carta propia jugada cuenta 1 (las invocaciones, como los
+    // Retoños de Ombú, no cuentan).
+    for (const ev of events) if (ev.type === 'deploy' && ev.team === 0 && !this.content.characters[ev.defId]?.token) this.uses[ev.defId] = (this.uses[ev.defId] ?? 0) + 1;
     this.renderer.render(s.world, s.paused ? 0 : s.alpha, events, s.paused ? 0 : dt);
     this.hud?.update(s.world, events);
     if (s.ended && !this.resultShown && s.world.result) {
@@ -223,8 +229,12 @@ export class App {
       const rec = recordMatch(this.profile, result);
       this.profile = rec.profile;
       // La misma experiencia de la Vigilia avanza la Ruta de Velaria (contador propio, aparte del nivel de cuenta).
-      saveEconomy(addRouteXp(loadEconomy(), rec.xp));
-      const reward = { xp: rec.xp, levelUp: rec.levelUp };
+      // Oro según lo bien que se jugó y usos de cada Guardián (desafíos), guardados a la vez.
+      const rules = s.world.rules;
+      const gold = matchGold(result, matchPerformance(result, s.world.time, rules.matchDuration + rules.overtimeDuration));
+      saveEconomy(applyMatch(addRouteXp(loadEconomy(), rec.routeXp), gold, this.uses));
+      this.uses = {};
+      const reward = { xp: rec.xp, levelUp: rec.levelUp, gold };
       setTimeout(() => {
         if (this.session !== s || !this.stageEl) return;
         this.stageEl.append(resultPanel(result, s.world.players[0].stats, reward, { onRematch: () => this.startBattle(), onMenu: () => this.showHome() }));

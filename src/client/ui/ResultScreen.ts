@@ -12,7 +12,7 @@ const REASONS: Record<MatchResult['reason'], (won: boolean) => string> = {
 export function resultPanel(
   result: MatchResult,
   stats: PlayerStats,
-  reward: { xp: number; levelUp: boolean },
+  reward: { xp: number; levelUp: boolean; gold: number },
   opts: { onRematch(): void; onMenu(): void },
 ): HTMLElement {
   const won = result.winner === 0;
@@ -22,7 +22,7 @@ export function resultPanel(
     h('div', { class: 'panel' },
       h('h2', { id: 'result-title', class: 'result-title' }, title),
       h('p', { class: 'muted' }, REASONS[result.reason](won)),
-      h('p', { class: 'reward' }, `+${reward.xp} PX` + (reward.levelUp ? ' · ¡Subes de nivel!' : '')),
+      h('p', { class: 'reward' }, `+${reward.xp} PX · +${reward.gold} de oro` + (reward.levelUp ? ' · ¡Subes de nivel!' : '')),
       h('p', { class: 'muted small' }, 'También avanza tu Ruta de Velaria.'),
       h('dl', { class: 'result-stats' },
         h('div', {}, h('dt', {}, 'Faros apagados'), h('dd', {}, `${result.score[0]} – ${result.score[1]}`)),

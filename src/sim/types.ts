@@ -43,6 +43,8 @@ export interface CharacterStats {
   onlyStructures: boolean;
   /** Radio de daño en área de cada ataque; 0 = objetivo único. */
   areaRadius: number;
+  /** Fracción del daño para los demás enemigos del área (el objetivo principal recibe el 100 %). */
+  splashFraction: number;
   /** Velocidad del proyectil en casillas/s; 0 = cuerpo a cuerpo (golpe instantáneo). */
   projectileSpeed: number;
   /** Solo edificios: segundos de vida antes de desmoronarse. */

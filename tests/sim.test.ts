@@ -320,3 +320,20 @@ describe('IA', () => {
 function dealDamageForTest(w: World, target: Entity, amount: number): void {
   dealDamage(w, target, amount, { team: target.team === 0 ? 1 : 0, sourceId: null });
 }
+
+describe('Pira: daño de área al 20 %', () => {
+  it('el objetivo recibe el golpe entero y los demás del círculo el 20 %', async () => {
+    const { resolveHit } = await import('../src/sim/systems/damage');
+    const w = newWorld({ structures: false });
+    const a = place(w, 1, 'kaelo', 9, 10);
+    const b = place(w, 1, 'nerea', 9.5, 10);
+    const pira = content.characters.pira;
+    expect(pira.stats.range).toBe(4);
+    expect(pira.stats.splashFraction).toBe(0.2);
+    const ha = a.hp;
+    const hb = b.hp;
+    resolveHit(w, { sourceId: 999, sourceDefId: 'pira', team: 0, damage: 165, empowered: false, areaRadius: pira.stats.areaRadius, targetsAir: true, onlyStructures: false }, a, { ...a.pos });
+    expect(ha - a.hp).toBeCloseTo(165, 6);
+    expect(hb - b.hp).toBeCloseTo(33, 6);
+  });
+});

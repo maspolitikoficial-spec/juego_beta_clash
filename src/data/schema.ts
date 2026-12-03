@@ -14,6 +14,8 @@ export const StatsSchema = z.object({
   targetsAir: z.boolean(),
   onlyStructures: z.boolean().default(false),
   areaRadius: z.number().nonnegative().default(0),
+  /** Fracción del daño que reciben los demás enemigos del círculo de área (el objetivo principal recibe el 100 %). */
+  splashFraction: z.number().min(0).max(1).default(1),
   projectileSpeed: z.number().nonnegative().default(0),
   lifetime: z.number().positive().optional(),
 });

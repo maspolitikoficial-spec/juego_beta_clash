@@ -77,8 +77,8 @@ export const MAX_LEVEL = 15;
 
 /** Coste de cada mejora (índice 0 = del nivel 1 al 2). La esencia es la de la Llama del Guardián. */
 export const UPGRADE_COSTS: { fragments: number; gold: number; essence: number }[] = [
-  { fragments: 60, gold: 1500, essence: 0 },
-  { fragments: 75, gold: 2100, essence: 0 },
+  { fragments: 60, gold: 400, essence: 0 }, // oro fijado por el usuario (antes 1.500)
+  { fragments: 75, gold: 1000, essence: 0 }, // oro fijado por el usuario (antes 2.100)
   { fragments: 90, gold: 2700, essence: 0 },
   { fragments: 120, gold: 3600, essence: 3 },
   { fragments: 165, gold: 4800, essence: 0 },
@@ -96,6 +96,27 @@ export const UPGRADE_COSTS: { fragments: number; gold: number; essence: number }
 /** Coste de pasar del nivel `level` al siguiente, o null si ya está al máximo. */
 export const upgradeCost = (level: number): (typeof UPGRADE_COSTS)[number] | null =>
   level >= 1 && level < MAX_LEVEL ? UPGRADE_COSTS[level - 1] : null;
+
+// ---------- Desafíos individuales (diseño del usuario) ----------
+
+/**
+ * Desafío necesario para SUBIR al nivel indicado. Por ahora solo existen los dos primeros (usos del Guardián en
+ * partida: cada vez que se despliega su carta cuenta 1, acumulado desde el principio). Los niveles sin desafío
+ * definido siguen bloqueados hasta que el usuario los diseñe.
+ */
+export const CHALLENGES: Record<number, { type: 'uses'; count: number }> = {
+  2: { type: 'uses', count: 30 },
+  3: { type: 'uses', count: 60 },
+};
+
+// ---------- Oro por partida (diseño del usuario) ----------
+
+/**
+ * Oro de cada Vigilia según lo bien que se jugó: victoria 20–40, derrota 5–10. La nota (0–1) es la media de tres
+ * cosas: vida que conservan tus faros (daño recibido), rapidez (tiempo de la partida) y vida que quitaste a los faros
+ * rivales (daño hecho). El empate se paga como derrota (no lo especificó el usuario: pendiente de confirmar).
+ */
+export const MATCH_GOLD = { win: [20, 40] as [number, number], loss: [5, 10] as [number, number] };
 
 /** Fragmentos sobrantes de un Guardián al nivel máximo: se convierten en oro. */
 export const FRAGMENT_TO_GOLD = 15;

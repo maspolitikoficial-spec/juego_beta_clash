@@ -173,10 +173,13 @@ describe('Mejoras de Guardianes', () => {
     expect(UPGRADE_COSTS).toHaveLength(14);
     const sum = (k: 'fragments' | 'gold' | 'essence') => UPGRADE_COSTS.reduce((s, c) => s + c[k], 0);
     expect(sum('fragments')).toBe(4620);
-    expect(sum('gold')).toBe(148800);
+    // Oro de las dos primeras mejoras fijado por el usuario: 400 y 1.000 (antes 1.500 y 2.100).
+    expect(UPGRADE_COSTS[0].gold).toBe(400);
+    expect(UPGRADE_COSTS[1].gold).toBe(1000);
+    expect(sum('gold')).toBe(146600);
     expect(sum('essence')).toBe(36);
     expect(sum('fragments') * 6).toBe(27720);
-    expect(sum('gold') * 6).toBe(892800);
+    expect(sum('gold') * 6).toBe(879600);
   });
 
   it('exige fragmentos, oro, esencia de su Llama y el desafío; no pasa de 15', () => {
