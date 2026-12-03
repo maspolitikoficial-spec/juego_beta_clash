@@ -255,3 +255,13 @@ export const OFFERING_DIAMOND_DROP: Record<OfferingKind, { chances: [number, num
 export const TROPHIES = { win: [20, 30] as [number, number], loss: [15, 25] as [number, number] };
 /** Cambio de nombre: uno gratis cada 6 meses; fuera de plazo, 60 diamantes. */
 export const NAME_CHANGE = { freeEveryDays: 182, diamonds: 60 };
+
+/** Oro a cambio de diamantes (decisión del usuario: 5.000 de oro "por 10 €"; 10 € al precio del pack pequeño son
+ * 240 diamantes). Cuanto más grande, más oro por diamante: 20,8 · 23,1 · 25. */
+export const GOLD_PACKS = [
+  { id: 'gold-s', gold: 5000, diamonds: 240 },
+  { id: 'gold-m', gold: 15000, diamonds: 650 },
+  { id: 'gold-l', gold: 25000, diamonds: 1000 },
+] as const;
+/** Abrir ya una Ofrenda del altar: 10 diamantes por hora que le quede (se paga todo lo que falta de una vez). */
+export const SPEEDUP_DIAMONDS_PER_HOUR = 10;

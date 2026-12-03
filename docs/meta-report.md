@@ -4,100 +4,100 @@
 
 ## Sin evento
 
-- Victorias abajo/arriba/empate: 15 / 15 / 0 · duración media 186 s · faros caídos por partida 2.23
-- Cómo terminan: score 17 · tiebreak 1 · overtime 4 · core 8
+- Victorias abajo/arriba/empate: 19 / 11 / 0 · duración media 192 s · faros caídos por partida 2.20
+- Cómo terminan: score 13 · core 9 · overtime 7 · tiebreak 1
 
 | Guardián | Jugado | Daño a tropas/carta | Daño a faros/carta | Bajas/carta | Daño recibido/carta | Vida media (s) | % jugadas en el bando ganador |
 |---|---|---|---|---|---|---|---|
-| Kaelo | 277 | 1457 | 87 | 2.05 | 1644 | 16.2 | 44 % |
-| Pira | 290 | 970 | 105 | 1.04 | 612 | 19.9 | 54 % |
-| Nerea | 280 | 1524 | 282 | 1.20 | 537 | 24.5 | 56 % |
-| Brontar | 90 | 388 | 438 | 0.37 | 3507 | 30.0 | 41 % |
-| Ombú | 214 | 541 | 35 | 0.70 | 2419 | 26.4 | 55 % |
-| Vey | 305 | 988 | 43 | 1.03 | 811 | 9.3 | 43 % |
+| Kaelo | 291 | 1398 | 64 | 1.88 | 1654 | 15.7 | 42 % |
+| Pira | 297 | 1012 | 89 | 1.06 | 628 | 19.3 | 55 % |
+| Nerea | 288 | 1626 | 263 | 1.41 | 533 | 25.2 | 56 % |
+| Brontar | 92 | 401 | 359 | 0.43 | 3475 | 29.8 | 41 % |
+| Ombú | 226 | 521 | 25 | 0.64 | 2384 | 25.5 | 56 % |
+| Vey | 315 | 981 | 35 | 1.00 | 812 | 9.1 | 43 % |
 
 ## Ámbar · Terremoto
 
-- Victorias abajo/arriba/empate: 16 / 14 / 0 · duración media 194 s · faros caídos por partida 2.07
-- Cómo terminan: overtime 10 · score 10 · tiebreak 3 · core 7
-- Activaciones por partida 3.9 · muertes por el evento 40/2571 (2 %) · daño del evento 6 % del total
+- Victorias abajo/arriba/empate: 15 / 15 / 0 · duración media 193 s · faros caídos por partida 1.93
+- Cómo terminan: score 10 · core 7 · overtime 10 · tiebreak 3
+- Activaciones por partida 3.9 · muertes por el evento 45/2518 (2 %) · daño del evento 6 % del total
 
 | Guardián | Jugado | Daño a tropas/carta | Daño a faros/carta | Bajas/carta | Daño recibido/carta | Vida media (s) | % jugadas en el bando ganador |
 |---|---|---|---|---|---|---|---|
-| Kaelo | 292 | 1444 | 43 | 1.92 | 1659 | 15.5 | 44 % |
-| Pira | 311 | 881 | 92 | 0.96 | 636 | 17.6 | 53 % |
-| Nerea | 287 | 1387 | 285 | 1.14 | 530 | 23.2 | 54 % |
-| Brontar | 90 | 409 | 377 | 0.54 | 3565 | 29.5 | 39 % |
-| Ombú | 224 | 539 | 29 | 0.66 | 2457 | 25.8 | 58 % |
-| Vey | 343 | 965 | 31 | 1.08 | 810 | 8.8 | 45 % |
+| Kaelo | 272 | 1400 | 34 | 1.88 | 1673 | 14.9 | 47 % |
+| Pira | 311 | 878 | 98 | 0.95 | 624 | 18.4 | 49 % |
+| Nerea | 299 | 1548 | 226 | 1.34 | 541 | 23.4 | 56 % |
+| Brontar | 96 | 403 | 376 | 0.59 | 3598 | 28.9 | 32 % |
+| Ombú | 230 | 464 | 29 | 0.60 | 2343 | 26.6 | 59 % |
+| Vey | 323 | 975 | 35 | 1.10 | 821 | 8.8 | 46 % |
 
 ## Jade · Raíces
 
-- Victorias abajo/arriba/empate: 16 / 14 / 0 · duración media 196 s · faros caídos por partida 2.43
-- Cómo terminan: score 11 · core 9 · tiebreak 4 · overtime 6
-- Activaciones por partida 4.0 · muertes por el evento 43/2598 (2 %) · daño del evento 2 % del total
+- Victorias abajo/arriba/empate: 20 / 10 / 0 · duración media 185 s · faros caídos por partida 2.53
+- Cómo terminan: overtime 5 · core 9 · score 13 · tiebreak 3
+- Activaciones por partida 3.9 · muertes por el evento 41/2360 (2 %) · daño del evento 2 % del total
 
 | Guardián | Jugado | Daño a tropas/carta | Daño a faros/carta | Bajas/carta | Daño recibido/carta | Vida media (s) | % jugadas en el bando ganador |
 |---|---|---|---|---|---|---|---|
-| Kaelo | 307 | 1492 | 61 | 1.96 | 1655 | 16.7 | 42 % |
-| Pira | 321 | 883 | 89 | 0.93 | 601 | 19.5 | 52 % |
-| Nerea | 295 | 1526 | 288 | 1.36 | 552 | 24.6 | 57 % |
-| Brontar | 94 | 438 | 373 | 0.62 | 3646 | 31.7 | 43 % |
-| Ombú | 222 | 561 | 41 | 0.67 | 2355 | 27.9 | 58 % |
-| Vey | 338 | 1011 | 32 | 1.08 | 823 | 9.7 | 42 % |
+| Kaelo | 275 | 1478 | 86 | 1.91 | 1676 | 17.9 | 45 % |
+| Pira | 307 | 897 | 106 | 0.98 | 632 | 19.3 | 50 % |
+| Nerea | 266 | 1481 | 329 | 1.33 | 539 | 26.0 | 55 % |
+| Brontar | 92 | 372 | 378 | 0.40 | 3604 | 33.2 | 49 % |
+| Ombú | 199 | 511 | 43 | 0.64 | 2306 | 27.9 | 54 % |
+| Vey | 317 | 951 | 52 | 1.06 | 812 | 9.7 | 45 % |
 
 ## Cobalto · Congelación
 
-- Victorias abajo/arriba/empate: 12 / 17 / 1 · duración media 194 s · faros caídos por partida 2.03
-- Cómo terminan: overtime 5 · core 7 · score 12 · tiebreak 5 · draw 1
-- Activaciones por partida 3.9 · muertes por el evento 48/2601 (2 %) · daño del evento 2 % del total
+- Victorias abajo/arriba/empate: 16 / 14 / 0 · duración media 195 s · faros caídos por partida 2.27
+- Cómo terminan: core 10 · score 12 · tiebreak 3 · overtime 5
+- Activaciones por partida 4.0 · muertes por el evento 36/2499 (1 %) · daño del evento 2 % del total
 
 | Guardián | Jugado | Daño a tropas/carta | Daño a faros/carta | Bajas/carta | Daño recibido/carta | Vida media (s) | % jugadas en el bando ganador |
 |---|---|---|---|---|---|---|---|
-| Kaelo | 280 | 1499 | 38 | 1.86 | 1671 | 16.4 | 43 % |
-| Pira | 317 | 940 | 96 | 1.05 | 627 | 19.1 | 50 % |
-| Nerea | 310 | 1639 | 242 | 1.39 | 569 | 22.9 | 48 % |
-| Brontar | 78 | 415 | 454 | 0.58 | 3746 | 29.6 | 40 % |
-| Ombú | 244 | 509 | 23 | 0.67 | 2357 | 25.9 | 52 % |
-| Vey | 318 | 979 | 38 | 1.11 | 816 | 9.6 | 45 % |
+| Kaelo | 281 | 1431 | 53 | 1.81 | 1661 | 16.5 | 43 % |
+| Pira | 331 | 905 | 108 | 1.07 | 618 | 19.7 | 51 % |
+| Nerea | 303 | 1580 | 266 | 1.34 | 534 | 24.7 | 54 % |
+| Brontar | 95 | 429 | 499 | 0.66 | 3614 | 31.9 | 44 % |
+| Ombú | 218 | 505 | 24 | 0.56 | 2366 | 28.4 | 57 % |
+| Vey | 328 | 964 | 35 | 0.99 | 809 | 9.4 | 46 % |
 
 ## Ceniza · Niebla
 
-- Victorias abajo/arriba/empate: 19 / 11 / 0 · duración media 201 s · faros caídos por partida 2.03
-- Cómo terminan: overtime 8 · core 7 · score 11 · tiebreak 4
-- Activaciones por partida 4.0 · muertes por el evento 265/2625 (10 %) · daño del evento 10 % del total
+- Victorias abajo/arriba/empate: 13 / 17 / 0 · duración media 206 s · faros caídos por partida 2.33
+- Cómo terminan: overtime 10 · core 11 · score 5 · tiebreak 4
+- Activaciones por partida 4.0 · muertes por el evento 257/2790 (9 %) · daño del evento 10 % del total
 
 | Guardián | Jugado | Daño a tropas/carta | Daño a faros/carta | Bajas/carta | Daño recibido/carta | Vida media (s) | % jugadas en el bando ganador |
 |---|---|---|---|---|---|---|---|
-| Kaelo | 298 | 1357 | 51 | 1.74 | 1647 | 15.2 | 47 % |
-| Pira | 336 | 850 | 88 | 0.95 | 635 | 17.5 | 50 % |
-| Nerea | 307 | 1344 | 226 | 1.05 | 539 | 21.6 | 55 % |
-| Brontar | 102 | 337 | 363 | 0.40 | 3601 | 29.7 | 41 % |
-| Ombú | 229 | 484 | 18 | 0.60 | 2389 | 24.9 | 55 % |
-| Vey | 351 | 934 | 33 | 0.96 | 814 | 8.9 | 47 % |
+| Kaelo | 274 | 1348 | 43 | 1.78 | 1650 | 15.5 | 44 % |
+| Pira | 348 | 920 | 102 | 1.11 | 634 | 18.7 | 52 % |
+| Nerea | 323 | 1575 | 246 | 1.28 | 549 | 24.2 | 53 % |
+| Brontar | 114 | 371 | 232 | 0.39 | 3723 | 27.3 | 42 % |
+| Ombú | 254 | 448 | 25 | 0.53 | 2390 | 25.0 | 57 % |
+| Vey | 334 | 950 | 37 | 1.03 | 814 | 8.9 | 45 % |
 
 ## Nido · Aliento del Dragón
 
-- Victorias abajo/arriba/empate: 19 / 11 / 0 · duración media 204 s · faros caídos por partida 2.13
-- Cómo terminan: tiebreak 6 · score 11 · core 8 · overtime 5
-- Activaciones por partida 4.0 · muertes por el evento 66/2736 (2 %) · daño del evento 5 % del total
+- Victorias abajo/arriba/empate: 17 / 13 / 0 · duración media 197 s · faros caídos por partida 2.23
+- Cómo terminan: overtime 8 · score 13 · core 6 · tiebreak 3
+- Activaciones por partida 4.0 · muertes por el evento 69/2561 (3 %) · daño del evento 4 % del total
 
 | Guardián | Jugado | Daño a tropas/carta | Daño a faros/carta | Bajas/carta | Daño recibido/carta | Vida media (s) | % jugadas en el bando ganador |
 |---|---|---|---|---|---|---|---|
-| Kaelo | 294 | 1428 | 65 | 2.00 | 1677 | 16.3 | 44 % |
-| Pira | 343 | 956 | 78 | 1.01 | 636 | 18.5 | 56 % |
-| Nerea | 331 | 1553 | 270 | 1.37 | 554 | 23.6 | 56 % |
-| Brontar | 101 | 388 | 328 | 0.45 | 3607 | 28.2 | 43 % |
-| Ombú | 241 | 498 | 30 | 0.59 | 2393 | 25.1 | 55 % |
-| Vey | 338 | 1003 | 18 | 1.11 | 822 | 9.1 | 40 % |
+| Kaelo | 281 | 1409 | 59 | 1.75 | 1661 | 15.9 | 44 % |
+| Pira | 323 | 911 | 101 | 1.05 | 626 | 18.6 | 55 % |
+| Nerea | 304 | 1497 | 263 | 1.29 | 516 | 25.2 | 54 % |
+| Brontar | 97 | 392 | 453 | 0.47 | 3686 | 30.0 | 40 % |
+| Ombú | 229 | 495 | 23 | 0.59 | 2369 | 25.5 | 55 % |
+| Vey | 345 | 996 | 42 | 1.04 | 818 | 9.3 | 44 % |
 
 ## Todas las arenas
 
 | Guardián | Coste | Daño total/carta | Daño/Lumbre | Faros/carta | % en bando ganador |
 |---|---|---|---|---|---|
-| Kaelo | 4 | 1503 | 376 | 57 | 44 % |
-| Pira | 4 | 1003 | 251 | 91 | 52 % |
-| Nerea | 4 | 1762 | 441 | 265 | 54 % |
-| Brontar | 6 | 780 | 130 | 386 | 41 % |
-| Ombú | 5 | 550 | 110 | 29 | 55 % |
-| Vey | 3 | 1012 | 337 | 32 | 44 % |
+| Kaelo | 4 | 1467 | 367 | 57 | 44 % |
+| Pira | 4 | 1020 | 255 | 101 | 52 % |
+| Nerea | 4 | 1816 | 454 | 264 | 55 % |
+| Brontar | 6 | 772 | 129 | 378 | 41 % |
+| Ombú | 5 | 517 | 103 | 28 | 56 % |
+| Vey | 3 | 1009 | 336 | 39 | 45 % |

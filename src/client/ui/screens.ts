@@ -8,7 +8,7 @@ import type { Difficulty, GameContent } from '../../sim';
 import { BIOMES, BIOME_ORDER } from '../ambient/biomes';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
-import { DIAMOND_PACKS, MISSIONS, MAX_LEVEL, NAME_CHANGE, OFFERINGS, OFFERING_DIAMOND_PRICE, OFFERING_ORDER, OFFERING_STORAGE_CAP, ROUTE_REWARDS, upgradeCost, type Mission, type OfferingKind } from '../../economy/config';
+import { DIAMOND_PACKS, GOLD_PACKS, MISSIONS, MAX_LEVEL, NAME_CHANGE, OFFERINGS, OFFERING_DIAMOND_PRICE, OFFERING_ORDER, OFFERING_STORAGE_CAP, ROUTE_REWARDS, upgradeCost, type Mission, type OfferingKind } from '../../economy/config';
 import { levelOf, missionProgress, missionStatus, type Economy } from '../../economy/economy';
 import { levelInfo, nameChangeFree, nextFreeNameChange, xpForLevel, type Profile } from '../meta/profile';
 import { DIAMOND_URL } from './diamond';
@@ -19,7 +19,8 @@ import { divider, icon, plaque, seal, type IconName } from './kit';
 import { fmtTime } from './format';
 
 type Child = Node | string | null | undefined;
-const fmt = (n: number): string => n.toLocaleString('es-ES');
+/** Cifras con punto de millar también en 4 dígitos (5.000), como en la Colección. */
+const fmt = (n: number): string => (Math.abs(n) >= 1000 && Math.abs(n) < 10000 ? `${Math.trunc(n / 1000)}.${String(Math.abs(n) % 1000).padStart(3, '0')}` : n.toLocaleString('es-ES'));
 
 /** Panel de pestaña con ambientación propia. */
 export function screenPanel(scene: string, style: string, title: string, sub: string | undefined, ...children: Child[]): HTMLElement {
@@ -109,7 +110,7 @@ export function missionsScreen(economy: Economy, difficulties: { id: Difficulty;
 const eur = (n: number): string => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 export const diamondImg = (cls = ''): HTMLElement => h('img', { class: `vx-diamond ${cls}`.trim(), src: DIAMOND_URL, alt: '' });
 
-export function shopScreen(o: { economy: Economy; style: string; onPack(id: string): void; onOffering(kind: OfferingKind): void }): HTMLElement {
+export function shopScreen(o: { economy: Economy; style: string; goldIcon: string; onPack(id: string): void; onOffering(kind: OfferingKind): void; onGold(id: string): void }): HTMLElement {
   const e = o.economy;
   const base = DIAMOND_PACKS[0].diamonds / DIAMOND_PACKS[0].priceEur;
   const packs = DIAMOND_PACKS.map((p, i) => {
@@ -129,13 +130,25 @@ export function shopScreen(o: { economy: Economy; style: string; onPack(id: stri
       h('button', { class: 'vx-btn primary sh-offer-buy', type: 'button', 'data-offer': k, disabled: missing > 0, title: missing ? `Te faltan ${missing} diamantes` : undefined, onclick: () => o.onOffering(k) },
         diamondImg('sm'), h('span', { class: 'vx-num' }, fmt(price))));
   });
+  const goldBase = GOLD_PACKS[0].gold / GOLD_PACKS[0].diamonds;
+  const golds = GOLD_PACKS.map((p, i) => {
+    const bonus = Math.round(((p.gold / p.diamonds) / goldBase - 1) * 100);
+    return h('article', { class: `sh-pack sh-goldpack vx-card tier-${i}`, style: `--i:${i}` },
+      bonus > 0 ? h('span', { class: 'sh-bonus' }, i === GOLD_PACKS.length - 1 ? `Mejor valor · +${bonus} %` : `+${bonus} %`) : null,
+      h('span', { class: 'sh-pile', 'aria-hidden': 'true' }, ...Array.from({ length: i + 1 }, () => h('img', { class: 'sh-coin', src: o.goldIcon, alt: '' }))),
+      h('b', { class: 'sh-amount gold vx-num' }, fmt(p.gold)), h('span', { class: 'vx-label' }, 'Oro'),
+      h('button', { class: 'vx-btn primary', type: 'button', 'data-fx': 'gold', 'data-gold': p.id, disabled: e.diamonds < p.diamonds, title: e.diamonds < p.diamonds ? `Te faltan ${p.diamonds - e.diamonds} diamantes` : undefined, onclick: () => o.onGold(p.id) },
+        diamondImg('sm'), h('span', { class: 'vx-num' }, fmt(p.diamonds))));
+  });
   const cats: [IconName, string][] = [['palette', 'Aspectos'], ['tower', 'Faros'], ['sparkles', 'Efectos'], ['banner', 'Emblemas']];
   return screenPanel('market', o.style, 'Bazar de Velaria', 'Diamantes y Ofrendas',
     h('div', { class: 'sh-awning', 'aria-hidden': 'true' }),
     h('div', { class: 'sh-wallet vx-inset' }, diamondImg('md'), h('b', { class: 'vx-num' }, fmt(e.diamonds)), h('span', { class: 'vx-label' }, 'diamantes'),
-      icon('gold', 'lg'), h('b', { class: 'vx-num' }, fmt(e.gold)), h('span', { class: 'vx-label' }, 'oro')),
+      h('img', { class: 'sh-coin wallet', src: o.goldIcon, alt: '' }), h('b', { class: 'vx-num' }, fmt(e.gold)), h('span', { class: 'vx-label' }, 'oro')),
     h('h3', { class: 'sh-sec' }, 'Diamantes'),
     h('div', { class: 'sh-packs vx-stagger' }, ...packs),
+    h('h3', { class: 'sh-sec' }, 'Oro'),
+    h('div', { class: 'sh-packs vx-stagger' }, ...golds),
     h('h3', { class: 'sh-sec' }, 'Ofrendas'),
     h('div', { class: 'sh-offers vx-stagger' }, ...offers),
     h('p', { class: 'vx-body small center' }, `Las Ofrendas compradas van a tu almacén (${e.offerings.length}/${OFFERING_STORAGE_CAP}). También se ganan jugando: cada victoria da una.`),

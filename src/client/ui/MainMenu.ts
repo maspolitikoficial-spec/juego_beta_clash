@@ -17,8 +17,8 @@ import { Sanctuary, openingOverlay, pushHistory } from './sanctuary/Sanctuary';
 import { openingTime } from '../../economy/config';
 import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER } from '../../economy/config';
-import { addRouteXp, buyDiamondPack, buyOffering, spendDiamonds, claimMission, claimRoute, missionStatus, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
-import { DIAMOND_PACKS, MISSIONS, NAME_CHANGE, OFFERINGS, OFFERING_DIAMOND_PRICE, ROUTE_REWARDS, routeXpFor, type OfferingKind } from '../../economy/config';
+import { addRouteXp, buyDiamondPack, buyGold, buyOffering, finishSlotWithDiamonds, speedUpCost, spendDiamonds, claimMission, claimRoute, missionStatus, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { DIAMOND_PACKS, GOLD_PACKS, MISSIONS, NAME_CHANGE, OFFERINGS, OFFERING_DIAMOND_PRICE, ROUTE_REWARDS, routeXpFor, type OfferingKind } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 import { trustedNow } from '../meta/clock';
 import { fmtTime } from './format';
@@ -81,7 +81,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   let note: string | null = null;
   /** Perfil: editando el nombre. Tienda: compra pendiente de confirmar. */
   let renaming = false;
-  let buying: { pack: string } | { offering: OfferingKind } | null = null;
+  let buying: { pack: string } | { offering: OfferingKind } | { gold: string } | { speedup: number } | null = null;
   let noteTimer = 0;
   /** Inventario (Ofrendas, oro, fragmentos, esencias, reliquias, niveles). */
   let economy = loadEconomy();
@@ -102,8 +102,10 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     saveEconomy(e);
   };
   // Otra pestaña del juego guardó el inventario: se recarga para no pisar su progreso al guardar desde aquí.
+  // Cada menú comprueba su PROPIO marco: el contenedor raíz sigue en la página aunque el menú se haya sustituido
+  // (antes, cada vuelta de una partida dejaba vivos el temporizador y los oyentes del menú anterior).
   const onStorage = (ev: StorageEvent) => {
-    if (!root.isConnected) return window.removeEventListener('storage', onStorage);
+    if (!frame.isConnected) return window.removeEventListener('storage', onStorage);
     if (ev.key === 'velaria.economy' && !opening) {
       economy = loadEconomy();
       render();
@@ -113,7 +115,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   // Al cambiar el tamaño de la ventana se recolocan las alas laterales (PC).
   let resizeT = 0;
   const onResize = () => {
-    if (!root.isConnected) return window.removeEventListener('resize', onResize);
+    if (!frame.isConnected) return window.removeEventListener('resize', onResize);
     window.clearTimeout(resizeT);
     resizeT = window.setTimeout(() => render(), 160);
   };
@@ -260,6 +262,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
           setEconomy(next);
           flash(`${OFFERINGS[kind].name} consagrada en el altar ${slot + 1}: se abrirá en ${fmtTime(next.slots[slot]!.endsAt - next.slots[slot]!.startedAt)}.`);
         },
+        onSpeedUp: (i) => { buying = { speedup: i }; modal = 'compra'; render(); },
         onClaim: (i) => {
           // Se calcula y guarda antes de la animación; reclamar otra vez la misma ranura ya no da nada.
           if (opening) return;
@@ -305,7 +308,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       });
     }
     if (tab === 'tienda') {
-      return shopScreen({ economy, style: box(...PANEL),
+      return shopScreen({ economy, style: box(...PANEL), goldIcon: goldIconUrl,
+        onGold: (id) => { buying = { gold: id }; modal = 'compra'; render(); },
         onPack: (id) => { buying = { pack: id }; modal = 'compra'; render(); },
         onOffering: (kind) => { buying = { offering: kind }; modal = 'compra'; render(); } });
     }
@@ -359,6 +363,34 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         return buyConfirm({ title: `${pack.diamonds.toLocaleString('es-ES')} diamantes`, detail: 'Pack de diamantes', test: true, img: DIAMOND_URL,
           price: pack.priceEur.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }), onCancel: done,
           onOk: () => { const next = buyDiamondPack(economy, pack.id); if (next) setEconomy(next); done(); flash(`+${pack.diamonds.toLocaleString('es-ES')} diamantes (compra de prueba).`); } });
+      }
+      if ('gold' in b) {
+        const g = GOLD_PACKS.find((x) => x.id === b.gold);
+        if (g) {
+          return buyConfirm({ title: `${g.gold.toLocaleString('es-ES')} de oro`, detail: 'Se suma a tu oro', test: false, img: goldIconUrl,
+            price: `${g.diamonds.toLocaleString('es-ES')} diamantes`, onCancel: done,
+            onOk: () => {
+              const r = buyGold(economy, g.id);
+              if (r === 'no_diamonds' || !r) { done(); flash('No tienes diamantes suficientes.'); return; }
+              setEconomy(r); done(); flash(`+${g.gold.toLocaleString('es-ES')} de oro.`);
+            } });
+        }
+      }
+      if ('speedup' in b) {
+        const slot = b.speedup;
+        const sl = economy.slots[slot];
+        const left = sl ? Math.max(0, sl.endsAt - trustedNow()) : 0;
+        if (sl && left > 0) {
+          const cost = speedUpCost(left);
+          return buyConfirm({ title: `Abrir ya: ${OFFERINGS[sl.item.kind].name}`, detail: `Altar ${slot + 1} · faltan ${fmtTime(left)} · 10 diamantes por hora`, test: false, img: offeringUrl(sl.item.kind),
+            price: `${cost} ${cost === 1 ? 'diamante' : 'diamantes'}`, onCancel: done,
+            onOk: () => {
+              const r = finishSlotWithDiamonds(economy, slot, trustedNow());
+              if (r === 'no_diamonds') { done(); flash('No tienes diamantes suficientes.'); return; }
+              if (r === 'not_busy') { done(); return; }
+              setEconomy(r); done(); flash('Altar terminado: ya puedes reclamar la Ofrenda.');
+            } });
+        }
       }
       if (kind) {
         return buyConfirm({ title: OFFERINGS[kind].name, detail: 'Se guarda en tu almacén de Ofrendas', test: false, img: offeringUrl(kind),
@@ -512,7 +544,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
 
   // Temporizadores de las ranuras: se actualizan cada segundo; al terminar uno, se redibuja (aparece "Reclamar").
   const timer = window.setInterval(() => {
-    if (!root.isConnected) { window.clearInterval(timer); return; }
+    if (!frame.isConnected) { window.clearInterval(timer); return; }
     if (tab !== 'ofrendas' || opening) return;
     const finished = sanct.tick(content, economy, trustedNow());
     if (finished) render();
@@ -520,7 +552,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
 
   // Escape cierra lo que esté abierto (ventana, ficha o pestaña), mientras el menú siga en pantalla.
   const onKey = (ev: KeyboardEvent) => {
-    if (!root.isConnected) {
+    if (!frame.isConnected) {
       document.removeEventListener('keydown', onKey);
       return;
     }

@@ -90,3 +90,35 @@ describe('Trofeos', () => {
     expect(trophyDelta(res(-1, [1, 1], [0.5, 0.5]), 0.5)).toBe(0);
   });
 });
+
+describe('Oro con diamantes y abrir ya', async () => {
+  const { GOLD_PACKS } = await import('../src/economy/config');
+  const { buyGold, speedUpCost, finishSlotWithDiamonds, startOpening } = await import('../src/economy/economy');
+  it('oro: 5.000, 15.000 y 25.000; cuanto más grande, más oro por diamante', () => {
+    expect(GOLD_PACKS.map((p) => p.gold)).toEqual([5000, 15000, 25000]);
+    const r = GOLD_PACKS.map((p) => p.gold / p.diamonds);
+    expect(r[1]).toBeGreaterThan(r[0]); expect(r[2]).toBeGreaterThan(r[1]);
+    const e = { ...newEconomy(), diamonds: 300 };
+    const b = buyGold(e, 'gold-s');
+    if (!b || typeof b === 'string') throw new Error();
+    expect(b.gold).toBe(5000); expect(b.diamonds).toBe(60);
+    expect(buyGold(b, 'gold-m')).toBe('no_diamonds');
+  });
+  it('abrir ya: 10 diamantes por hora restante, proporcional y de una vez', () => {
+    expect(speedUpCost(3 * 3600_000)).toBe(30);
+    expect(speedUpCost(90 * 60_000)).toBe(15);
+    expect(speedUpCost(60_000)).toBe(1);
+    expect(speedUpCost(0)).toBe(0);
+    let e = grantOffering({ ...newEconomy(), diamonds: 100 }, 'ambar', 3);
+    const now = 1_000_000_000;
+    const st = startOpening(e, e.offerings[0].uid, 0, now);
+    if (typeof st === 'string') throw new Error(st);
+    const left = st.slots[0]!.endsAt - (now + 1000);
+    const f = finishSlotWithDiamonds(st, 0, now + 1000);
+    if (typeof f === 'string') throw new Error(f);
+    expect(f.diamonds).toBe(100 - speedUpCost(left));
+    expect(f.slots[0]!.endsAt).toBe(now + 1000);
+    expect(finishSlotWithDiamonds(f, 0, now + 1000)).toBe('not_busy');
+    expect(finishSlotWithDiamonds({ ...st, diamonds: 0 }, 0, now + 1000)).toBe('no_diamonds');
+  });
+});

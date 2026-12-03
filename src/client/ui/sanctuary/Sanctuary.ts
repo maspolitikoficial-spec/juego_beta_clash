@@ -8,7 +8,7 @@
  */
 import type { Flame, GameContent } from '../../../sim';
 import { COSMETICS, OFFERING_DIAMOND_DROP, OFFERINGS, OFFERING_ORDER, OFFERING_SLOTS, OFFERING_STORAGE_CAP, FLAMES, openingTime, type OfferingKind } from '../../../economy/config';
-import { slotProgress, slotRemaining, type Economy, type OpeningRecord, type Reward } from '../../../economy/economy';
+import { slotProgress, slotRemaining, speedUpCost, type Economy, type OpeningRecord, type Reward } from '../../../economy/economy';
 import { FLAME_NAMES } from '../../render/characterArt';
 import type { Portraits } from '../../render/portraits';
 import { TEST_TOOLS, h } from '../dom';
@@ -41,6 +41,8 @@ export interface SanctuaryUi {
   onPlace(kind: OfferingKind, slot: number): void;
   /** Reclama una ranura terminada (claimSlot) y empieza la apertura. */
   onClaim(slot: number): void;
+  /** Termina ya la apertura de un altar pagando diamantes (10 por hora restante). */
+  onSpeedUp(slot: number): void;
   onTestGrant(): void;
   onTestChallenges(): void;
   onTestFinish(): void;
@@ -210,7 +212,10 @@ export class Sanctuary {
     const action = sl
       ? left <= 0
         ? h('button', { class: 'btn-primary sn-act', type: 'button', 'data-fx': 'chest', onclick: () => ui.onClaim(this.selected) }, 'Reclamar')
-        : h('span', { class: 'sn-act-note' }, `Altar ${this.selected + 1} · faltan ${fmtTime(left)}`)
+        : h('span', { class: 'sn-act-wrap' },
+          h('span', { class: 'sn-act-note' }, `Altar ${this.selected + 1} · faltan ${fmtTime(left)}`),
+          h('button', { class: 'vx-btn primary sn-speed', type: 'button', 'data-fx': 'gold', title: '10 diamantes por hora restante', onclick: () => ui.onSpeedUp(this.selected) },
+            'Abrir ya', h('img', { class: 'vx-diamond sm', src: DIAMOND_URL, alt: '' }), h('span', { class: 'vx-num' }, String(speedUpCost(left)))))
       : h('button', { class: 'btn-primary sn-act', type: 'button', disabled: free < 0, onclick: () => { this.picking = free; this.pickKind = kind; ui.refresh(); } }, free < 0 ? 'Altares ocupados' : 'Colocar en un altar');
     return h('div', { class: `sn-info k-${kind}` },
       crystalIcon(kind, 64),

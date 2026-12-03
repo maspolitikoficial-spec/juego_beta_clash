@@ -12,7 +12,7 @@
 import { Rng } from '../sim/core/rng';
 import type { Flame, MatchResult } from '../sim/types';
 import {
-  CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, OFFERING_DIAMOND_DROP, OFFERING_DIAMOND_PRICE, DIAMOND_PACKS, TROPHIES, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
+  CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, OFFERING_DIAMOND_DROP, OFFERING_DIAMOND_PRICE, DIAMOND_PACKS, GOLD_PACKS, SPEEDUP_DIAMONDS_PER_HOUR, TROPHIES, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
   MISSIONS, MISSION_DIFFICULTIES, OFFERING_SLOTS, OFFERING_STORAGE_CAP, type Mission, type MissionDifficulty, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
@@ -583,4 +583,28 @@ export function trophyDelta(result: MatchResult, performance: number): number {
   if (result.winner === 0) return Math.round(TROPHIES.win[0] + (TROPHIES.win[1] - TROPHIES.win[0]) * p);
   if (result.winner === 1) return -Math.round(TROPHIES.loss[1] - (TROPHIES.loss[1] - TROPHIES.loss[0]) * p);
   return 0;
+}
+
+/** Compra oro con diamantes. */
+export function buyGold(e: Economy, packId: string): Economy | 'no_diamonds' | null {
+  const p = GOLD_PACKS.find((x) => x.id === packId);
+  if (!p) return null;
+  if (e.diamonds < p.diamonds) return 'no_diamonds';
+  return { ...e, diamonds: e.diamonds - p.diamonds, gold: Math.min(Number.MAX_SAFE_INTEGER, e.gold + p.gold) };
+}
+
+/** Diamantes para terminar ya una apertura: 10 por hora restante, proporcional (redondeo hacia arriba, mínimo 1). */
+export function speedUpCost(remainingMs: number): number {
+  if (remainingMs <= 0) return 0;
+  return Math.max(1, Math.ceil((remainingMs / 3_600_000) * SPEEDUP_DIAMONDS_PER_HOUR));
+}
+
+/** Termina ya la apertura de un altar pagando todo el tiempo que le queda. */
+export function finishSlotWithDiamonds(e: Economy, slot: number, now: number): Economy | 'not_busy' | 'no_diamonds' {
+  const sl = e.slots[slot];
+  if (!sl || sl.endsAt <= now) return 'not_busy';
+  const cost = speedUpCost(sl.endsAt - now);
+  if (e.diamonds < cost) return 'no_diamonds';
+  const dur = sl.endsAt - sl.startedAt;
+  return { ...e, diamonds: e.diamonds - cost, slots: e.slots.map((x, i) => (i === slot && x ? { ...x, startedAt: now - dur, endsAt: now } : x)) };
 }
