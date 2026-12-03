@@ -18,7 +18,7 @@
   ],
   "ui": {
     "abilityName": "Brotes",
-    "abilityText": "Cada 6 s brota un Retoño a su lado. Al caer, libera tres Retoños más.",
+    "abilityText": "Cada 7,5 s brota un Retoño a su lado. Al caer, libera tres Retoños más.",
     "blurb": "Tanque lento que gana valor con el tiempo. El daño en área le quita los Retoños."
   }
 }

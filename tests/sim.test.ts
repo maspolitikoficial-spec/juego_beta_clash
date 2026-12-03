@@ -68,11 +68,11 @@ describe('Lumbre y despliegue', () => {
 
   it('rechaza jugadas sin Lumbre o fuera de la zona propia', () => {
     const w = newWorld();
-    const i = forceHand(w, 0, 'brontar'); // cuesta 6, empezamos con 6
+    const i = forceHand(w, 0, 'brontar'); // cuesta 5 (decisión del usuario, antes 6)
     expect(checkDeploy(w, 0, i, 9, 10)).toBe('zone');
-    w.players[0].energy = 5;
+    w.players[0].energy = 4;
     expect(checkDeploy(w, 0, i, 9, 20)).toBe('energy');
-    w.players[0].energy = 6;
+    w.players[0].energy = 5;
     expect(checkDeploy(w, 0, i, 9, 20)).toBeNull();
   });
 
@@ -221,11 +221,13 @@ describe('habilidades', () => {
 });
 
 describe('Ombú y Vey', () => {
-  it('Ombú hace brotar un Retoño cada 6 s y tres al morir', () => {
+  it('Ombú hace brotar un Retoño cada 7,5 s y tres al morir', () => {
     const w = newWorld({ structures: false });
     const o = place(w, 0, 'ombu', 9, 25);
     o.baseMoveSpeed = 0;
-    run(w, 6.1);
+    run(w, 7.0);
+    expect(w.entities.filter((e) => e.defId === 'retono')).toHaveLength(0);
+    run(w, 0.6);
     expect(w.entities.filter((e) => e.defId === 'retono')).toHaveLength(1);
     o.hp = 0;
     step(w);
