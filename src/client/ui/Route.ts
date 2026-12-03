@@ -247,6 +247,7 @@ export function claimScene(level: number, reward: { title: string; amount: numbe
       h('button', { class: 'btn-primary rc-continue', type: 'button', onclick: onDone }, 'Continuar')));
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const show = () => {
+    if (scene.classList.contains('open')) return;
     scene.classList.add('open');
     burst(prize, reward.kind, 36, 3.2);
     const t0 = performance.now();
@@ -259,6 +260,20 @@ export function claimScene(level: number, reward: { title: string; amount: numbe
   };
   if (reduced) requestAnimationFrame(show);
   else window.setTimeout(show, 1150);
-  scene.addEventListener('click', (ev) => { if (!scene.classList.contains('open') && ev.target !== scene.querySelector('.rc-continue')) show(); });
+  const onOutside = (ev: MouseEvent) => {
+    if (!scene.isConnected) return document.removeEventListener('click', onOutside, true);
+    if (scene.contains(ev.target as Node)) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (!scene.classList.contains('open')) show();
+    else { document.removeEventListener('click', onOutside, true); onDone(); }
+  };
+  window.setTimeout(() => document.addEventListener('click', onOutside, true), 0);
+  scene.addEventListener('click', (ev) => {
+    if (ev.target === scene.querySelector('.rc-continue')) return;
+    // Primer toque: muestra la recompensa; después, tocar en cualquier sitio cierra.
+    if (!scene.classList.contains('open')) show();
+    else onDone();
+  });
   return scene;
 }

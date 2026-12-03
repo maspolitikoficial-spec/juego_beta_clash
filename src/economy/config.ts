@@ -16,8 +16,10 @@ export interface OfferingDef {
   /** Solo las elementales. */
   flame: Flame | null;
   rarity: 'Especial' | 'Extraordinaria' | 'Mítica';
-  /** Fragmentos de un Guardián (siempre). Rango incluido. */
+  /** Fragmentos (siempre). Rango incluido: total, repartido entre `cardTypes` Guardianes distintos. */
   fragments: [number, number];
+  /** Guardianes distintos de los que salen fragmentos (1 si no se indica). */
+  cardTypes?: number;
   /** Oro (siempre). Rango incluido. */
   gold: [number, number];
   /** Esencias: probabilidad independiente y cantidad. */
@@ -49,7 +51,9 @@ export const OFFERINGS: Record<OfferingKind, OfferingDef> = {
   ceniza: elemental('ceniza', 'Ofrenda de Ceniza', 'ash', 'Forjada con los restos del Crepúsculo.'),
   primordial: {
     kind: 'primordial', name: 'Ofrenda Primordial', tier: 'extraordinary', flame: null, rarity: 'Extraordinaria',
-    fragments: [60, 105],
+    // Decisión del usuario: 3 tipos de carta, entre 150 y 300 fragmentos en total.
+    fragments: [150, 300],
+    cardTypes: 3,
     gold: [4500, 9000],
     essence: { chance: 0.6, amount: [6, 12] },
     relicChance: 0.01,
@@ -253,6 +257,8 @@ export const OFFERING_DIAMOND_DROP: Record<OfferingKind, { chances: [number, num
 };
 /** Trofeos por partida según la actuación (0–1): victoria 20–30; derrota −15–25 (peor actuación, más pérdida); empate 0. */
 export const TROPHIES = { win: [20, 30] as [number, number], loss: [15, 25] as [number, number] };
+/** Abandonar: gratis antes de 30 s; desde 30 s se pierden de 5 a 20 trofeos según lo avanzada que iba la partida. */
+export const ABANDON = { freeSeconds: 30, trophies: [5, 20] as [number, number] };
 /** Cambio de nombre: uno gratis cada 6 meses; fuera de plazo, 60 diamantes. */
 export const NAME_CHANGE = { freeEveryDays: 182, diamonds: 60 };
 

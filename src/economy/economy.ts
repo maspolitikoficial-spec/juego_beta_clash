@@ -12,7 +12,7 @@
 import { Rng } from '../sim/core/rng';
 import type { Flame, MatchResult } from '../sim/types';
 import {
-  CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, OFFERING_DIAMOND_DROP, OFFERING_DIAMOND_PRICE, DIAMOND_PACKS, GOLD_PACKS, SPEEDUP_DIAMONDS_PER_HOUR, TROPHIES, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
+  CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, OFFERING_DIAMOND_DROP, OFFERING_DIAMOND_PRICE, DIAMOND_PACKS, GOLD_PACKS, SPEEDUP_DIAMONDS_PER_HOUR, TROPHIES, ABANDON, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
   MISSIONS, MISSION_DIFFICULTIES, OFFERING_SLOTS, OFFERING_STORAGE_CAP, type Mission, type MissionDifficulty, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
@@ -235,7 +235,7 @@ const roll = (rng: Rng, [a, b]: [number, number]): number => a + Math.floor(rng.
  * Calcula lo que contiene una Ofrenda (sin aplicarlo). Depende solo de su tipo, su semilla y los Guardianes.
  * Orden fijo de tiradas: Guardián, fragmentos, oro, esencia, reliquia, cosmético.
  */
-export function rollOffering(kind: OfferingKind, seed: number, roster: Roster): { guardian: string; fragments: number; gold: number; essence: { flame: Flame; amount: number } | null; relic: Flame | null; cosmetic: string | null; diamonds: number } {
+export function rollOffering(kind: OfferingKind, seed: number, roster: Roster): { guardian: string; fragments: number; gold: number; essence: { flame: Flame; amount: number } | null; relic: Flame | null; cosmetic: string | null; diamonds: number; stacks: { guardian: string; amount: number }[] } {
   const def = OFFERINGS[kind];
   const rng = new Rng(seed ^ 0x0ffe41da);
   let guardian: string;
@@ -264,8 +264,19 @@ export function rollOffering(kind: OfferingKind, seed: number, roster: Roster): 
   let diamonds = 0;
   let acc = 0;
   for (const [amount, p] of OFFERING_DIAMOND_DROP[kind].chances) { acc += p; if (dr < acc) { diamonds = amount; break; } }
+  // Varias cartas (Primordial: 3 Guardianes distintos). Tiradas añadidas al final: no cambian las anteriores.
+  const stacks = [{ guardian, amount: fragments }];
+  const types = Math.min(def.cardTypes ?? 1, roster.length);
+  if (types > 1) {
+    const pool = roster.map((g) => g.id).filter((id) => id !== guardian);
+    for (let i = 1; i < types; i++) stacks.push({ guardian: pool.splice(Math.floor(rng.next() * pool.length), 1)[0], amount: 0 });
+    const w = stacks.map(() => 1 + rng.next());
+    const sum = w.reduce((a, b) => a + b, 0);
+    for (let i = 1; i < stacks.length; i++) stacks[i].amount = Math.floor((fragments * w[i]) / sum);
+    stacks[0].amount = fragments - stacks.slice(1).reduce((a, x) => a + x.amount, 0);
+  }
   return {
-    guardian, fragments, gold, diamonds,
+    guardian, fragments, gold, diamonds, stacks,
     essence: essenceHit ? { flame: essenceFlame, amount: essenceAmount } : null,
     relic: relicHit ? relicFlame : null,
     cosmetic: cosmeticHit ? cosmeticId : null,
@@ -294,11 +305,13 @@ export function openOffering(e: Economy, uid: string, roster: Roster): { economy
   const rewards: Reward[] = [];
 
   // Fragmentos: si el Guardián ya está al nivel 15, se convierten en oro (15 por fragmento).
-  const maxed = levelOf(e, r.guardian) >= MAX_LEVEL;
-  const convertedGold = maxed ? r.fragments * FRAGMENT_TO_GOLD : 0;
-  if (maxed) next.gold += convertedGold;
-  else next.fragments[r.guardian] = (next.fragments[r.guardian] ?? 0) + r.fragments;
-  rewards.push({ type: 'fragments', guardian: r.guardian, amount: r.fragments, convertedGold });
+  for (const st of r.stacks) {
+    const maxed = levelOf(e, st.guardian) >= MAX_LEVEL;
+    const convertedGold = maxed ? st.amount * FRAGMENT_TO_GOLD : 0;
+    if (maxed) next.gold += convertedGold;
+    else next.fragments[st.guardian] = (next.fragments[st.guardian] ?? 0) + st.amount;
+    rewards.push({ type: 'fragments', guardian: st.guardian, amount: st.amount, convertedGold });
+  }
 
   next.gold += r.gold;
   rewards.push({ type: 'gold', amount: r.gold });
@@ -607,4 +620,11 @@ export function finishSlotWithDiamonds(e: Economy, slot: number, now: number): E
   if (e.diamonds < cost) return 'no_diamonds';
   const dur = sl.endsAt - sl.startedAt;
   return { ...e, diamonds: e.diamonds - cost, slots: e.slots.map((x, i) => (i === slot && x ? { ...x, startedAt: now - dur, endsAt: now } : x)) };
+}
+
+/** Trofeos que se pierden al abandonar tras `seconds` de partida (0 antes de 30 s; luego 5 → 20 hasta el final). */
+export function abandonPenalty(seconds: number, maxSeconds: number): number {
+  if (seconds < ABANDON.freeSeconds) return 0;
+  const k = Math.max(0, Math.min(1, (seconds - ABANDON.freeSeconds) / Math.max(1, maxSeconds - ABANDON.freeSeconds)));
+  return Math.round(ABANDON.trophies[0] + (ABANDON.trophies[1] - ABANDON.trophies[0]) * k);
 }

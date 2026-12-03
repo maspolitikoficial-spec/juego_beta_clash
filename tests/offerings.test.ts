@@ -30,7 +30,7 @@ describe('Ofrendas: definición', () => {
     for (const k of ['ambar', 'cobalto', 'jade', 'ceniza'] as const) {
       expect(OFFERINGS[k]).toMatchObject({ tier: 'elemental', fragments: [24, 42], gold: [900, 1800], essence: { chance: 0.15, amount: [3, 6] }, relicChance: 0, cosmetic: { chance: 0.005 } });
     }
-    expect(OFFERINGS.primordial).toMatchObject({ flame: null, fragments: [60, 105], gold: [4500, 9000], essence: { chance: 0.6, amount: [6, 12] }, relicChance: 0.01, cosmetic: { chance: 0.03 } });
+    expect(OFFERINGS.primordial).toMatchObject({ flame: null, fragments: [150, 300], cardTypes: 3, gold: [4500, 9000], essence: { chance: 0.6, amount: [6, 12] }, relicChance: 0.01, cosmetic: { chance: 0.03 } });
     expect(OFFERINGS.celestial).toMatchObject({ flame: null, fragments: [120, 180], gold: [12000, 21000], essence: { chance: 1, amount: [12, 21] }, relicChance: 0.05, cosmetic: { chance: 0.1 } });
   });
 });
@@ -126,8 +126,8 @@ describe('Ofrendas: apertura segura', () => {
   it('fragmentos de un Guardián al nivel 15 → 15 de oro cada uno; si no está al máximo, no se convierten', () => {
     expect(FRAGMENT_TO_GOLD).toBe(15);
     const seed = 99;
-    const r = rollOffering('primordial', seed, roster);
-    const base = grantOffering(newEconomy(), 'primordial', seed);
+    const r = rollOffering('celestial', seed, roster);
+    const base = grantOffering(newEconomy(), 'celestial', seed);
     const maxed = { ...base, levels: { [r.guardian]: MAX_LEVEL } };
     const a = openOffering(maxed, base.offerings[0].uid, roster);
     if ('error' in a) throw new Error();
@@ -221,5 +221,30 @@ describe('Mejoras de Guardianes', () => {
     expect(useRelic(e, 'kaelo', 'amber', 'jade')).toBe('wrong_flame');
     expect(useRelic(e, 'kaelo', 'amber', 'amber')).toBe('no_relic');
     expect(useRelic({ ...e, levels: { ombu: 15 } }, 'ombu', 'jade', 'jade')).toBe('maxed');
+  });
+});
+
+describe('Primordial: tres cartas', () => {
+  it('3 Guardianes distintos y 150–300 fragmentos en total, cada uno con su parte', () => {
+    let lo = Infinity, hi = 0;
+    for (let i = 1; i <= 3000; i++) {
+      const r = rollOffering('primordial', (i * 2654435761) >>> 0, roster);
+      expect(r.stacks).toHaveLength(3);
+      expect(new Set(r.stacks.map((x) => x.guardian)).size).toBe(3);
+      const t = r.stacks.reduce((a, x) => a + x.amount, 0);
+      expect(t).toBe(r.fragments);
+      for (const x of r.stacks) expect(x.amount).toBeGreaterThanOrEqual(Math.floor(r.fragments * 0.2));
+      lo = Math.min(lo, t); hi = Math.max(hi, t);
+    }
+    expect(lo).toBe(150); expect(hi).toBe(300);
+  });
+  it('al abrir se reparten en tres recompensas', () => {
+    const base = grantOffering(newEconomy(), 'primordial', 77);
+    const a = openOffering(base, base.offerings[0].uid, roster);
+    if ('error' in a) throw new Error();
+    expect(a.opening.rewards.filter((x) => x.type === 'fragments')).toHaveLength(3);
+  });
+  it('las elementales siguen dando una sola carta', () => {
+    expect(rollOffering('jade', 5, roster).stacks).toHaveLength(1);
   });
 });

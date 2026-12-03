@@ -122,3 +122,15 @@ describe('Oro con diamantes y abrir ya', async () => {
     expect(finishSlotWithDiamonds({ ...st, diamonds: 0 }, 0, now + 1000)).toBe('no_diamonds');
   });
 });
+
+describe('Abandonar', async () => {
+  const { abandonPenalty } = await import('../src/economy/economy');
+  it('gratis antes de 30 s; luego de 5 a 20 trofeos según el tiempo', () => {
+    expect(abandonPenalty(0, 270)).toBe(0);
+    expect(abandonPenalty(29.9, 270)).toBe(0);
+    expect(abandonPenalty(30, 270)).toBe(5);
+    expect(abandonPenalty(150, 270)).toBe(13);
+    expect(abandonPenalty(270, 270)).toBe(20);
+    expect(abandonPenalty(999, 270)).toBe(20);
+  });
+});

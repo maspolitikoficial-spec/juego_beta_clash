@@ -5,7 +5,7 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 
 ## Estado actual (versión 0.2)
 - Jugable contra la IA (3 dificultades) con los **6 Guardianes principales**: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade), Vey (Ceniza).
-- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 142 pruebas automáticas.
+- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 146 pruebas automáticas.
 - Versión jugable publicada como artefacto: https://claude.ai/artifact/6V8wgCkZDmGXZKc34y6Pa4 (se actualiza publicando `dist-artifact/velaria.html` en esa misma URL).
 - Historial completo de decisiones: `docs/decisiones.md`. Diseño: `docs/GDD-v0.1.md`. Arte: **`docs/arte/art-bible.md` (guía visual obligatoria: tokens en `styles.css`, bloque ART BIBLE)** y `docs/direccion-de-arte.md` (mapas).
 
@@ -62,7 +62,7 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - Cada victoria da una Ofrenda (90 % elementales a partes iguales, 8 % Primordial, 2 % Celestial); con el almacén lleno se elige oro (20–25 / 600–800 / 1654–1736) o cambiarla por una del almacén. No cambiar sin el usuario.
 - **Diamantes y trofeos**: Ofrendas dan diamantes (elementales 30 % 1 / 20 % 2; Primordial 3-4; Celestial 11-12). Precios: Elemental 30, Primordial 400, Celestial 800. Trofeos +20…30 / −15…25 según actuación (empate 0). Nombre: gratis cada 6 meses o 60 diamantes. Fichas superiores: Trofeos · Diamantes · Victorias.
 - **Misiones** (`MISSIONS`, pestaña Misiones): usa tropas 100–500 (oro 400 ×1,25 cada una) y gana 5–25 partidas por dificultad (oro 200 +100 cada una). No cambiar sin el usuario.
-- Abrir ya: 10 diamantes por hora restante (pago único). Oro por diamantes: 5.000/240 · 15.000/650 · 25.000/1.000. Análisis general y propuestas de equilibrio pendientes de decidir: `docs/estudio/analisis-general.md` (Brontar 41 %, abandonar no cuenta como derrota).
+- Abrir ya: 10 diamantes por hora restante (pago único). Oro por diamantes: 5.000/240 · 15.000/650 · 25.000/1.000. Análisis general y propuestas de equilibrio pendientes de decidir: `docs/estudio/analisis-general.md` (Brontar 41 %). Abandonar: gratis antes de 30 s, luego −5…−20 trofeos. Primordial: 3 Guardianes, 150–300 fragmentos.
 - Desafíos individuales definidos solo para los niveles 2 (30 usos) y 3 (60 usos); oro por partida 20–40 / 5–10 según actuación.
 - Decisiones pendientes del usuario: desafíos de los niveles 4–15, si el empate da oro de victoria o de derrota, si la experiencia de la Ruta también se reduce, compensación de cosméticos repetidos, catálogo de cosméticos, PX por hito de la Ruta (provisional 450), si el nivel del Guardián cambia el combate. Quitar los botones "Pruebas (temporal)" cuando existan esos sistemas.
 0. **Preguntar al usuario**: ¿a las tropas que se están invocando (su segundo de aparición) les afectan los eventos de arena? Hoy, provisionalmente, no.

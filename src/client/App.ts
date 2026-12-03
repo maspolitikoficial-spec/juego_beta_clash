@@ -12,9 +12,9 @@ import { BattleRenderer } from './render/BattleRenderer';
 import type { Portraits } from './render/portraits';
 import { BattleHud } from './ui/BattleHud';
 import { h } from './ui/dom';
-import { loadProfile, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
+import { loadProfile, penalizeTrophies, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
 import { freshSeed, loadEconomy, saveEconomy } from './meta/economy';
-import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, recordMissionMatch, rollWinOffering, trophyDelta, trophyPerformance, settleWinGold, swapWinOffering } from '../economy/economy';
+import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, abandonPenalty, recordMissionMatch, rollWinOffering, trophyDelta, trophyPerformance, settleWinGold, swapWinOffering } from '../economy/economy';
 import { OFFERING_ORDER, type OfferingKind } from '../economy/config';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
@@ -214,18 +214,35 @@ export class App {
     this.session.paused = on;
     this.stageEl.querySelector('.overlay.pause')?.remove();
     if (!on) return;
+    const penalty = this.abandonCost();
     const panel = h('div', { class: 'overlay pause', role: 'dialog', 'aria-labelledby': 'pause-title' },
       h('div', { class: 'panel vx-pause' },
         plaque('Pausa', { id: 'pause-title', sub: 'La Vigilia espera. El tiempo está detenido.' }),
         h('div', { class: 'actions' },
           h('button', { class: 'btn-primary', id: 'resume', type: 'button', onclick: () => this.pause(false) }, icon('play'), 'Continuar'),
-          h('button', { class: 'btn-ghost danger', id: 'quit', type: 'button', onclick: () => this.showHome() }, icon('back'), 'Abandonar'),
+          h('button', { class: 'btn-ghost danger', id: 'quit', type: 'button', onclick: () => this.abandon() }, icon('back'), 'Abandonar'),
         ),
-        h('p', { class: 'vx-body small pause-note' }, 'Si abandonas, la partida no cuenta como jugada.'),
+        h('p', { class: 'vx-body small pause-note' }, penalty
+          ? `Si abandonas ahora pierdes ${penalty} trofeos (llevas ${Math.floor(this.session.world.time)} s de partida).`
+          : `Puedes abandonar sin perder trofeos durante los primeros 30 s.`),
       ),
     );
     this.stageEl.append(panel);
     panel.querySelector<HTMLButtonElement>('#resume')?.focus();
+  }
+
+  /** Trofeos que costaría abandonar ahora (decisión del usuario: gratis antes de 30 s; luego 5–20). */
+  private abandonCost(): number {
+    const s = this.session;
+    if (!s || s.ended) return 0;
+    const r = s.world.rules;
+    return abandonPenalty(s.world.time, r.matchDuration + r.overtimeDuration);
+  }
+
+  private abandon(): void {
+    const cost = this.abandonCost();
+    if (cost > 0) this.profile = penalizeTrophies(this.profile, cost);
+    this.showHome();
   }
 
   private frame(dt: number): void {

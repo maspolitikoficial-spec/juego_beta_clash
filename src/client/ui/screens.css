@@ -646,3 +646,7 @@ button.m-chip.vx-tip-host { cursor: pointer; }
 .sh-goldpack { background: radial-gradient(90% 60% at 50% 30%, rgba(255, 190, 90, .2), transparent 70%), linear-gradient(180deg, rgba(66, 46, 30, .95), rgba(28, 18, 14, .95)) !important; }
 .sh-goldpack .vx-btn { width: 100%; margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 3) !important; padding: .5em .4em !important; min-height: 0; gap: .3em !important; }
 .sh-coin.wallet { width: calc(var(--u) * 6); height: calc(var(--u) * 6); margin: 0; animation: none; }
+.sn-op-close { position: absolute; left: 0; right: 0; bottom: 1.2cqw; margin: 0; text-align: center; font: 700 2.4cqw var(--vx-body); color: var(--vx-text-2); opacity: 0; pointer-events: none; transition: opacity .4s; }
+.sn-op.ph-end .sn-op-close { opacity: .85; animation: vx-twinkle 1.6s ease-in-out infinite alternate; }
+.sn-op.ph-end { cursor: pointer; }
+.sn-op .sn-continue { position: absolute; }

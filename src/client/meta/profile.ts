@@ -144,3 +144,10 @@ export function nextMilestone(faros: number): number {
   const steps = [10, 25, 50, 100, 250, 500, 1000];
   return steps.find((s) => s > faros) ?? Math.ceil((faros + 1) / 1000) * 1000;
 }
+
+/** Quita trofeos por abandonar (nunca por debajo de 0). */
+export function penalizeTrophies(p: Profile, amount: number): Profile {
+  const next = { ...p, trophies: Math.max(0, p.trophies - Math.max(0, Math.round(amount))) };
+  saveProfile(next);
+  return next;
+}

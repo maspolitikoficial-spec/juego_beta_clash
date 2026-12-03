@@ -285,7 +285,7 @@ export class Sanctuary {
       h('div', { class: 'sn-odds' }, ...OFFERING_ORDER.map((k) => {
         const d = OFFERINGS[k];
         const rows: [string, string][] = [
-          ['Fragmentos', `${range(d.fragments)} · siempre${d.flame ? ` · 80 % ${FLAME_NAMES[d.flame]}` : ''}`],
+          ['Fragmentos', `${range(d.fragments)} · siempre${d.cardTypes && d.cardTypes > 1 ? ` · ${d.cardTypes} Guardianes distintos` : ''}${d.flame ? ` · 80 % ${FLAME_NAMES[d.flame]}` : ''}`],
           ['Oro', `${range(d.gold)} · siempre`],
           ['Esencia', `${range(d.essence.amount)} · ${pct(d.essence.chance)}`],
           ['Reliquia', d.relicChance ? pct(d.relicChance) : '—'],
@@ -455,8 +455,9 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
   skipBox.addEventListener('change', () => setSkipPref(skipBox.checked));
   const skipLabel = h('label', { class: 'sn-skip', for: 'sn-skip' }, skipBox, 'Omitir animación');
   const hint = h('p', { class: 'sn-op-hint' }, 'Toca para saltar');
+  const closeHint = h('p', { class: 'sn-op-close' }, 'Toca en cualquier sitio para cerrar');
   const overlay = h('div', { class: `sn-op k-${kind} tier-${t.tier}`, role: 'dialog', tabindex: -1, 'aria-label': `Abriendo ${OFFERINGS[kind].name}` },
-    stage.bg, stage.canvas, title, header, rewards, cont, skipLabel, hint);
+    stage.bg, stage.canvas, title, header, rewards, cont, skipLabel, hint, closeHint);
 
   let phase = '';
   let done = false;
@@ -498,6 +499,7 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
   const finish = () => {
     if (done) return;
     done = true;
+    document.removeEventListener('click', onOutside, true);
     cancelAnimationFrame(raf);
     stage.stop();
     onDone();
@@ -540,9 +542,21 @@ export function openingOverlay(rec: OpeningRecord, slot: number, content: GameCo
     }
     raf = requestAnimationFrame(drive);
   };
+  // Toques FUERA del marco del juego (el fondo oscuro de la pantalla) también saltan y cierran.
+  const onOutside = (ev: MouseEvent) => {
+    if (!overlay.isConnected) return document.removeEventListener('click', onOutside, true);
+    if (overlay.contains(ev.target as Node)) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (phase.includes('end')) finish();
+    else skip();
+  };
+  window.setTimeout(() => document.addEventListener('click', onOutside, true), 0);
   overlay.addEventListener('click', (ev) => {
     if (ev.target === cont || skipLabel.contains(ev.target as Node)) return;
-    skip();
+    // Primer toque: salta la animación. Con las recompensas ya a la vista, tocar en cualquier sitio cierra.
+    if (phase.includes('end')) finish();
+    else skip();
   });
   overlay.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' || ev.key === ' ') {
