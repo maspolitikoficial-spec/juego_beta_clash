@@ -17,53 +17,91 @@ import { artFor } from './Collection';
 import { h } from './dom';
 import { divider, icon, plaque, seal, type IconName } from './kit';
 import { fmt, fmtTime } from './format';
+import { STAT_ICONS } from './statIcons';
+import landscapeUrl from '../assets/ui/paisaje.webp';
+import colLUrl from '../assets/ui/columna-izq.webp';
+import colRUrl from '../assets/ui/columna-der.webp';
 
 type Child = Node | string | null | undefined;
 
 
-/** Panel de pestaña con ambientación propia. */
+/**
+ * Marco común "salón del Guardafaros" (referencia de Progresión del usuario): paisaje de cascadas y ruinas al fondo,
+ * columnas de piedra con hiedra a los lados, estandartes rojos con el árbol y rótulo en placa ornamentada.
+ * Se desplaza en vertical en el móvil; en PC se muestra a lo ancho (MainMenu lo saca del marco de la maqueta).
+ */
 export function screenPanel(scene: string, style: string, title: string, sub: string | undefined, ...children: Child[]): HTMLElement {
-  return h('section', { class: `m-panel vx-screen scene-${scene}`, style, 'aria-label': title, 'data-scene': scene },
-    h('span', { class: 'vx-scene-art', 'aria-hidden': 'true' }),
-    plaque(title, { sub }), ...children);
+  return h('section', { class: `m-panel vx-screen vx-hall scene-${scene}`, style, 'aria-label': title, 'data-scene': scene },
+    h('div', { class: 'hall' },
+      h('span', { class: 'hall-sky', 'aria-hidden': 'true', style: `background-image:url(${landscapeUrl})` }),
+      h('span', { class: 'hall-col l', 'aria-hidden': 'true', style: `background-image:url(${colLUrl})` }),
+      h('span', { class: 'hall-col r', 'aria-hidden': 'true', style: `background-image:url(${colRUrl})` }),
+      h('span', { class: 'hall-banner l', 'aria-hidden': 'true' }),
+      h('span', { class: 'hall-banner r', 'aria-hidden': 'true' }),
+      hallTitle(title, sub),
+      h('div', { class: 'hall-body' }, ...children)));
+}
+
+/** Rótulo en placa ornamentada con gema y laureles, y subtítulo en cinta. */
+export function hallTitle(title: string, sub?: string, id?: string): HTMLElement {
+  return h('header', { class: 'hall-title' },
+    h('span', { class: 'hall-title-gem', 'aria-hidden': 'true' }),
+    h('h2', { class: 'hall-title-plate', id }, h('span', {}, title)),
+    sub ? h('p', { class: 'hall-title-sub' }, h('span', {}, sub)) : null);
+}
+
+/** Tarjeta de estadística: medallón con icono ilustrado y cifra grande. */
+const card = (ico: keyof typeof STAT_ICONS, tone: string, label: string, value: string, i: number): HTMLElement => {
+  const m = h('span', { class: `hc-medal tone-${tone}` });
+  m.innerHTML = STAT_ICONS[ico];
+  return h('div', { class: 'hall-card', style: `--i:${i}` }, m, h('span', { class: 'hc-text' }, h('span', { class: 'hc-label' }, label), h('b', { class: 'hc-num' }, value)));
+};
+const ornIcon = (ico: keyof typeof STAT_ICONS): HTMLElement => {
+  const e = h('span', { class: 'hx-ico' });
+  e.innerHTML = STAT_ICONS[ico];
+  return e;
+};
+
+/** Sección con cinta de título (como "Experiencia por Vigilia" de la referencia). */
+export function hallSection(title: string, ...children: Child[]): HTMLElement {
+  return h('section', { class: 'hall-sec' },
+    h('h3', { class: 'hall-sec-title' }, h('span', {}, title)),
+    h('div', { class: 'hall-sec-body', style: `--sky:url(${landscapeUrl})` }, ...children));
 }
 
 const stat = (ico: IconName, label: string, value: string, i: number): HTMLElement =>
   h('div', { class: 'vx-stat vx-inset', style: `--i:${i}` }, icon(ico, 'lg'), h('span', { class: 'vx-label' }, label), h('b', { class: 'vx-num' }, value));
 
-// ───────────── Progresión: cielo de constelaciones ─────────────
+// ───────────── Progresión (referencia del usuario) ─────────────
 export function progressionScreen(profile: Profile, style: string): HTMLElement {
   const lvl = levelInfo(profile.xp);
   const frac = lvl.into / lvl.needed;
-  const C = 2 * Math.PI * 46;
-  const ring = h('div', { class: 'pg2-crest', role: 'img', 'aria-label': `Nivel ${lvl.level}, ${Math.round(frac * 100)} %` });
-  ring.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c0"/><stop offset=".5" stop-color="#f2ab3c"/><stop offset="1" stop-color="#c9741c"/></linearGradient></defs>
-    <circle cx="50" cy="50" r="46" fill="none" stroke="#0a0610" stroke-width="7"/>
-    <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(217,165,74,.35)" stroke-width="1"/>
-    <circle class="pg2-arc" cx="50" cy="50" r="46" fill="none" stroke="url(#pgr)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" style="--len:${(C * frac).toFixed(1)}"/></svg>`;
-  ring.append(h('span', { class: 'pg2-shield' }, h('span', { class: 'vx-label' }, 'Nivel'), h('b', {}, String(lvl.level))));
-  const hero = h('div', { class: 'pg2-hero' }, ring,
-    h('div', { class: 'pg2-info' },
-      h('span', { class: 'vx-label' }, 'Guardafaros'),
-      h('strong', { class: 'pg2-name' }, profile.name),
-      h('div', { class: 'vx-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(lvl.needed), 'aria-valuenow': String(lvl.into) }, h('span', { style: `width:${frac * 100}%` })),
-      h('span', { class: 'pg2-xp vx-num' }, `${fmt(lvl.into)} / ${fmt(lvl.needed)} PX`, h('small', {}, ` · faltan ${fmt(lvl.needed - lvl.into)}`))));
-  // Constelación de los próximos niveles: estrellas unidas por una línea de luz.
-  const stars = h('ol', { class: 'pg2-stars vx-stagger', 'aria-label': 'Próximos niveles' },
+  const crest = h('div', { class: 'pg3-crest', role: 'img', 'aria-label': `Nivel ${lvl.level}` },
+    h('span', { class: 'pg3-crest-l' }, 'Nivel'), h('b', { class: 'pg3-crest-n' }, String(lvl.level)));
+  const hero = h('div', { class: 'pg3-hero' }, crest,
+    h('div', { class: 'pg3-info' },
+      h('span', { class: 'pg3-kicker' }, '✦ Guardafaros ✦'),
+      h('strong', { class: 'pg3-name' }, profile.name),
+      h('div', { class: 'pg3-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(lvl.needed), 'aria-valuenow': String(lvl.into) },
+        h('span', { style: `width:${Math.max(2, frac * 100)}%` })),
+      h('span', { class: 'pg3-xp' }, h('b', {}, `${fmt(lvl.into)} / ${fmt(lvl.needed)} PX`), ` · Faltan ${fmt(lvl.needed - lvl.into)}`)));
+  const path = h('ol', { class: 'pg3-path vx-stagger', 'aria-label': 'Próximos niveles' },
     ...Array.from({ length: 4 }, (_, i) => lvl.level + 1 + i).map((n, i) =>
-      h('li', { style: `--i:${i}` }, h('span', { class: 'pg2-star' }, icon('star')), h('b', { class: 'vx-num' }, `Nv. ${n}`), h('small', { class: 'vx-num' }, `${fmt(xpForLevel(n - 1))} PX`))));
+      h('li', { style: `--i:${i}` }, h('span', { class: 'pg3-node', 'aria-hidden': 'true' }),
+        h('span', { class: 'pg3-pennant' }, h('b', {}, `Nv. ${n}`), h('small', {}, `${fmt(xpForLevel(n - 1))} PX`)))));
   const rate = profile.matches ? Math.round((profile.wins / profile.matches) * 100) : 0;
-  const stats = h('div', { class: 'vx-stats vx-stagger' },
-    stat('swords', 'Partidas', fmt(profile.matches), 0), stat('trophy', 'Victorias', fmt(profile.wins), 1),
-    stat('skull', 'Derrotas', fmt(profile.losses), 2), stat('tower', 'Faros apagados', fmt(profile.faros), 3));
-  const rules = h('ul', { class: 'pg2-rules' },
-    ...([['trophy', 'Victoria', '+50'], ['shield', 'Empate', '+30'], ['skull', 'Derrota', '+20'], ['tower', 'Cada faro apagado', '+10']] as [IconName, string, string][])
-      .map(([ic, t, v]) => h('li', {}, icon(ic), h('span', {}, t), h('b', { class: 'vx-num' }, `${v} PX`))));
-  return screenPanel('stars', style, 'Progresión', 'El camino del Guardafaros',
-    hero, stars, divider(), stats,
-    h('p', { class: 'vx-body center' }, `Porcentaje de victorias: ${rate} %. Cada nivel cuesta el doble de experiencia que el anterior.`),
-    h('div', { class: 'vx-tablet' }, h('span', { class: 'vx-label' }, 'Experiencia por Vigilia'), rules),
-    h('p', { class: 'vx-body small center' }, 'Las recompensas por nivel (aspectos, títulos y marcos) llegarán con el Pase de Velaria. Nunca darán ventaja en combate.'));
+  const cards = h('div', { class: 'hall-cards vx-stagger' },
+    card('swords', 'red', 'Partidas', fmt(profile.matches), 0), card('trophy', 'gold', 'Victorias', fmt(profile.wins), 1),
+    card('skull', 'violet', 'Derrotas', fmt(profile.losses), 2), card('tower', 'blue', 'Faros apagados', fmt(profile.faros), 3));
+  const rules = h('ul', { class: 'pg3-rules' },
+    ...([['trophy', 'Victoria', '+50'], ['shield', 'Empate', '+30'], ['skull', 'Derrota', '+20'], ['tower', 'Cada faro apagado', '+10']] as [keyof typeof STAT_ICONS, string, string][])
+      .map(([ic, t, v]) => h('li', {}, ornIcon(ic), h('span', {}, t), h('b', {}, `${v} PX`))));
+  return screenPanel('hall', style, 'Progresión', 'El camino del Guardafaros',
+    hero, path, cards,
+    h('p', { class: 'hall-note' }, `Porcentaje de victorias: `, h('b', {}, `${rate} %`), `. Cada nivel cuesta el doble de experiencia que el anterior.`),
+    divider(),
+    hallSection('Experiencia por Vigilia', rules,
+      h('p', { class: 'hall-foot' }, 'Las recompensas por nivel (aspectos, títulos y marcos) llegarán con el Pase de Velaria. Nunca darán ventaja en combate.')));
 }
 
 // ───────────── Misiones: tablón de avisos con pergaminos lacrados ─────────────

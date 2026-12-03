@@ -87,4 +87,52 @@ export const STAT_ICONS = {
     <path d="M10.4 6.5C6.6 5.4 3.4 6.4 1.6 9c2.3-.3 4.2.2 5.6 1.2-1.9-.1-3.6.5-4.7 1.9 2.4-.2 4.6.4 6.5 1.6" fill="#f3e7cf" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
     <path d="M20.5 19.5h4.5M22 22h5" stroke="#ffd27a" stroke-width="1.1" stroke-linecap="round" opacity=".9"/>`,
     gold + `<linearGradient id="§b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58a54"/><stop offset="1" stop-color="#5a3016"/></linearGradient>`),
+
+  /** Partidas: espadas cruzadas de acero con empuñadura de oro. */
+  swords: svg('si-swd', `
+    <g stroke="${INK}" stroke-width="1.3" stroke-linejoin="round">
+      <path d="M4 3.2 6 2.5 21.5 18 19.5 20z" fill="url(#§s)"/>
+      <path d="M28 3.2 26 2.5 10.5 18 12.5 20z" fill="url(#§s)"/>
+      <path d="M17.2 21.6 22.6 16.2 24.4 18 19 23.4zM14.8 21.6 9.4 16.2 7.6 18 13 23.4z" fill="url(#§g)"/>
+    </g>
+    <path d="M21.4 21.6 26.6 26.8M10.6 21.6 5.4 26.8" stroke="url(#§w)" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="27.6" cy="27.8" r="2" fill="url(#§g)" stroke="${INK}" stroke-width="1.1"/><circle cx="4.4" cy="27.8" r="2" fill="url(#§g)" stroke="${INK}" stroke-width="1.1"/>
+    <path d="M5.4 3.6 19.8 18M26.6 3.6 12.2 18" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/>`, steel + gold + wood),
+
+  /** Victorias: copa de oro. */
+  trophy: svg('si-trp', `
+    <path d="M8.5 3.5h15v6.5a7.5 7.5 0 0 1-15 0z" fill="url(#§g)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M8.6 5.5H4.2v2.2a5.4 5.4 0 0 0 5.2 5.4M23.4 5.5h4.4v2.2a5.4 5.4 0 0 1-5.2 5.4" fill="none" stroke="${INK}" stroke-width="3.6"/>
+    <path d="M8.6 5.5H4.2v2.2a5.4 5.4 0 0 0 5.2 5.4M23.4 5.5h4.4v2.2a5.4 5.4 0 0 1-5.2 5.4" fill="none" stroke="url(#§g)" stroke-width="2"/>
+    <path d="M14.2 17.2h3.6v4.4h-3.6z" fill="url(#§g)" stroke="${INK}" stroke-width="1.2"/>
+    <path d="M10 21.6h12l1.4 4H8.6z" fill="url(#§g)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M7 25.6h18v3H7z" fill="url(#§w)" stroke="${INK}" stroke-width="1.3"/>
+    <path d="M11.4 5.6v4.6c0 2 1 3.6 2.4 4.6" stroke="#fff" stroke-opacity=".8" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <path d="M16 6.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#fff4cf"/>`, gold + wood),
+
+  /** Derrotas: calavera de hueso. */
+  skull: svg('si-skl', `
+    <path d="M16 3c6.6 0 11.2 4.4 11.2 10.4 0 3.4-1.5 5.7-3.6 7.2v4.3h-3V27h-2.8v-2.1h-3.6V27h-2.8v-2.1h-3v-4.3c-2.1-1.5-3.6-3.8-3.6-7.2C4.8 7.4 9.4 3 16 3z" fill="url(#§bone)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M9.6 13.2a3.2 3.4 0 1 0 6.2.6c-.4-2.4-5.8-3.4-6.2-.6zM22.4 13.2a3.2 3.4 0 1 1-6.2.6c.4-2.4 5.8-3.4 6.2-.6z" fill="#2a1a12"/>
+    <path d="M16 16.6l-1.6 3.2h3.2z" fill="#2a1a12"/>
+    <path d="M9 6.6c1.6-1.6 4-2.4 6.4-2.4" stroke="#fff" stroke-opacity=".8" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+    `<linearGradient id="§bone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe9"/><stop offset=".6" stop-color="#e3d3ae"/><stop offset="1" stop-color="#a08a62"/></linearGradient>`),
+
+  /** Faros apagados: faro de piedra con la luz de oro. */
+  tower: svg('si-twr', `
+    <path d="M11 29.5 12.6 12h6.8L21 29.5z" fill="url(#§st)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M11.8 20.5h8.4M12.4 15.5h7.2M11.4 25.5h9.2" stroke="${INK}" stroke-width="1" opacity=".6"/>
+    <path d="M10.4 12h11.2v-2H10.4z" fill="url(#§g)" stroke="${INK}" stroke-width="1.2"/>
+    <path d="M12.4 10V5.6h7.2V10z" fill="#fff1a8" stroke="${INK}" stroke-width="1.2"/>
+    <path d="M11.4 5.6 16 2l4.6 3.6z" fill="url(#§g)" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M12 7.8 2 5.5v5zM20 7.8l10-2.3v5z" fill="#ffe27a" opacity=".55"/>
+    <path d="M7 30h18" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`,
+    gold + `<linearGradient id="§st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9e0d0"/><stop offset="1" stop-color="#8e8070"/></linearGradient>`),
+
+  /** Empate: escudo de oro y acero. */
+  shield: svg('si-shd', `
+    <path d="M16 2.5 27 6.5v8.2c0 6.6-4.6 11.6-11 14.6C9.6 26.3 5 21.3 5 14.7V6.5z" fill="url(#§g)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M16 6 23.6 8.8v6c0 4.6-3.1 8.2-7.6 10.4z" fill="url(#§s)" stroke="${INK}" stroke-width="1"/>
+    <path d="M16 6 8.4 8.8v6c0 4.6 3.1 8.2 7.6 10.4z" fill="#b3200f" stroke="${INK}" stroke-width="1"/>
+    <path d="M8 6.8c2.6-1 5.2-1.8 8-2.6" stroke="#fff" stroke-opacity=".7" stroke-width="1" fill="none" stroke-linecap="round"/>`, steel + gold),
 } as const;

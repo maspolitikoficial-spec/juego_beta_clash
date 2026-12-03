@@ -46,3 +46,9 @@ text(845, 812, 965, 856, 120)
 clean = cv2.inpaint(img, mask, 6, cv2.INPAINT_TELEA)
 cv2.imwrite(OUT, clean, [cv2.IMWRITE_WEBP_QUALITY, 92])
 print('ok', OUT)
+
+# Piezas de la maqueta reutilizadas en los menús (marco común): paisaje de cascadas y columnas de piedra con hiedra.
+# Se recortan de assets/ui/menu-base.webp:
+#   paisaje.webp      = crop((150, 215, 940, 600))
+#   columna-izq.webp  = crop((0, 470, 88, 1240))
+#   columna-der.webp  = crop((998, 470, 1086, 1240))

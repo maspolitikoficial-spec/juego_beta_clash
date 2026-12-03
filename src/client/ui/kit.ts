@@ -65,13 +65,12 @@ export function icon(name: IconName, cls = ''): HTMLSpanElement {
   return s;
 }
 
-/** Rótulo grabado: capitales con filigrana a los lados y gema central encima. */
+/** Rótulo de las ventanas: placa ornamentada con gema y subtítulo en cinta (mismo estilo que el salón de Progresión). */
 export function plaque(title: string, opts: { id?: string; sub?: string; tag?: 'h1' | 'h2' } = {}): HTMLElement {
-  const t = h(opts.tag ?? 'h2', { class: 'vx-plaque-title', id: opts.id }, title);
-  return h('header', { class: 'vx-plaque' },
-    h('span', { class: 'vx-plaque-gem', 'aria-hidden': 'true' }),
-    h('span', { class: 'vx-plaque-row' }, h('span', { class: 'vx-flourish l', 'aria-hidden': 'true' }), t, h('span', { class: 'vx-flourish r', 'aria-hidden': 'true' })),
-    opts.sub ? h('p', { class: 'vx-plaque-sub' }, opts.sub) : null);
+  return h('header', { class: 'vx-plaque hall-title' },
+    h('span', { class: 'hall-title-gem', 'aria-hidden': 'true' }),
+    h(opts.tag ?? 'h2', { class: 'hall-title-plate vx-plaque-title', id: opts.id }, h('span', {}, title)),
+    opts.sub ? h('p', { class: 'hall-title-sub' }, h('span', {}, opts.sub)) : null);
 }
 
 /** Medallón de cierre (bronce con aspa). */

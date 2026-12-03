@@ -129,7 +129,11 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
   const backdrop = h('div', { class: 'vx-backdrop', 'aria-hidden': 'true' }, h('span', { class: 'vx-backdrop-art' }), h('span', { class: 'vx-backdrop-motes' }));
   const wingL = h('div', { class: 'vx-wing-slot left' });
   const wingR = h('div', { class: 'vx-wing-slot right' });
-  root.replaceChildren(h('main', { class: 'menu vx-shell' }, backdrop, wingL, frame, wingR));
+  // PC: las pestañas con "salón" se muestran a lo ancho de la pantalla, fuera del marco vertical de la maqueta.
+  const wideLayer = h('div', { class: 'vx-wide-layer' });
+  root.replaceChildren(h('main', { class: 'menu vx-shell' }, backdrop, wingL, frame, wingR, wideLayer));
+  const WIDE_TABS: Tab[] = ['progresion', 'misiones', 'tienda'];
+  const isWide = () => window.matchMedia('(min-width: 1100px) and (min-aspect-ratio: 5/4)').matches;
   frame.addEventListener('pointerdown', (ev) => clickFx(frame, fxLayer, ev));
 
   const currentMap = (): BiomeId => BIOME_ORDER[mapIndex];
@@ -470,6 +474,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     ];
     if (unseen) nodes.push(h('span', { class: 'm-badge', style: box(70, 108, 102, 140), 'aria-hidden': 'true' }, '!'));
 
+    const wideNow = isWide() && WIDE_TABS.includes(tab);
+    let wideContent: HTMLElement | null = null;
     if (tab === 'inicio') nodes.push(...home());
     else {
       if (tab !== 'ruta') nodes.push(h('div', { class: 'm-veil', style: box(NAV[0].x0, NAV_Y0, NAV[0].x1, NAV_Y1) }));
@@ -477,7 +483,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       if (content) {
         // La entrada animada solo al cambiar de pestaña: los redibujados (avisos, selecciones) no la repiten.
         if (tab === enteredTab) content.classList.add('no-enter');
-        nodes.push(content);
+        if (wideNow) wideContent = content;
+        else nodes.push(content);
       }
     }
     enteredTab = tab;
@@ -509,7 +516,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
     // Botón ✕ para cerrar cualquier pestaña abierta (vuelve a Inicio). Va fuera del panel para que no se
     // desplace con su contenido.
-    if (tab !== 'inicio' && tab !== 'ruta' && !(tab === 'coleccion' && sheet)) {
+    if (tab !== 'inicio' && tab !== 'ruta' && !(tab === 'coleccion' && sheet) && !wideNow) {
       nodes.push(closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel', box(PANEL[2] - 80, PANEL[1] + 14, PANEL[2] - 14, PANEL[1] + 80)));
     }
     if (tab === 'ruta' && routeView !== null) {
@@ -524,12 +531,26 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       }));
     }
     const m = modalContent();
-    if (m) {
-      m.querySelector('.m-modal-box')?.append(closeButton('Cerrar', closeModal, 'm-close-modal'));
-      nodes.push(m);
-    }
+    if (m) m.querySelector('.m-modal-box')?.append(closeButton('Cerrar', closeModal, 'm-close-modal'));
     // Los avisos no se dibujan encima de una apertura o de la escena de la Ruta (taparían sus botones).
-    if (note && !opening && !routeReveal) nodes.push(h('div', { class: 'm-note', role: 'status' }, note));
+    const noteEl = note && !opening && !routeReveal ? h('div', { class: 'm-note', role: 'status' }, note) : null;
+    if (wideContent) {
+      wideContent.removeAttribute('style');
+      const strip = h('nav', { class: 'vx-wide-tabs', 'aria-label': 'Secciones' }, ...NAV.map((n) => {
+        const label = { inicio: 'Inicio', coleccion: 'Colección', progresion: 'Progresión', misiones: 'Misiones', tienda: 'Tienda', ofrendas: 'Ofrendas', ruta: 'Ruta' }[n.id];
+        return h('button', { class: 'vx-wide-tab' + (tab === n.id ? ' on' : ''), type: 'button', 'data-fx': 'tab', 'aria-current': tab === n.id ? 'page' : undefined, onclick: () => go(n.id) }, label);
+      }));
+      const box2 = h('div', { class: 'vx-wide' }, strip, wideContent, closeButton('Cerrar y volver a Inicio', () => go('inicio'), 'm-close-panel vx-wide-close'));
+      if (m) box2.append(m);
+      if (noteEl) box2.append(noteEl);
+      wideLayer.replaceChildren(box2);
+      wideLayer.classList.add('on');
+    } else {
+      if (m) nodes.push(m);
+      if (noteEl) nodes.push(noteEl);
+      wideLayer.replaceChildren();
+      wideLayer.classList.remove('on');
+    }
     content.replaceChildren(...nodes);
     // Fondo del mundo con la arena elegida y, en pantallas anchas, alas con datos reales.
     backdrop.style.setProperty('--scene', `url(${BIOMES[currentMap()].image})`);
