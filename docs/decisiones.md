@@ -507,3 +507,10 @@ Sin errores de consola en todo el recorrido.
 - Reutilización (decisión del usuario): en todo el juego, cualquier icono de derrotas es la calavera de la referencia y
   cualquier icono de faros es su faro (`icon('skull')` / `icon('tower')` en `ui/kit.ts`): perfil (Derrotas, Derrotas en
   Ranked, Faros derribados), pantalla de resultados (derrota, faros apagados) y tienda (cosméticos de Faros).
+
+## Cartas: esquina superior izquierda sin mancha difuminada (petición del usuario)
+- En la plantilla de la Colección el número de coste tapa esa esquina de cada ilustración: debajo no hay dibujo real.
+  El relleno automático dejaba una mancha clara y borrosa. Probados el relleno por parches (salían mosaicos sin sentido)
+  y el redibujado en píxeles (seguía la mancha). Solución: `tools/cut-cards.py` oscurece esa esquina con una sombra
+  redondeada del color de fondo de cada carta, con grano de píxel. Para tener la esquina completa hace falta la
+  ilustración original de cada Guardián sin el número.
