@@ -37,7 +37,8 @@ export const ELEMENTAL_AFFINITY_CHANCE = 0.8;
 const elemental = (kind: OfferingKind, name: string, flame: Flame, description: string): OfferingDef => ({
   kind, name, tier: 'elemental', flame, rarity: 'Especial',
   fragments: [24, 42],
-  gold: [900, 1800],
+  // Oro rebajado por el usuario (antes 900–1.800): ≈ 2-5 partidas de oro, no 30-60 (docs/decisiones.md).
+  gold: [80, 160],
   essence: { chance: 0.15, amount: [3, 6] },
   relicChance: 0,
   cosmetic: { chance: 0.005, tier: 'uncommon' },
@@ -54,7 +55,7 @@ export const OFFERINGS: Record<OfferingKind, OfferingDef> = {
     // Decisión del usuario: 3 tipos de carta, entre 150 y 300 fragmentos en total.
     fragments: [150, 300],
     cardTypes: 3,
-    gold: [4500, 9000],
+    gold: [500, 1000],
     essence: { chance: 0.6, amount: [6, 12] },
     relicChance: 0.01,
     cosmetic: { chance: 0.03, tier: 'special' },
@@ -63,7 +64,7 @@ export const OFFERINGS: Record<OfferingKind, OfferingDef> = {
   celestial: {
     kind: 'celestial', name: 'Ofrenda Celestial', tier: 'extraordinary', flame: null, rarity: 'Mítica',
     fragments: [120, 180],
-    gold: [12000, 21000],
+    gold: [1500, 3000],
     essence: { chance: 1, amount: [12, 21] },
     relicChance: 0.05,
     cosmetic: { chance: 0.1, tier: 'exclusive' },

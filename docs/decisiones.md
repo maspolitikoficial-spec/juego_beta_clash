@@ -431,3 +431,15 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 - **Aperturas de Ofrendas y recompensas de la Ruta**: el primer toque salta la animación y el siguiente cierra, toques donde toques (dentro o fuera del marco del juego). Fallo encontrado de paso: el botón "Continuar" de la apertura había quedado arriba y cortado por el nuevo estilo de botones; corregido.
 - **Primordial**: fragmentos de 3 Guardianes distintos, entre 150 y 300 en total (cada uno al menos ~20 %; antes 60–105 de uno solo). Tiradas añadidas al final del orden: no cambian el resto del contenido.
 - **Abandonar**: gratis antes de 30 s (el usuario dijo "primeros 20 s gratis" y "desde 30 s se quitan": el hueco de 20 a 30 s se ha dejado gratis, a confirmar). Desde 30 s se pierden de 5 a 20 trofeos, en proporción al tiempo jugado hasta el final de la prórroga. La ventana de pausa dice cuánto costaría abandonar en ese momento. No suma derrota ni otras estadísticas.
+
+## Oro de las Ofrendas rebajado (decisión del usuario)
+Motivo: una partida da 20-40 de oro y una Ofrenda común (que sale en casi cada victoria) daba 900-1.800, el oro de 30-60 partidas; con dos comunes se subían varios niveles.
+| Ofrenda | Antes | Ahora |
+|---|---|---|
+| Elemental | 900–1.800 | 80–160 |
+| Primordial | 4.500–9.000 | 500–1.000 |
+| Celestial | 12.000–21.000 | 1.500–3.000 |
+Cálculo (media por victoria: partida ~30 + 90 % elemental + 8 % Primordial + 2 % Celestial): antes ~2.115 de oro por victoria, ahora ~243. Fragmentos ~51 por victoria (sin cambios).
+- Oro para llevar un Guardián al nivel 2: 1,6 victorias; al 3: 6; al 4: 17; al 6: 51; al 15: ~600.
+- Los fragmentos tardan parecido (~540 victorias por Guardián para el 15): oro y fragmentos avanzan al mismo ritmo y ninguno sobra.
+- Misiones, Ruta y la tienda no cambian. El oro con el almacén lleno (20–25 / 600–800 / 1.654–1.736) tampoco, porque lo fijó el usuario.

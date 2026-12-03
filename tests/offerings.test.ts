@@ -28,10 +28,10 @@ describe('Ofrendas: definición', () => {
   it('existen las seis con sus cantidades y probabilidades', () => {
     expect(OFFERING_ORDER).toEqual(['ambar', 'cobalto', 'jade', 'ceniza', 'primordial', 'celestial']);
     for (const k of ['ambar', 'cobalto', 'jade', 'ceniza'] as const) {
-      expect(OFFERINGS[k]).toMatchObject({ tier: 'elemental', fragments: [24, 42], gold: [900, 1800], essence: { chance: 0.15, amount: [3, 6] }, relicChance: 0, cosmetic: { chance: 0.005 } });
+      expect(OFFERINGS[k]).toMatchObject({ tier: 'elemental', fragments: [24, 42], gold: [80, 160], essence: { chance: 0.15, amount: [3, 6] }, relicChance: 0, cosmetic: { chance: 0.005 } });
     }
-    expect(OFFERINGS.primordial).toMatchObject({ flame: null, fragments: [150, 300], cardTypes: 3, gold: [4500, 9000], essence: { chance: 0.6, amount: [6, 12] }, relicChance: 0.01, cosmetic: { chance: 0.03 } });
-    expect(OFFERINGS.celestial).toMatchObject({ flame: null, fragments: [120, 180], gold: [12000, 21000], essence: { chance: 1, amount: [12, 21] }, relicChance: 0.05, cosmetic: { chance: 0.1 } });
+    expect(OFFERINGS.primordial).toMatchObject({ flame: null, fragments: [150, 300], cardTypes: 3, gold: [500, 1000], essence: { chance: 0.6, amount: [6, 12] }, relicChance: 0.01, cosmetic: { chance: 0.03 } });
+    expect(OFFERINGS.celestial).toMatchObject({ flame: null, fragments: [120, 180], gold: [1500, 3000], essence: { chance: 1, amount: [12, 21] }, relicChance: 0.05, cosmetic: { chance: 0.1 } });
   });
 });
 
