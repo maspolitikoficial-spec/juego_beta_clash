@@ -2,6 +2,7 @@ import { OFFERINGS, type OfferingKind } from '../../economy/config';
 import { offeringUrl } from './sanctuary/offering';
 import type { MatchResult, PlayerStats } from '../../sim';
 import { h } from './dom';
+import { icon, type IconName } from './kit';
 
 const REASONS: Record<MatchResult['reason'], (won: boolean) => string> = {
   core: (won) => (won ? 'Has apagado el Gran Faro rival.' : 'Han apagado tu Gran Faro.'),
@@ -65,24 +66,32 @@ export function resultPanel(
   opts: { onRematch(): void; onMenu(): void; fullStorage?: FullStorageChoice },
 ): HTMLElement {
   const won = result.winner === 0;
-  const title = result.winner === -1 ? 'Empate' : won ? 'Victoria' : 'Derrota';
+  const draw = result.winner === -1;
+  const title = draw ? 'Empate' : won ? 'Victoria' : 'Derrota';
   const pct = (v: number) => `${Math.round(v * 100)} %`;
-  return h('div', { class: `overlay result ${result.winner === -1 ? 'draw' : won ? 'win' : 'lose'}`, role: 'dialog', 'aria-labelledby': 'result-title' },
-    h('div', { class: 'panel' },
+  const statRow = (ico: IconName, label: string, value: string) =>
+    h('div', {}, h('dt', {}, icon(ico), label), h('dd', {}, value));
+  return h('div', { class: `overlay result ${draw ? 'draw' : won ? 'win' : 'lose'}`, role: 'dialog', 'aria-labelledby': 'result-title' },
+    h('div', { class: 'panel vx-result' },
+      h('div', { class: 'rs-crest', 'aria-hidden': 'true' }, h('span', { class: 'rs-rays' }), h('span', { class: 'rs-emblem' }, icon(draw ? 'shield' : won ? 'trophy' : 'skull'))),
       h('h2', { id: 'result-title', class: 'result-title' }, title),
-      h('p', { class: 'muted' }, REASONS[result.reason](won)),
-      h('p', { class: 'reward' }, `+${reward.xp} PX · +${reward.gold} de oro` + (reward.levelUp ? ' · ¡Subes de nivel!' : '')),
+      h('p', { class: 'muted rs-reason' }, REASONS[result.reason](won)),
+      h('p', { class: 'reward rs-rewards' },
+        h('span', { class: 'rs-chip' }, icon('star'), h('b', {}, `+${reward.xp} PX`)),
+        h('span', { class: 'rs-sep', 'aria-hidden': 'true' }, ' · '),
+        h('span', { class: 'rs-chip' }, icon('gold'), h('b', {}, `+${reward.gold} de oro`)),
+        reward.levelUp ? h('span', { class: 'rs-chip up' }, icon('shield'), h('b', {}, '¡Subes de nivel!')) : null),
       reward.offering ? offeringRow(reward.offering, opts.fullStorage) : null,
-      reward.offering && !reward.offering.stored && opts.fullStorage ? null : h('p', { class: 'muted small' }, 'También avanza tu Ruta de Velaria.'),
+      reward.offering && !reward.offering.stored && opts.fullStorage ? null : h('p', { class: 'muted small rs-route' }, icon('map'), ' También avanza tu Ruta de Velaria.'),
       h('dl', { class: 'result-stats' },
-        h('div', {}, h('dt', {}, 'Faros apagados'), h('dd', {}, `${result.score[0]} – ${result.score[1]}`)),
-        h('div', {}, h('dt', {}, 'Vida de tus faros'), h('dd', {}, pct(result.structureHealth[0]))),
-        h('div', {}, h('dt', {}, 'Lumbre gastada'), h('dd', {}, String(stats.energySpent))),
-        h('div', {}, h('dt', {}, 'Daño a faros'), h('dd', {}, String(Math.round(stats.structureDamage)))),
+        statRow('tower', 'Faros apagados', `${result.score[0]} – ${result.score[1]}`),
+        statRow('heart', 'Vida de tus faros', pct(result.structureHealth[0])),
+        statRow('lumbre', 'Lumbre gastada', String(stats.energySpent)),
+        statRow('swords', 'Daño a faros', String(Math.round(stats.structureDamage))),
       ),
       h('div', { class: 'actions' },
-        h('button', { class: 'btn-primary', id: 'rematch', type: 'button', onclick: opts.onRematch }, 'Revancha'),
-        h('button', { class: 'btn-ghost', id: 'menu', type: 'button', onclick: opts.onMenu }, 'Menú'),
+        h('button', { class: 'btn-primary', id: 'rematch', type: 'button', onclick: opts.onRematch }, icon('refresh'), 'Revancha'),
+        h('button', { class: 'btn-ghost', id: 'menu', type: 'button', onclick: opts.onMenu }, icon('home'), 'Menú'),
       ),
     ),
   );

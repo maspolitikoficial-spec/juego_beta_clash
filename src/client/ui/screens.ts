@@ -1,0 +1,262 @@
+/**
+ * Pantallas del menú construidas con el Design System (kit.ts + kit.css + screens.css). Cada una tiene su propia
+ * ambientación (data-scene) dentro del lenguaje común: Progresión = cielo de constelaciones, Misiones = tablón de
+ * avisos, Tienda = bazar, Novedades = carta lacrada, Ajustes = taller, Duelo = sala de armas, Perfil = salón del
+ * Guardafaros. Solo presentan datos reales; la lógica sigue en MainMenu.ts y src/economy/.
+ */
+import type { Difficulty, GameContent } from '../../sim';
+import { BIOMES, BIOME_ORDER } from '../ambient/biomes';
+import { FLAME_NAMES } from '../render/characterArt';
+import type { Portraits } from '../render/portraits';
+import { MISSIONS, MAX_LEVEL, OFFERING_STORAGE_CAP, ROUTE_REWARDS, upgradeCost, type Mission } from '../../economy/config';
+import { levelOf, missionProgress, missionStatus, type Economy } from '../../economy/economy';
+import { levelInfo, xpForLevel, type Profile } from '../meta/profile';
+import { artFor } from './Collection';
+import { h } from './dom';
+import { divider, icon, plaque, seal, type IconName } from './kit';
+import { fmtTime } from './format';
+
+type Child = Node | string | null | undefined;
+const fmt = (n: number): string => n.toLocaleString('es-ES');
+
+/** Panel de pestaña con ambientación propia. */
+export function screenPanel(scene: string, style: string, title: string, sub: string | undefined, ...children: Child[]): HTMLElement {
+  return h('section', { class: `m-panel vx-screen scene-${scene}`, style, 'aria-label': title, 'data-scene': scene },
+    h('span', { class: 'vx-scene-art', 'aria-hidden': 'true' }),
+    plaque(title, { sub }), ...children);
+}
+
+const stat = (ico: IconName, label: string, value: string, i: number): HTMLElement =>
+  h('div', { class: 'vx-stat vx-inset', style: `--i:${i}` }, icon(ico, 'lg'), h('span', { class: 'vx-label' }, label), h('b', { class: 'vx-num' }, value));
+
+// ───────────── Progresión: cielo de constelaciones ─────────────
+export function progressionScreen(profile: Profile, style: string): HTMLElement {
+  const lvl = levelInfo(profile.xp);
+  const frac = lvl.into / lvl.needed;
+  const C = 2 * Math.PI * 46;
+  const ring = h('div', { class: 'pg2-crest', role: 'img', 'aria-label': `Nivel ${lvl.level}, ${Math.round(frac * 100)} %` });
+  ring.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c0"/><stop offset=".5" stop-color="#f2ab3c"/><stop offset="1" stop-color="#c9741c"/></linearGradient></defs>
+    <circle cx="50" cy="50" r="46" fill="none" stroke="#0a0610" stroke-width="7"/>
+    <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(217,165,74,.35)" stroke-width="1"/>
+    <circle class="pg2-arc" cx="50" cy="50" r="46" fill="none" stroke="url(#pgr)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" style="--len:${(C * frac).toFixed(1)}"/></svg>`;
+  ring.append(h('span', { class: 'pg2-shield' }, h('span', { class: 'vx-label' }, 'Nivel'), h('b', {}, String(lvl.level))));
+  const hero = h('div', { class: 'pg2-hero' }, ring,
+    h('div', { class: 'pg2-info' },
+      h('span', { class: 'vx-label' }, 'Guardafaros'),
+      h('strong', { class: 'pg2-name' }, profile.name),
+      h('div', { class: 'vx-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(lvl.needed), 'aria-valuenow': String(lvl.into) }, h('span', { style: `width:${frac * 100}%` })),
+      h('span', { class: 'pg2-xp vx-num' }, `${fmt(lvl.into)} / ${fmt(lvl.needed)} PX`, h('small', {}, ` · faltan ${fmt(lvl.needed - lvl.into)}`))));
+  // Constelación de los próximos niveles: estrellas unidas por una línea de luz.
+  const stars = h('ol', { class: 'pg2-stars vx-stagger', 'aria-label': 'Próximos niveles' },
+    ...Array.from({ length: 4 }, (_, i) => lvl.level + 1 + i).map((n, i) =>
+      h('li', { style: `--i:${i}` }, h('span', { class: 'pg2-star' }, icon('star')), h('b', { class: 'vx-num' }, `Nv. ${n}`), h('small', { class: 'vx-num' }, `${fmt(xpForLevel(n - 1))} PX`))));
+  const rate = profile.matches ? Math.round((profile.wins / profile.matches) * 100) : 0;
+  const stats = h('div', { class: 'vx-stats vx-stagger' },
+    stat('swords', 'Partidas', fmt(profile.matches), 0), stat('trophy', 'Victorias', fmt(profile.wins), 1),
+    stat('skull', 'Derrotas', fmt(profile.losses), 2), stat('tower', 'Faros apagados', fmt(profile.faros), 3));
+  const rules = h('ul', { class: 'pg2-rules' },
+    ...([['trophy', 'Victoria', '+50'], ['shield', 'Empate', '+30'], ['skull', 'Derrota', '+20'], ['tower', 'Cada faro apagado', '+10']] as [IconName, string, string][])
+      .map(([ic, t, v]) => h('li', {}, icon(ic), h('span', {}, t), h('b', { class: 'vx-num' }, `${v} PX`))));
+  return screenPanel('stars', style, 'Progresión', 'El camino del Guardafaros',
+    hero, stars, divider(), stats,
+    h('p', { class: 'vx-body center' }, `Porcentaje de victorias: ${rate} %. Cada nivel cuesta el doble de experiencia que el anterior.`),
+    h('div', { class: 'vx-tablet' }, h('span', { class: 'vx-label' }, 'Experiencia por Vigilia'), rules),
+    h('p', { class: 'vx-body small center' }, 'Las recompensas por nivel (aspectos, títulos y marcos) llegarán con el Pase de Velaria. Nunca darán ventaja en combate.'));
+}
+
+// ───────────── Misiones: tablón de avisos con pergaminos lacrados ─────────────
+export function missionsScreen(economy: Economy, difficulties: { id: Difficulty; name: string }[], style: string, onClaim: (m: Mission) => void): HTMLElement {
+  const chains: { title: string; hint: string; ico: IconName; tone: 'amber' | 'jade' | 'cobalt' | 'ash'; list: Mission[] }[] = [
+    { title: 'Usa tropas', hint: 'Despliega Guardianes en cualquier partida. Las invocaciones no cuentan.', ico: 'swords', tone: 'amber', list: MISSIONS.filter((m) => m.type === 'deploy') },
+    ...difficulties.map((d, i) => ({ title: `Victorias · ${d.name}`, hint: `Gana contra la IA en dificultad ${d.name}.`, ico: (['shield', 'trophy', 'crown'] as IconName[])[i] ?? 'trophy',
+      tone: (['jade', 'cobalt', 'ash'] as const)[i] ?? 'jade', list: MISSIONS.filter((m) => m.type === 'win' && m.difficulty === d.id) })),
+  ];
+  const ready = MISSIONS.filter((m) => missionStatus(economy, m) === 'ready').length;
+  const done = MISSIONS.filter((m) => missionStatus(economy, m) === 'claimed').length;
+  const notes = chains.map((c, ci) => {
+    const cur = c.list.find((m) => missionStatus(economy, m) !== 'claimed') ?? null;
+    const claimedN = c.list.filter((m) => missionStatus(economy, m) === 'claimed').length;
+    const pips = h('span', { class: 'qn-pips', 'aria-label': `${claimedN} de ${c.list.length} cumplidas` },
+      ...c.list.map((m) => h('span', { class: `qn-pip ${missionStatus(economy, m)}${m === cur ? ' cur' : ''}` })));
+    if (!cur) {
+      return h('article', { class: `qn done tone-${c.tone}`, style: `--i:${ci}` },
+        h('span', { class: 'qn-pin', 'aria-hidden': 'true' }), seal(c.ico, c.tone),
+        h('div', { class: 'qn-body' }, h('span', { class: 'qn-kicker' }, c.title), h('h3', { class: 'qn-goal' }, 'Cadena completada'), pips),
+        h('span', { class: 'qn-stamp', 'aria-hidden': 'true' }, 'Cumplida'));
+    }
+    const prog = missionProgress(economy, cur);
+    const st = missionStatus(economy, cur);
+    const goal = cur.type === 'deploy' ? `Usa ${cur.target} tropas` : `Gana ${cur.target} partidas`;
+    return h('article', { class: `qn ${st} tone-${c.tone}`, style: `--i:${ci}`, 'data-mission': cur.id },
+      h('span', { class: 'qn-pin', 'aria-hidden': 'true' }), seal(c.ico, c.tone),
+      h('div', { class: 'qn-body' },
+        h('span', { class: 'qn-kicker' }, `${c.title} · ${c.list.indexOf(cur) + 1} de ${c.list.length}`),
+        h('h3', { class: 'qn-goal' }, goal),
+        h('div', { class: 'qn-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(cur.target), 'aria-valuenow': String(prog) }, h('span', { style: `width:${(prog / cur.target) * 100}%` })),
+        h('span', { class: 'qn-meta' }, h('b', { class: 'vx-num' }, `${prog} / ${cur.target}`), pips),
+        h('p', { class: 'qn-hint' }, c.hint)),
+      h('div', { class: 'qn-reward' },
+        h('span', { class: 'qn-coin' }, icon('gold'), h('b', { class: 'vx-num' }, fmt(cur.gold))),
+        st === 'ready' ? h('button', { class: 'btn-primary reward ms-claim', type: 'button', 'data-fx': 'gold', onclick: () => onClaim(cur) }, 'Reclamar') : h('span', { class: 'qn-wait vx-label' }, 'En curso')));
+  });
+  return screenPanel('board', style, 'Misiones', ready ? `${ready} ${ready === 1 ? 'misión lista' : 'misiones listas'} para reclamar · ${done} de ${MISSIONS.length} cumplidas` : `Cumple encargos para ganar oro · ${done} de ${MISSIONS.length} cumplidas`,
+    h('div', { class: 'qn-board vx-stagger' }, ...notes));
+}
+
+// ───────────── Tienda: bazar (aún sin productos) ─────────────
+export function shopScreen(style: string): HTMLElement {
+  const cats: [IconName, string, string][] = [
+    ['palette', 'Aspectos', 'Nuevos atuendos para tus Guardianes.'],
+    ['tower', 'Faros', 'Estilos para tus faros y tu Gran Faro.'],
+    ['sparkles', 'Efectos', 'Estelas de invocación y de victoria.'],
+    ['banner', 'Emblemas', 'Estandartes y marcos para tu perfil.'],
+  ];
+  return screenPanel('market', style, 'Bazar de Velaria', 'Los mercaderes aún están montando sus puestos',
+    h('div', { class: 'sh-awning', 'aria-hidden': 'true' }),
+    h('div', { class: 'sh-grid vx-stagger' }, ...cats.map(([ic, t, d], i) =>
+      h('article', { class: 'sh-stall vx-card', style: `--i:${i}` },
+        h('span', { class: 'sh-medal' }, icon(ic, 'xl')),
+        h('h3', { class: 'vx-h3' }, t), h('p', { class: 'vx-body small' }, d),
+        h('span', { class: 'sh-ribbon' }, 'Próximamente')))),
+    h('div', { class: 'sh-pledge vx-inset' }, icon('shield', 'lg'),
+      h('p', { class: 'vx-body' }, h('b', {}, 'Solo cosméticos. '), 'Sin cofres al azar y sin ventajas de pago: todos los Guardianes se consiguen jugando.')));
+}
+
+// ───────────── Novedades: carta lacrada ─────────────
+export function newsLetter(version: string, sections: { title: string; ico: IconName; items: string[] }[], onClose: () => void): HTMLElement {
+  return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'news-title' },
+    h('div', { class: 'm-modal-box vx-letter' },
+      h('header', { class: 'lt-head' }, seal('mail', 'red'),
+        h('div', {}, h('span', { class: 'lt-kicker' }, 'Crónica de Velaria'), h('h2', { id: 'news-title', class: 'lt-title' }, `Novedades · versión ${version}`))),
+      h('div', { class: 'lt-body' }, ...sections.map((s) => h('section', { class: 'lt-sec' },
+        h('h3', { class: 'lt-h' }, icon(s.ico, 'ink'), s.title),
+        h('ul', {}, ...s.items.map((t) => h('li', {}, t)))))),
+      h('div', { class: 'm-actions' }, h('button', { class: 'btn-primary', type: 'button', onclick: onClose }, 'Entendido'))));
+}
+
+// ───────────── Duelo: sala de armas ─────────────
+export function duelModal(o: {
+  difficulties: { id: Difficulty; name: string; hint: string }[]; difficulty: Difficulty; mapIndex: number;
+  onDifficulty(d: Difficulty): void; onMap(i: number): void; onStart(): void; onBack(): void;
+}): HTMLElement {
+  const icons: IconName[] = ['shield', 'swords', 'crown'];
+  const rivals = h('div', { class: 'du-rivals', role: 'group', 'aria-label': 'Rival' }, ...o.difficulties.map((d, i) =>
+    h('button', { class: `du-rival seg${d.id === o.difficulty ? ' on' : ''}`, type: 'button', id: `diff-${d.id}`, 'aria-pressed': String(d.id === o.difficulty), onclick: () => o.onDifficulty(d.id) },
+      icon(icons[i] ?? 'swords', 'lg'), h('b', {}, d.name), h('small', {}, d.hint))));
+  const maps = BIOME_ORDER.map((id, i) => {
+    const b = BIOMES[id];
+    return h('button', { class: 'm-map du-map' + (i === o.mapIndex ? ' on' : ''), type: 'button', id: `map-${id}`, 'aria-pressed': String(i === o.mapIndex), onclick: () => o.onMap(i) },
+      h('span', { class: 'm-map-art', style: `background-image:url(${b.image})` }),
+      h('span', { class: `du-flame ${b.flame ?? 'none'}` }, b.flame ? FLAME_NAMES[b.flame] : (b.kicker ?? 'Neutral')),
+      h('span', { class: 'm-map-name' }, b.name));
+  });
+  return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'duel-title' },
+    h('div', { class: 'm-modal-box vx-duel' },
+      plaque('Duelo 1 vs 1', { id: 'duel-title', sub: 'Contra la IA. El duelo en línea llegará más adelante.' }),
+      h('span', { class: 'vx-label du-step' }, '1 · Elige rival'), rivals,
+      h('span', { class: 'vx-label du-step' }, '2 · Elige arena'), h('div', { class: 'm-maps' }, ...maps),
+      h('div', { class: 'm-actions du-actions' },
+        h('button', { class: 'btn-ghost', type: 'button', onclick: o.onBack }, 'Volver'),
+        h('button', { class: 'btn-primary', id: 'start', type: 'button', onclick: o.onStart }, icon('swords'), 'Comenzar duelo'))));
+}
+
+// ───────────── Ajustes: taller del Guardafaros ─────────────
+export function settingsModal(o: { name: string; effectsOn: boolean; onSave(name: string): void; onEffects(on: boolean): void; onReset(): void; onClose(): void }): HTMLElement {
+  const input = h('input', { id: 'player-name', class: 'vx-input', type: 'text', maxlength: 16, value: o.name, 'aria-label': 'Nombre de Guardafaros', autocomplete: 'off' });
+  const effects = h('input', { id: 'effects', class: 'vx-switch', type: 'checkbox', checked: o.effectsOn, role: 'switch', 'aria-label': 'Efectos de luz y clima' });
+  effects.addEventListener('change', () => o.onEffects(effects.checked));
+  let confirm = false;
+  const reset = h('button', { class: 'btn-ghost danger', type: 'button' }, icon('warning'), 'Borrar mi progreso');
+  reset.addEventListener('click', () => {
+    if (!confirm) { confirm = true; reset.replaceChildren(icon('warning'), 'Pulsa otra vez para borrar'); reset.classList.add('armed'); return; }
+    o.onReset();
+  });
+  const group = (ico: IconName, title: string, ...children: Child[]) =>
+    h('section', { class: 'st-group vx-inset' }, h('h3', { class: 'st-h' }, icon(ico), title), ...children);
+  return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'settings-title' },
+    h('div', { class: 'm-modal-box vx-settings' },
+      plaque('Ajustes', { id: 'settings-title' }),
+      group('user', 'Perfil', h('label', { class: 'vx-label', for: 'player-name' }, 'Nombre de Guardafaros'), input),
+      group('eye', 'Gráficos', h('label', { class: 'st-row' }, h('span', {}, h('b', {}, 'Efectos de luz y clima'), h('small', {}, 'Desactívalos si tu dispositivo va lento.')), effects)),
+      group('sound', 'Sonido', h('p', { class: 'vx-body small' }, 'El juego aún no tiene música ni efectos de sonido. Llegarán más adelante.')),
+      group('scroll', 'Datos', h('p', { class: 'vx-body small' }, 'Tu progreso se guarda en este navegador.'), reset),
+      h('div', { class: 'm-actions st-actions' },
+        h('button', { class: 'btn-ghost', type: 'button', onclick: o.onClose }, 'Cerrar'),
+        h('button', { class: 'btn-primary', type: 'button', onclick: () => o.onSave(input.value.trim().slice(0, 16) || 'Guardafaros') }, 'Guardar'))));
+}
+
+// ───────────── Perfil del Guardafaros ─────────────
+export function profileModal(o: { profile: Profile; economy: Economy; content: GameContent; portraits: Portraits; deck: string[]; onEdit(): void; onClose(): void }): HTMLElement {
+  const p = o.profile;
+  const lvl = levelInfo(p.xp);
+  const rate = p.matches ? Math.round((p.wins / p.matches) * 100) : 0;
+  const best = [...o.deck].sort((a, b) => levelOf(o.economy, b) - levelOf(o.economy, a))[0];
+  const missionsDone = MISSIONS.filter((m) => missionStatus(o.economy, m) === 'claimed').length;
+  return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'profile-title' },
+    h('div', { class: 'm-modal-box vx-profile' },
+      h('div', { class: 'pf-banner' },
+        h('span', { class: 'pf-portrait', style: `background-image:url(${artFor(best, o.portraits)})` }),
+        h('div', { class: 'pf-id' },
+          h('span', { class: 'vx-label' }, 'Guardafaros'),
+          h('h2', { id: 'profile-title', class: 'pf-name' }, p.name),
+          h('span', { class: 'pf-level' }, icon('shield'), h('b', { class: 'vx-num' }, `Nivel ${lvl.level}`)),
+          h('div', { class: 'vx-bar' }, h('span', { style: `width:${(lvl.into / lvl.needed) * 100}%` })))),
+      h('div', { class: 'vx-stats vx-stagger' },
+        stat('swords', 'Partidas', fmt(p.matches), 0), stat('trophy', 'Victorias', fmt(p.wins), 1),
+        stat('skull', 'Derrotas', fmt(p.losses), 2), stat('star', '% victorias', `${rate} %`, 3),
+        stat('tower', 'Faros apagados', fmt(p.faros), 4), stat('quest', 'Misiones', `${missionsDone} / ${MISSIONS.length}`, 5)),
+      h('div', { class: 'pf-row vx-inset' }, icon('map', 'lg'),
+        h('span', {}, h('b', {}, 'Ruta de Velaria'), h('small', {}, `${o.economy.routeClaimed.length} de ${ROUTE_REWARDS.length} hitos`)),
+        icon('cards', 'lg'), h('span', {}, h('b', {}, `${o.content.characters[best].name}`), h('small', {}, `Guardián de mayor nivel · Nv. ${levelOf(o.economy, best)}`))),
+      h('div', { class: 'pf-ranked' }, icon('crown', 'lg'),
+        h('span', {}, h('b', {}, 'Arena clasificatoria'), h('small', {}, 'Rango, divisiones e historial llegarán con las partidas en línea. Los trofeos públicos y el Ranked serán independientes.')),
+        h('span', { class: 'sh-ribbon' }, 'Próximamente')),
+      h('div', { class: 'm-actions st-actions' },
+        h('button', { class: 'btn-ghost', type: 'button', onclick: o.onClose }, 'Cerrar'),
+        h('button', { class: 'btn-primary', type: 'button', onclick: o.onEdit }, icon('gear'), 'Editar nombre'))));
+}
+
+// ───────────── Alas laterales (solo PC / pantallas anchas) ─────────────
+/** Guardián destacado: el más cercano a su siguiente mejora. */
+export function wingGuardian(o: { content: GameContent; portraits: Portraits; deck: string[]; economy: Economy; onOpen(id: string): void }): HTMLElement {
+  const score = (id: string) => {
+    const c = upgradeCost(levelOf(o.economy, id));
+    return c ? Math.min(1, (o.economy.fragments[id] ?? 0) / c.fragments) + (o.economy.uses[id] ?? 0) / 1000 : -1;
+  };
+  const id = [...o.deck].sort((a, b) => score(b) - score(a))[0];
+  const c = o.content.characters[id];
+  const lv = levelOf(o.economy, id);
+  const cost = upgradeCost(lv);
+  const have = o.economy.fragments[id] ?? 0;
+  return h('aside', { class: `vx-wing left flame-${c.flame}`, 'aria-label': 'Guardián destacado' },
+    h('div', { class: 'vx-panel wg-card' },
+      h('span', { class: 'vx-label' }, 'Guardián destacado'),
+      h('span', { class: 'wg-art', style: `background-image:url(${artFor(id, o.portraits)})` }),
+      h('h3', { class: 'wg-name' }, c.name), h('p', { class: 'wg-title' }, c.title),
+      h('span', { class: 'wg-tags' }, h('span', { class: 'wg-flame' }, FLAME_NAMES[c.flame]), h('span', { class: 'vx-num' }, `Nivel ${lv}${lv >= MAX_LEVEL ? ' · máximo' : ''}`)),
+      cost ? h('div', { class: 'wg-frag' }, h('span', { class: 'vx-label' }, 'Fragmentos para mejorar'),
+        h('div', { class: 'vx-bar' }, h('span', { style: `width:${Math.min(100, (have / cost.fragments) * 100)}%` })),
+        h('b', { class: 'vx-num' }, `${have} / ${cost.fragments}`)) : null,
+      h('button', { class: 'btn-ghost', type: 'button', onclick: () => o.onOpen(id) }, icon('cards'), 'Ver ficha')));
+}
+
+/** Resumen de la Vigilia: oro, Ofrendas y altares, misiones y Ruta (todo real). */
+export function wingStatus(o: { economy: Economy; now: number; onGo(t: 'ofrendas' | 'misiones' | 'ruta'): void }): HTMLElement {
+  const e = o.economy;
+  const ready = MISSIONS.filter((m) => missionStatus(e, m) === 'ready').length;
+  const altars = e.slots.map((s, i) => {
+    const left = s ? Math.max(0, s.endsAt - o.now) : 0;
+    return h('li', { class: s ? (left ? 'busy' : 'ready') : 'free' }, h('span', { class: 'vx-num' }, `Altar ${i + 1}`),
+      h('small', {}, s ? (left ? fmtTime(left) : '¡Lista!') : 'Libre'));
+  });
+  const row = (ico: IconName, title: string, value: string, t: 'ofrendas' | 'misiones' | 'ruta', hot = false) =>
+    h('button', { class: `ws-row vx-inset${hot ? ' hot' : ''}`, type: 'button', onclick: () => o.onGo(t) }, icon(ico, 'lg'), h('span', {}, h('b', {}, title), h('small', {}, value)), icon('chevron'));
+  return h('aside', { class: 'vx-wing right', 'aria-label': 'Resumen de tu Vigilia' },
+    h('div', { class: 'vx-panel ws-card' },
+      h('span', { class: 'vx-label' }, 'Tu Vigilia'),
+      h('div', { class: 'ws-gold' }, icon('gold', 'xl'), h('b', { class: 'vx-num' }, fmt(e.gold)), h('small', {}, 'de oro')),
+      row('gem', 'Ofrendas', `${e.offerings.length} / ${OFFERING_STORAGE_CAP} en el almacén`, 'ofrendas'),
+      h('ul', { class: 'ws-altars' }, ...altars),
+      row('quest', 'Misiones', ready ? `${ready} para reclamar` : 'Sigue jugando para avanzar', 'misiones', ready > 0),
+      row('map', 'Ruta de Velaria', `Hito ${Math.min(e.routeClaimed.length + 1, ROUTE_REWARDS.length)} de ${ROUTE_REWARDS.length}`, 'ruta')));
+}

@@ -62,7 +62,7 @@ function progressBlock(c: CharacterDef, p: SheetProgress): HTMLElement {
 }
 
 const CARD_ART = import.meta.glob<string>('../assets/cards/*.webp', { eager: true, import: 'default' });
-const artFor = (id: string, portraits: Portraits): string => CARD_ART[`../assets/cards/${id}.webp`] ?? portraits[id];
+export const artFor = (id: string, portraits: Portraits): string => CARD_ART[`../assets/cards/${id}.webp`] ?? portraits[id];
 
 const FLAME_ICON: Record<Flame, string> = {
   amber: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb02e" stroke="#7a2400" stroke-width="1.4" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9Z"/><path fill="#ffe7a3" d="M12 13c1 1.5 2.5 2.5 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.5 1.5-2.5 2.5-4.5Z"/></svg>',

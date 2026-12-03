@@ -7,7 +7,7 @@ import type { Difficulty, GameContent } from '../../sim';
 import { STARTER_DECK } from '../../data/decks';
 import { BIOMES, BIOME_ORDER, type BiomeId } from '../ambient/biomes';
 import type { MapChoice } from '../App';
-import { GAME_VERSION, levelInfo, xpForLevel, type Profile } from '../meta/profile';
+import { GAME_VERSION, levelInfo, type Profile } from '../meta/profile';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
 import baseUrl from '../assets/ui/menu-base.webp';
@@ -17,11 +17,13 @@ import { Sanctuary, openingOverlay, pushHistory } from './sanctuary/Sanctuary';
 import { openingTime } from '../../economy/config';
 import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER } from '../../economy/config';
-import { addRouteXp, claimMission, claimRoute, missionProgress, missionStatus, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
-import { MISSIONS, OFFERINGS, ROUTE_REWARDS, routeXpFor, type Mission } from '../../economy/config';
+import { addRouteXp, claimMission, claimRoute, missionStatus, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { MISSIONS, OFFERINGS, ROUTE_REWARDS, routeXpFor } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 import { trustedNow } from '../meta/clock';
 import { fmtTime } from './format';
+import { animateOut } from './kit';
+import { duelModal, missionsScreen, newsLetter, profileModal, progressionScreen, settingsModal, shopScreen, wingGuardian, wingStatus } from './screens';
 
 /** Tamaño de la maqueta en píxeles: todas las coordenadas de este archivo están en ese espacio. */
 const IW = 1086;
@@ -36,7 +38,7 @@ const DIFFICULTIES: { id: Difficulty; name: string; hint: string }[] = [
 ];
 
 type Tab = 'inicio' | 'coleccion' | 'progresion' | 'misiones' | 'tienda' | 'ofrendas' | 'ruta';
-type Modal = 'duelo' | 'ajustes' | 'novedades' | null;
+type Modal = 'duelo' | 'ajustes' | 'novedades' | 'perfil' | null;
 
 const NAV: { id: Tab; x0: number; x1: number; ready: boolean }[] = [
   { id: 'inicio', x0: 14, x1: 216, ready: true },
@@ -102,12 +104,24 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
   };
   window.addEventListener('storage', onStorage);
+  // Al cambiar el tamaño de la ventana se recolocan las alas laterales (PC).
+  let resizeT = 0;
+  const onResize = () => {
+    if (!root.isConnected) return window.removeEventListener('resize', onResize);
+    window.clearTimeout(resizeT);
+    resizeT = window.setTimeout(() => render(), 160);
+  };
+  window.addEventListener('resize', onResize);
 
   const frame = h('div', { class: 'menu-frame', style: `background-image:url(${baseUrl})` });
   const content = h('div', { class: 'm-content' });
   const fxLayer = h('div', { class: 'm-fx', 'aria-hidden': 'true' });
   frame.append(ambientLayer(), content, fxLayer);
-  root.replaceChildren(h('main', { class: 'menu' }, frame));
+  // Fondo del mundo (la arena elegida, desenfocada y en penumbra) y, en pantallas anchas, alas laterales.
+  const backdrop = h('div', { class: 'vx-backdrop', 'aria-hidden': 'true' }, h('span', { class: 'vx-backdrop-art' }), h('span', { class: 'vx-backdrop-motes' }));
+  const wingL = h('div', { class: 'vx-wing-slot left' });
+  const wingR = h('div', { class: 'vx-wing-slot right' });
+  root.replaceChildren(h('main', { class: 'menu vx-shell' }, backdrop, wingL, frame, wingR));
   frame.addEventListener('pointerdown', (ev) => clickFx(frame, fxLayer, ev));
 
   const currentMap = (): BiomeId => BIOME_ORDER[mapIndex];
@@ -147,7 +161,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     const nodes: HTMLElement[] = [];
 
     // Banner: arena seleccionada, con su imagen real.
-    const banner = h('button', { class: 'm-banner', 'data-fx': 'magic', style: box(124, 620, 960, 736), type: 'button', 'aria-label': `Arena: ${map.name}. Pulsa para cambiar.`,
+    const banner = h('button', { class: 'm-banner', 'data-fx': 'magic', style: box(127, 622, 956, 736), type: 'button', 'aria-label': `Arena: ${map.name}. Pulsa para cambiar.`,
       onclick: () => { mapIndex = (mapIndex + 1) % BIOME_ORDER.length; savePrefs(); render(); } },
       h('span', { class: 'm-banner-art', style: `background-image:url(${map.image})` }),
       h('span', { class: 'm-banner-kicker' }, map.flame ? `Arena · Llama ${FLAME_NAMES[map.flame]}` : `Arena · ${map.kicker ?? ''}`),
@@ -163,16 +177,17 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     const routeNeed = routeXpFor(routeDone + 1) - routeFrom;
     const routeInto = Math.min(routeNeed, Math.max(0, economy.routeXp - routeFrom));
     nodes.push(h('button', { class: 'm-card m-pass', 'data-fx': 'leaf', style: box(94, 758, 526, 866), type: 'button', 'aria-label': 'Ruta de Velaria', onclick: () => go('ruta') },
+      h('span', { class: 'm-pass-slot', style: 'left:27.3%;top:44%;right:4%;bottom:12%' },
       // Progreso real de la Ruta (independiente del nivel de cuenta).
       h('span', { class: 'm-pass-row' }, h('span', { class: 'm-gold' }, routeDone >= ROUTE_REWARDS.length ? 'Completada' : `Nv. ${routeDone + 1}`),
-        h('span', {}, routeReady > routeDone ? '¡Recompensa lista!' : `${routeInto} / ${routeNeed} PX`)),
+        h('span', { class: routeReady > routeDone ? 'm-pass-ready' : '' }, routeReady > routeDone ? '¡Lista!' : `${routeInto} / ${routeNeed} PX`)),
       h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(routeDone / ROUTE_REWARDS.length) * 100}%` })),
-    ));
+    )));
 
     // Cofre de la maqueta = inventario de Ofrendas.
     const owned = economy.offerings.length;
     nodes.push(h('button', { class: 'm-card m-chest', 'data-fx': 'chest', type: 'button', 'aria-label': `Ofrendas: tienes ${owned}`, onclick: () => go('ofrendas'), style: box(578, 758, 994, 866) },
-      h('span', { class: 'm-chest-row' }, h('span', {}, owned ? `${owned} por abrir` : 'Ninguna')),
+      h('span', { class: 'm-chest-row', style: 'left:63%;top:49%;width:28%;height:38%' }, h('span', {}, owned ? `${owned} / 10` : 'Ninguna')),
     ));
 
     // Jugar, Duelo y Arena (botones pintados).
@@ -189,10 +204,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     return b;
   }
 
-  function panel(title: string, ...children: (Node | string)[]): HTMLElement {
-    return h('section', { class: 'm-panel', style: box(...PANEL), 'aria-label': title },
-      h('h2', { class: 'm-panel-title' }, title), ...children);
-  }
+
 
   /** Reclama un hito de la Ruta: se guarda primero y luego se muestra la escena de recompensa. */
   function claimLevel(lv: number): void {
@@ -211,51 +223,6 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     routeView = null;
     routeReveal = claimScene(lv, { ...info, kind: fxKind(rw) }, () => { routeReveal = null; render(); });
     render();
-  }
-
-  /** Misiones: cuatro cadenas de cinco (usa tropas; gana en Aprendiz, Guardián y Maestro). Se ve la misión en curso. */
-  function missionsPanel(): HTMLElement {
-    const chains: { title: string; hint: string; list: Mission[] }[] = [
-      { title: 'Usa tropas', hint: 'Despliega Guardianes en cualquier partida (las invocaciones no cuentan).', list: MISSIONS.filter((m) => m.type === 'deploy') },
-      ...DIFFICULTIES.map((d) => ({ title: `Gana partidas · ${d.name}`, hint: `Victorias contra la IA en dificultad ${d.name}.`, list: MISSIONS.filter((m) => m.type === 'win' && m.difficulty === d.id) })),
-    ];
-    const ready = MISSIONS.filter((m) => missionStatus(economy, m) === 'ready').length;
-    const goldIcon = rewardIcon({ type: 'gold', amount: 0 } as Parameters<typeof rewardIcon>[0]);
-    const cards = chains.map((c, ci) => {
-      const cur = c.list.find((m) => missionStatus(economy, m) !== 'claimed') ?? null;
-      const done = c.list.filter((m) => missionStatus(economy, m) === 'claimed').length;
-      const pips = h('span', { class: 'ms-pips', 'aria-label': `${done} de ${c.list.length} completadas` },
-        ...c.list.map((m) => h('span', { class: `ms-pip ${missionStatus(economy, m)}${m === cur ? ' cur' : ''}` })));
-      if (!cur) {
-        return h('article', { class: 'ms-card done', style: `animation-delay:${ci * 60}ms` },
-          h('header', {}, h('h3', {}, c.title), pips),
-          h('p', { class: 'ms-goal' }, '¡Cadena completada!'));
-      }
-      const prog = missionProgress(economy, cur);
-      const st = missionStatus(economy, cur);
-      const goal = cur.type === 'deploy' ? `Usa ${cur.target} tropas` : `Gana ${cur.target} partidas`;
-      return h('article', { class: `ms-card ${st}`, style: `animation-delay:${ci * 60}ms`, 'data-mission': cur.id },
-        h('header', {}, h('h3', {}, c.title), pips),
-        h('p', { class: 'ms-goal' }, goal, h('small', {}, ` · misión ${c.list.indexOf(cur) + 1} de ${c.list.length}`)),
-        h('div', { class: 'ms-row' },
-          h('div', { class: 'ms-prog' },
-            h('div', { class: 'pg-bar' }, h('span', { style: `width:${(prog / cur.target) * 100}%` })),
-            h('span', { class: 'pg-xp' }, `${prog} / ${cur.target}`)),
-          h('span', { class: 'ms-reward' }, h('img', { src: goldIcon, alt: '' }), h('b', {}, cur.gold.toLocaleString('es-ES'))),
-          st === 'ready'
-            ? h('button', { class: 'btn-primary ms-claim', type: 'button', 'data-fx': 'gold', onclick: () => {
-              const r = claimMission(economy, cur.id);
-              if ('error' in r) { flash('Esa misión ya no se puede reclamar.'); render(); return; }
-              setEconomy(r.economy);
-              flash(`¡Misión cumplida! +${r.gold.toLocaleString('es-ES')} de oro.`);
-              render();
-            } }, 'Reclamar')
-            : null),
-        h('p', { class: 'm-muted small' }, c.hint));
-    });
-    return panel('Misiones',
-      h('p', { class: 'm-muted' }, ready ? `Tienes ${ready} ${ready === 1 ? 'misión lista' : 'misiones listas'} para reclamar.` : 'Cumple misiones para ganar oro. Al reclamar una, aparece la siguiente de su cadena.'),
-      h('div', { class: 'ms-list' }, ...cards));
   }
 
   function tabContent(): HTMLElement | null {
@@ -319,116 +286,70 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     if (tab === 'coleccion') {
       return collectionPanel(opts.content, opts.portraits, STARTER_DECK, box(...PANEL), (id) => { sheet = id; render(); });
     }
-    if (tab === 'progresion') {
-      const lvl = levelInfo(profile.xp);
-      const pct = Math.round((lvl.into / lvl.needed) * 100);
-      // Cabecera con el blasón del nivel y su barra; debajo, el camino de los próximos niveles.
-      const hero = h('div', { class: 'pg-hero' },
-        h('div', { class: 'pg-crest', 'aria-hidden': 'true' }, h('span', {}, String(lvl.level))),
-        h('div', { class: 'pg-hero-text' },
-          h('span', { class: 'pg-kicker' }, 'Guardafaros'),
-          h('strong', {}, `Nivel ${lvl.level}`),
-          h('div', { class: 'pg-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(lvl.needed), 'aria-valuenow': String(lvl.into) }, h('span', { style: `width:${pct}%` })),
-          h('span', { class: 'pg-xp' }, `${lvl.into} / ${lvl.needed} PX · faltan ${lvl.needed - lvl.into}`)));
-      const path = h('ol', { class: 'pg-path' }, ...Array.from({ length: 4 }, (_, i) => lvl.level + 1 + i).map((n, i) =>
-        h('li', { style: `--i:${i}` }, h('span', { class: 'pg-node' }, String(n)), h('span', { class: 'pg-need' }, `${xpForLevel(n - 1)} PX`))));
-      return panel('Progresión de Guardafaros',
-        hero,
-        h('p', { class: 'm-muted' }, 'Ganas experiencia en cada Vigilia: 50 por victoria, 30 por empate, 20 por derrota y 10 por cada faro que apagues. Cada nivel cuesta el doble que el anterior.'),
-        path,
-        h('dl', { class: 'm-stats' },
-          h('div', {}, h('dt', {}, 'Partidas'), h('dd', {}, String(profile.matches))),
-          h('div', {}, h('dt', {}, 'Victorias'), h('dd', {}, String(profile.wins))),
-          h('div', {}, h('dt', {}, 'Derrotas'), h('dd', {}, String(profile.losses))),
-          h('div', {}, h('dt', {}, 'Faros apagados'), h('dd', {}, String(profile.faros))),
-        ),
-        h('p', { class: 'm-muted' }, 'Las recompensas por nivel (aspectos, títulos y marcos) llegarán con el Pase de Velaria. Nunca darán ventaja en combate.'),
-      );
+    if (tab === 'progresion') return progressionScreen(profile, box(...PANEL));
+    if (tab === 'misiones') {
+      return missionsScreen(economy, DIFFICULTIES, box(...PANEL), (m) => {
+        const r = claimMission(economy, m.id);
+        if ('error' in r) { flash('Esa misión ya no se puede reclamar.'); return; }
+        setEconomy(r.economy);
+        flash(`¡Misión cumplida! +${r.gold.toLocaleString('es-ES')} de oro.`);
+      });
     }
-    if (tab === 'misiones') return missionsPanel();
-    if (tab === 'tienda') {
-      return panel('Tienda', h('p', { class: 'm-soon-text' }, 'Próximamente'),
-        h('p', { class: 'm-muted' }, 'Solo cosméticos: aspectos de personajes y de faros, efectos de despliegue y emblemas. Sin cofres al azar y sin ventajas de pago: todos los Guardianes se consiguen jugando.'));
-    }
+    if (tab === 'tienda') return shopScreen(box(...PANEL));
     return null;
   }
 
+  const closeModal = () => animateOut(content.querySelector('.m-modal'), () => { modal = null; render(); });
+
   function modalContent(): HTMLElement | null {
     if (modal === 'duelo') {
-      const seg = DIFFICULTIES.map((d) =>
-        h('button', { class: 'seg' + (d.id === difficulty ? ' on' : ''), type: 'button', id: `diff-${d.id}`, 'aria-pressed': String(d.id === difficulty),
-          onclick: () => { difficulty = d.id; savePrefs(); render(); } }, d.name));
-      const maps = BIOME_ORDER.map((id, i) =>
-        h('button', { class: 'm-map' + (i === mapIndex ? ' on' : ''), type: 'button', id: `map-${id}`, 'aria-pressed': String(i === mapIndex),
-          onclick: () => { mapIndex = i; savePrefs(); render(); } },
-          h('span', { class: 'm-map-art', style: `background-image:url(${BIOMES[id].image})` }),
-          h('span', { class: 'm-map-name' }, BIOMES[id].name)));
-      return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'duel-title' },
-        h('div', { class: 'm-modal-box' },
-          h('h2', { id: 'duel-title', class: 'm-panel-title' }, 'Duelo 1 vs 1'),
-          h('p', { class: 'm-muted' }, 'Contra la IA. El duelo en línea llegará más adelante.'),
-          h('div', { class: 'segmented', role: 'group', 'aria-label': 'Rival' }, ...seg),
-          h('p', { class: 'm-muted small' }, DIFFICULTIES.find((d) => d.id === difficulty)!.hint),
-          h('div', { class: 'm-maps' }, ...maps),
-          h('div', { class: 'm-actions' },
-            h('button', { class: 'btn-primary', id: 'start', type: 'button', onclick: () => opts.onPlay(difficulty, currentMap()) }, 'Comenzar duelo'),
-            h('button', { class: 'btn-ghost', type: 'button', onclick: () => { modal = null; render(); } }, 'Volver')),
-        ));
+      return duelModal({
+        difficulties: DIFFICULTIES, difficulty, mapIndex,
+        onDifficulty: (d) => { difficulty = d; savePrefs(); render(); },
+        onMap: (i) => { mapIndex = i; savePrefs(); render(); },
+        onStart: () => opts.onPlay(difficulty, currentMap()),
+        onBack: closeModal,
+      });
     }
     if (modal === 'ajustes') {
-      const input = h('input', { id: 'player-name', type: 'text', maxlength: 16, value: profile.name, 'aria-label': 'Nombre de Guardafaros' });
-      let confirmReset = false;
-      const resetBtn = h('button', { class: 'btn-ghost danger', type: 'button' }, 'Borrar mi progreso');
-      resetBtn.addEventListener('click', () => {
-        if (!confirmReset) {
-          confirmReset = true;
-          resetBtn.textContent = 'Pulsa otra vez para borrar';
-          return;
-        }
-        profile = opts.onReset();
-        economy = resetEconomy();
-        modal = null;
-        render();
+      return settingsModal({
+        name: profile.name, effectsOn: !opts.effectsReduced,
+        onEffects: (on) => opts.onEffects(!on),
+        onSave: (name) => { profile = { ...profile, name }; opts.onProfile(profile); flash('Ajustes guardados.'); closeModal(); },
+        onReset: () => { profile = opts.onReset(); economy = resetEconomy(); modal = null; render(); },
+        onClose: closeModal,
       });
-      const effects = h('input', { id: 'effects', type: 'checkbox', checked: !opts.effectsReduced });
-      effects.addEventListener('change', () => opts.onEffects(!effects.checked));
-      return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'settings-title' },
-        h('div', { class: 'm-modal-box' },
-          h('h2', { id: 'settings-title', class: 'm-panel-title' }, 'Ajustes'),
-          h('label', { class: 'm-field', for: 'player-name' }, 'Nombre de Guardafaros'), input,
-          h('label', { class: 'm-check' }, effects, ' Efectos de luz y clima (desactívalo si el móvil va lento)'),
-          h('div', { class: 'm-actions' },
-            h('button', { class: 'btn-primary', type: 'button', onclick: () => {
-              const name = input.value.trim().slice(0, 16) || 'Guardafaros';
-              profile = { ...profile, name };
-              opts.onProfile(profile);
-              modal = null;
-              render();
-            } }, 'Guardar'),
-            resetBtn,
-            h('button', { class: 'btn-ghost', type: 'button', onclick: () => { modal = null; render(); } }, 'Cerrar')),
-        ));
+    }
+    if (modal === 'perfil') {
+      return profileModal({ profile, economy, content: opts.content, portraits: opts.portraits, deck: STARTER_DECK,
+        onEdit: () => { modal = 'ajustes'; render(); }, onClose: closeModal });
     }
     if (modal === 'novedades') {
-      return h('div', { class: 'm-modal', role: 'dialog', 'aria-labelledby': 'news-title' },
-        h('div', { class: 'm-modal-box' },
-          h('h2', { id: 'news-title', class: 'm-panel-title' }, `Novedades · versión ${GAME_VERSION}`),
-          h('div', { class: 'm-news' },
-            h('h3', { class: 'm-news-h' }, 'Combate'),
-            h('ul', {}, h('li', {}, 'Seis Guardianes: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade) y Vey (Ceniza).'), h('li', {}, 'Duelo contra la IA en tres dificultades; el Maestro ha entrenado jugando miles de partidas.'), h('li', {}, 'Pira: alcance de 4 casillas; su bola de fuego golpea de lleno al objetivo y quema con un 20 % al resto de su círculo.'), h('li', {}, 'Faros más resistentes: laterales 2.160 de vida y Gran Faro 3.640.')),
-            h('h3', { class: 'm-news-h' }, 'Arenas y eventos'),
-            h('ul', {}, h('li', {}, 'Cinco arenas HD-2D con clima vivo, cada una con su evento: Terremoto (Ámbar), Raíces (Jade), Congelación (Cobalto), Niebla tóxica (Ceniza) y el Aliento del Dragón Ancestral en la nueva arena NIDO.')),
-            h('h3', { class: 'm-news-h' }, 'Progresión'),
-            h('ul', {}, h('li', {}, 'Oro en cada partida: de 20 a 40 al ganar y de 5 a 10 al perder, según lo bien que juegues (daño recibido, rapidez y daño hecho).'), h('li', {}, 'Primeros desafíos de los Guardianes: úsalo 30 veces para subir al nivel 2 (400 de oro) y 60 veces para el nivel 3 (1.000 de oro).'), h('li', {}, 'Nivel de Guardafaros: la mitad de experiencia por partida y cada nivel cuesta el doble que el anterior.'), h('li', {}, 'Ruta de Velaria: diez hitos con oro, fragmentos y Ofrendas.'), h('li', {}, 'Misiones: usa tropas (100 a 500) y gana partidas en cada dificultad (5 a 25), con oro de premio.'), h('li', {}, 'Cada victoria da una Ofrenda. Con el almacén lleno, eliges su oro o cambiarla por una de las tuyas.')),
-            h('h3', { class: 'm-news-h' }, 'Santuario de las Ofrendas'),
-            h('ul', {}, h('li', {}, 'Tres altares para abrir Ofrendas a la vez, almacén de 10, historial y probabilidades.'), h('li', {}, 'Aperturas animadas propias de cada Ofrenda: Ámbar, Cobalto, Jade, Ceniza, Primordial y Celestial.')),
-            h('h3', { class: 'm-news-h' }, 'Interfaz'),
-            h('ul', {}, h('li', {}, 'Nuevo aspecto unificado en menús, combate y resultados.'), h('li', {}, 'Controles adaptados: en móvil la tropa cae por encima del dedo y vibra; en PC, teclas 1–4 o Q, W, E, R, rueda del ratón y clic derecho para cancelar.'), h('li', {}, 'En pantallas apaisadas (PC o móvil girado) la mano de cartas pasa al lado del campo.')),
-            h('h3', { class: 'm-news-h' }, 'Próximamente'),
-            h('ul', {}, h('li', {}, 'Más desafíos de Guardianes, misiones, Arena clasificatoria en línea, pase cosmético y 14 Guardianes más.')),
-          ),
-          h('div', { class: 'm-actions' }, h('button', { class: 'btn-primary', type: 'button', onclick: () => { modal = null; render(); } }, 'Entendido')),
-        ));
+      return newsLetter(GAME_VERSION, [
+        { title: 'Combate', ico: 'swords', items: [
+          'Seis Guardianes: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade) y Vey (Ceniza).',
+          'Duelo contra la IA en tres dificultades; el Maestro ha entrenado jugando miles de partidas.',
+          'Brontar, al caer, congela a las tropas enemigas cercanas: se mueven y atacan un 50 % más lento durante 3,5 s.',
+          'Pira: alcance de 4 casillas; su bola de fuego golpea de lleno al objetivo y quema con un 20 % al resto de su círculo.',
+          'Los Retoños de Ombú pegan un 10 % más y Vey es un 10 % más rápida.',
+          'Faros más resistentes: laterales 2.160 de vida y Gran Faro 3.640.'] },
+        { title: 'Arenas y eventos', ico: 'map', items: [
+          'Cinco arenas HD-2D con clima vivo, cada una con su evento: Terremoto (Ámbar), Raíces (Jade), Congelación (Cobalto), Niebla tóxica (Ceniza) y el Aliento del Dragón Ancestral en la nueva arena NIDO.'] },
+        { title: 'Progresión', ico: 'tree', items: [
+          'Oro en cada partida: de 20 a 40 al ganar y de 5 a 10 al perder, según lo bien que juegues.',
+          'Cada victoria da una Ofrenda. Con el almacén lleno, eliges su oro o cambiarla por una de las tuyas.',
+          'Misiones: usa tropas (100 a 500) y gana partidas en cada dificultad (5 a 25), con oro de premio.',
+          'Desafíos de los Guardianes: úsalo 30 veces para el nivel 2 (400 de oro) y 60 para el nivel 3 (1.000 de oro).',
+          'Ruta de Velaria: diez hitos con oro, fragmentos y Ofrendas.'] },
+        { title: 'Santuario de las Ofrendas', ico: 'gem', items: [
+          'Tres altares para abrir Ofrendas a la vez, almacén de 10, historial y probabilidades.',
+          'Aperturas animadas propias de cada Ofrenda: Ámbar, Cobalto, Jade, Ceniza, Primordial y Celestial.'] },
+        { title: 'Interfaz', ico: 'palette', items: [
+          'Nueva identidad visual: marcos de oro con filigrana, rótulos grabados, pergaminos y sellos de lacre.',
+          'Perfil del Guardafaros, Misiones en un tablón de avisos y un Bazar en preparación.',
+          'En PC, el menú se rodea de la arena elegida y muestra a tu Guardián destacado y el resumen de tu Vigilia.'] },
+        { title: 'Próximamente', ico: 'hourglass', items: ['Más desafíos de Guardianes, Arena clasificatoria en línea, pase cosmético y 14 Guardianes más.'] },
+      ], closeModal);
     }
     return null;
   }
@@ -440,7 +361,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     const unseen = profile.seenVersion !== GAME_VERSION;
     const nodes: HTMLElement[] = [
       // Perfil.
-      h('button', { class: 'm-profile', 'data-fx': 'magic', style: box(108, 14, 340, 92), type: 'button', 'aria-label': 'Ajustes del perfil', onclick: () => { modal = 'ajustes'; render(); } },
+      h('button', { class: 'm-profile', 'data-fx': 'magic', style: box(108, 14, 340, 92), type: 'button', 'aria-label': 'Perfil del Guardafaros', onclick: () => { modal = 'perfil'; render(); } },
         h('span', { class: 'm-name' }, profile.name),
         h('span', { class: 'm-level' }, h('span', { class: 'm-gold' }, `Nv. ${lvl.level}`),
           h('span', { class: 'm-bar' }, h('span', { class: 'm-bar-fill', style: `width:${(lvl.into / lvl.needed) * 100}%` })))),
@@ -514,11 +435,21 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     }
     const m = modalContent();
     if (m) {
-      m.querySelector('.m-modal-box')?.append(closeButton('Cerrar', () => { modal = null; render(); }, 'm-close-modal'));
+      m.querySelector('.m-modal-box')?.append(closeButton('Cerrar', closeModal, 'm-close-modal'));
       nodes.push(m);
     }
     if (note) nodes.push(h('div', { class: 'm-note', role: 'status' }, note));
     content.replaceChildren(...nodes);
+    // Fondo del mundo con la arena elegida y, en pantallas anchas, alas con datos reales.
+    backdrop.style.setProperty('--scene', `url(${BIOMES[currentMap()].image})`);
+    if (window.matchMedia('(min-width: 1100px) and (min-aspect-ratio: 5/4)').matches) {
+      wingL.replaceChildren(wingGuardian({ content: opts.content, portraits: opts.portraits, deck: STARTER_DECK, economy,
+        onOpen: (id) => { tab = 'coleccion'; sheet = id; modal = null; render(); } }));
+      wingR.replaceChildren(wingStatus({ economy, now: trustedNow(), onGo: (t) => go(t) }));
+    } else {
+      wingL.replaceChildren();
+      wingR.replaceChildren();
+    }
   }
 
   // Temporizadores de las ranuras: se actualizan cada segundo; al terminar uno, se redibuja (aparece "Reclamar").

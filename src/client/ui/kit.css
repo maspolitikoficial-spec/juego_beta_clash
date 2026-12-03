@@ -1,0 +1,277 @@
+/* =====================================================================================================
+   VELARIA — DESIGN SYSTEM DE INTERFAZ (docs/arte/design-system.md)
+   Capa final de estilos: se carga después de styles.css y da a TODAS las pantallas el mismo lenguaje.
+   Materiales: piedra tallada y tinta nocturna, oro viejo con filigrana, gemas de Llama, pergamino y lacre.
+   Unidad: --u (1 % del ancho del marco del menú o, fuera de él, un valor acotado en píxeles).
+   ===================================================================================================== */
+
+:root {
+  /* Tipografía */
+  --vx-display: 'Cinzel', 'Alegreya', Georgia, serif;   /* rótulos grabados: títulos de pantalla y botones */
+  --vx-title: 'Alegreya', Georgia, serif;               /* títulos secundarios, nombres */
+  --vx-body: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif; /* descripciones, etiquetas */
+
+  /* Unidad base fuera del menú (combate, resultados, carga) */
+  --u: clamp(3.4px, 1vw, 5.2px);
+
+  /* Materiales */
+  --vx-ink-0: #09060f;
+  --vx-ink-1: #140e1f;
+  --vx-ink-2: #1e1530;
+  --vx-ink-3: #2c2142;
+  --vx-stone-1: #2a2635;
+  --vx-stone-2: #3b3548;
+  --vx-gold: #d9a54a;
+  --vx-gold-hi: #ffe2a0;
+  --vx-gold-lo: #6b4515;
+  --vx-bronze: #8a5a24;
+  --vx-text: #f4e8d0;
+  --vx-text-2: #cbbba0;
+  --vx-text-3: #988a76;
+  --vx-ink-text: #3a2410;     /* tinta sobre pergamino */
+  --vx-ember: #e0603a;
+  --vx-ok: #8fe388;
+  --vx-warn: #ffc85a;
+  --vx-danger: #ff8a7a;
+
+  /* Gemas de Llama */
+  --vx-amber: #ffa53a;
+  --vx-cobalt: #5fb4ff;
+  --vx-jade: #7ee05a;
+  --vx-ash: #c08bff;
+
+  /* Profundidad */
+  --vx-shadow-1: 0 calc(var(--u) * .5) calc(var(--u) * 1.2) rgba(0, 0, 0, .45);
+  --vx-shadow-2: 0 calc(var(--u) * 1.4) calc(var(--u) * 4) rgba(0, 0, 0, .6);
+  --vx-glow-gold: 0 0 calc(var(--u) * 3) rgba(255, 200, 110, .45);
+
+  /* Movimiento (Art Bible §6) */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in: cubic-bezier(.55, 0, 1, .45);
+  --ease-pop: cubic-bezier(.2, 1.4, .4, 1);
+  --t-fast: .12s;
+  --t-mid: .28s;
+  --t-slow: .6s;
+}
+.menu-frame { --u: 1cqw; }
+
+/* ---------- Tipografía ---------- */
+.vx-h1, .vx-plaque-title, .m-panel-title, .g-title, .panel h2, .result-title {
+  font-family: var(--vx-display) !important; font-weight: 800 !important; letter-spacing: .06em !important; line-height: 1.05;
+  background: linear-gradient(180deg, #fff6d8 0%, #ffe2a0 30%, #d9a04a 62%, #fff0c0 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent !important;
+  filter: drop-shadow(0 calc(var(--u) * .35) 0 #1a0b03) drop-shadow(0 0 calc(var(--u) * 1.6) rgba(255, 190, 90, .25));
+  text-shadow: none !important; margin: 0;
+}
+.vx-h2 { font: 800 calc(var(--u) * 4.4) / 1.1 var(--vx-title); color: var(--vx-gold-hi); letter-spacing: .01em; margin: 0; text-shadow: 0 calc(var(--u) * .3) 0 #120a04; }
+.vx-h3 { font: 800 calc(var(--u) * 3.7) / 1.15 var(--vx-title); color: var(--vx-text); margin: 0; }
+.vx-label { font: 800 calc(var(--u) * 2.45) / 1.2 var(--vx-body); letter-spacing: .16em; text-transform: uppercase; color: var(--vx-text-2); }
+.vx-body { font: 500 calc(var(--u) * 3.25) / 1.42 var(--vx-body); color: var(--vx-text-2); margin: 0; }
+.vx-num { font-family: var(--vx-body); font-weight: 800; font-variant-numeric: lining-nums tabular-nums; }
+.vx-big { font: 900 calc(var(--u) * 6) / 1 var(--vx-title); color: var(--vx-text); font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- Iconos ---------- */
+.vx-ico { display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; flex: none; color: var(--vx-gold-hi);
+  filter: drop-shadow(0 .06em 0 #1a0b03) drop-shadow(0 0 .25em rgba(255, 190, 90, .25)); vertical-align: -.18em; }
+.vx-ico svg { width: 100%; height: 100%; display: block; }
+.vx-ico.lg { width: 1.6em; height: 1.6em; }
+.vx-ico.xl { width: 2.4em; height: 2.4em; }
+.vx-ico.ink { color: var(--vx-ink-text); filter: none; }
+.vx-ico.ally { color: #8fd0ff; } .vx-ico.foe { color: #ff9a8a; } .vx-ico.ok { color: var(--vx-ok); }
+
+/* ---------- Paneles: piedra tallada + tinta + marco de oro con filigrana ---------- */
+.vx-panel, .m-panel, .m-modal-box, .overlay .panel {
+  position: relative;
+  border: calc(var(--u) * 3.2) solid transparent !important;
+  border-image: var(--vx-frame) 32 / calc(var(--u) * 3.2) stretch !important;
+  border-radius: 0 !important;
+  background:
+    radial-gradient(130% 55% at 50% -8%, rgba(255, 196, 120, .13), transparent 62%),
+    radial-gradient(90% 60% at 50% 120%, rgba(120, 70, 190, .16), transparent 70%),
+    var(--vx-grain),
+    var(--vx-stone),
+    linear-gradient(180deg, #231a35 0%, #181126 55%, #110c1b 100%) !important;
+  background-clip: border-box !important;
+  box-shadow: inset 0 0 calc(var(--u) * 5) rgba(0, 0, 0, .55), inset 0 calc(var(--u) * .4) 0 rgba(255, 220, 160, .06), var(--vx-shadow-2) !important;
+}
+.m-panel { padding: calc(var(--u) * 2.6) calc(var(--u) * 3) calc(var(--u) * 3) !important; scrollbar-width: thin; scrollbar-color: #7a5a2a transparent; }
+.m-modal-box { padding: calc(var(--u) * 3) calc(var(--u) * 3.2) !important; }
+.m-panel::-webkit-scrollbar, .m-modal-box::-webkit-scrollbar { width: calc(var(--u) * 1.2); }
+.m-panel::-webkit-scrollbar-thumb, .m-modal-box::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #b98a3c, #6b4515); border-radius: 99px; }
+.vx-panel.cobalt { border-image-source: var(--vx-frame-cobalt) !important; }
+.vx-panel.ash { border-image-source: var(--vx-frame-ash) !important; }
+.vx-panel.jade { border-image-source: var(--vx-frame-jade) !important; }
+
+/* Hueco tallado: bloques de información dentro de un panel (estadísticas, filas). */
+.vx-inset, .m-stats div, .result-stats div {
+  background: linear-gradient(180deg, rgba(6, 4, 12, .62), rgba(16, 11, 26, .55)) !important;
+  border-radius: calc(var(--u) * 1.2) !important;
+  box-shadow: inset 0 calc(var(--u) * .35) calc(var(--u) * .9) rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(201, 154, 58, .22), 0 1px 0 rgba(255, 226, 160, .07) !important;
+}
+/* Placa en relieve: tarjetas pulsables o destacadas. */
+.vx-card {
+  position: relative; border-radius: calc(var(--u) * 1.6);
+  background: linear-gradient(180deg, rgba(58, 44, 82, .92), rgba(30, 22, 46, .94));
+  box-shadow: inset 0 0 0 1px rgba(201, 154, 58, .55), inset 0 0 0 calc(var(--u) * .5) rgba(18, 10, 4, .55), inset 0 calc(var(--u) * .5) 0 rgba(255, 226, 160, .08), var(--vx-shadow-1);
+}
+
+/* ---------- Rótulo grabado (plaque) ---------- */
+.vx-plaque { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .6); padding-top: calc(var(--u) * 1.2); text-align: center; flex-shrink: 0; }
+.vx-plaque-row { display: flex; align-items: center; gap: calc(var(--u) * 1.8); width: 100%; justify-content: center; }
+.vx-plaque-title { font-size: calc(var(--u) * 5.6) !important; text-transform: uppercase; white-space: nowrap; }
+.vx-flourish { flex: 1 1 0; max-width: calc(var(--u) * 16); height: calc(var(--u) * 2.4); background: var(--vx-flourish) right center / contain no-repeat; }
+.vx-flourish.l { transform: scaleX(1); } .vx-flourish.r { transform: scaleX(-1); }
+.vx-plaque-gem { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); transform: rotate(45deg); border-radius: calc(var(--u) * .4);
+  background: radial-gradient(circle at 35% 30%, #fff4d0, #ffb347 40%, #8a3a06); box-shadow: 0 0 0 calc(var(--u) * .35) #1a0b03, 0 0 0 calc(var(--u) * .7) #d9a54a, 0 0 calc(var(--u) * 2.4) rgba(255, 170, 70, .8);
+  animation: vx-gem 3.2s ease-in-out infinite; }
+@keyframes vx-gem { 50% { box-shadow: 0 0 0 calc(var(--u) * .35) #1a0b03, 0 0 0 calc(var(--u) * .7) #ffe2a0, 0 0 calc(var(--u) * 4) rgba(255, 190, 90, 1); } }
+.vx-plaque-sub { margin: 0; font: 600 calc(var(--u) * 2.9) / 1.35 var(--vx-body); color: var(--vx-text-2); max-width: 46ch; }
+.vx-divider { display: block; height: calc(var(--u) * 2.4); background: var(--vx-divider) center / contain no-repeat; opacity: .9; flex-shrink: 0; }
+
+/* Títulos de panel heredados (m-panel-title): mismo rótulo, centrado y con filigranas. */
+.m-panel-title { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6); text-align: center; text-transform: uppercase; font-size: calc(var(--u) * 5.2) !important; padding-top: calc(var(--u) * .6); }
+
+/* ---------- Botones ---------- */
+.btn-primary, .btn-ghost, .vx-btn {
+  position: relative; isolation: isolate; overflow: hidden; border: 0 !important; cursor: pointer; user-select: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  border-radius: .42em !important; padding: .72em 1.5em; min-height: 2.6em;
+  font-family: var(--vx-display) !important; font-weight: 800 !important; letter-spacing: .05em !important; line-height: 1.1;
+  transition: transform var(--t-fast) var(--ease-out), filter var(--t-fast), box-shadow var(--t-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Principal: placa de oro forjado con filo grabado */
+.btn-primary, .vx-btn.primary {
+  color: #2b1405 !important; text-shadow: 0 1px 0 rgba(255, 240, 200, .65);
+  background: linear-gradient(180deg, #fff2c6 0%, #ffd77e 16%, #f2ab3c 52%, #c9741c 100%) !important;
+  box-shadow: inset 0 0 0 .09em #6b3405, inset 0 .13em 0 rgba(255, 255, 255, .6), inset 0 -.2em 0 rgba(122, 62, 7, .5),
+    0 .2em 0 #4a2304, 0 .45em .9em rgba(0, 0, 0, .5) !important;
+}
+.btn-primary::before, .vx-btn.primary::before, .btn-ghost::before, .vx-btn::before {
+  content: ''; position: absolute; inset: .2em; border-radius: .28em; pointer-events: none; z-index: -1;
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 210, .55);
+}
+.btn-ghost::before, .vx-btn.secondary::before { box-shadow: inset 0 0 0 1px rgba(217, 165, 74, .35); }
+/* Brillo que recorre el botón al pasar el ratón o al aparecer (botón de recompensa) */
+.btn-primary::after, .btn-ghost::after, .vx-btn::after {
+  content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 26%; pointer-events: none; z-index: 1;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); transform: skewX(-18deg); opacity: 0;
+}
+@media (hover: hover) {
+  .btn-primary:hover, .btn-ghost:hover, .vx-btn:hover { transform: translateY(-.06em); filter: brightness(1.08) saturate(1.05); }
+  .btn-primary:hover::after, .btn-ghost:hover::after, .vx-btn:hover::after { animation: vx-sweep .7s var(--ease-out); }
+}
+@keyframes vx-sweep { from { left: -40%; opacity: 1; } to { left: 130%; opacity: 1; } }
+.btn-primary:active, .vx-btn.primary:active { transform: translateY(.14em) !important; box-shadow: inset 0 0 0 .09em #6b3405, inset 0 .16em .3em rgba(122, 62, 7, .55), 0 .06em 0 #4a2304, 0 .2em .5em rgba(0, 0, 0, .45) !important; }
+/* Secundario: hierro pavonado con filo de oro */
+.btn-ghost, .vx-btn.secondary {
+  color: var(--vx-gold-hi) !important; text-shadow: 0 1px 0 #120a04;
+  background: linear-gradient(180deg, #3d3054 0%, #251b38 55%, #170f25 100%) !important;
+  box-shadow: inset 0 0 0 .09em #c99a3a, inset 0 0 0 .17em #1a0e05, inset 0 .2em 0 rgba(255, 226, 160, .14),
+    0 .2em 0 #07040b, 0 .45em .9em rgba(0, 0, 0, .45) !important;
+}
+.btn-ghost:active, .vx-btn.secondary:active { transform: translateY(.14em) !important; box-shadow: inset 0 0 0 .09em #c99a3a, inset 0 .2em .4em rgba(0, 0, 0, .6), 0 .06em 0 #07040b !important; }
+/* Peligro: brasa (borrar progreso, abandonar) */
+.btn-ghost.danger, .vx-btn.danger { color: #ffc2b6 !important; background: linear-gradient(180deg, #4a1f22, #2a1015 60%, #1a080c) !important;
+  box-shadow: inset 0 0 0 .09em #c2503c, inset 0 0 0 .17em #1a0505, inset 0 .2em 0 rgba(255, 180, 160, .12), 0 .2em 0 #070203, 0 .45em .9em rgba(0, 0, 0, .45) !important; }
+/* Compra: jade pulido con gema de precio */
+.vx-btn.buy { color: #0f2a08 !important; text-shadow: 0 1px 0 rgba(230, 255, 210, .6);
+  background: linear-gradient(180deg, #eaffcf 0%, #a8f07a 22%, #5cbf3a 60%, #2f7a1c 100%) !important;
+  box-shadow: inset 0 0 0 .09em #1b4a0c, inset 0 .13em 0 rgba(255, 255, 255, .55), 0 .2em 0 #133a08, 0 .45em .9em rgba(0, 0, 0, .5) !important; }
+/* Acción: color de la Llama (--f), para tarjetas de Guardián */
+.vx-btn.action { color: #fff !important; text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--f, #ffa53a) 40%, #fff) 0%, var(--f, #ffa53a) 45%, color-mix(in srgb, var(--f, #ffa53a) 55%, #000) 100%) !important;
+  box-shadow: inset 0 0 0 .09em rgba(0, 0, 0, .55), inset 0 .13em 0 rgba(255, 255, 255, .4), 0 .2em 0 rgba(0, 0, 0, .6), 0 .45em .9em rgba(0, 0, 0, .5) !important; }
+/* Recompensa: oro que late y destella solo */
+.vx-btn.reward, .btn-primary.reward, .ms-claim { animation: vx-reward 1.8s ease-in-out infinite; }
+.vx-btn.reward::after, .btn-primary.reward::after, .ms-claim::after { animation: vx-sweep 2.4s var(--ease-out) infinite; }
+@keyframes vx-reward { 50% { filter: brightness(1.14); box-shadow: inset 0 0 0 .09em #6b3405, inset 0 .13em 0 rgba(255, 255, 255, .6), 0 .2em 0 #4a2304, 0 0 1.4em rgba(255, 200, 90, .85); } }
+/* Desactivado */
+.btn-primary:disabled, .btn-ghost:disabled, .vx-btn:disabled, .vx-btn.disabled { filter: grayscale(.9) brightness(.62) !important; cursor: not-allowed; transform: none !important; animation: none !important; }
+.btn-primary:disabled::after, .btn-ghost:disabled::after, .vx-btn:disabled::after { display: none; }
+/* Foco de teclado */
+.btn-primary:focus-visible, .btn-ghost:focus-visible, .vx-btn:focus-visible { outline: 2px solid var(--vx-gold-hi); outline-offset: 3px; }
+
+/* Selección (segmentos): ranuras talladas; la elegida, engastada en oro */
+.segmented { display: inline-flex; gap: calc(var(--u) * .8); padding: calc(var(--u) * .8); border-radius: calc(var(--u) * 1.6);
+  background: linear-gradient(180deg, rgba(4, 2, 8, .7), rgba(18, 12, 28, .6)); box-shadow: inset 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(201, 154, 58, .3); }
+.seg { border: 0; border-radius: calc(var(--u) * 1.1); padding: .55em 1.1em; cursor: pointer; font-family: var(--vx-display) !important; font-weight: 800; letter-spacing: .04em;
+  color: var(--vx-text-3) !important; background: transparent; transition: color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast); }
+@media (hover: hover) { .seg:hover { color: var(--vx-text) !important; background: rgba(255, 226, 160, .06); } }
+.seg.on { color: #2b1405 !important; text-shadow: 0 1px 0 rgba(255, 240, 200, .6);
+  background: linear-gradient(180deg, #fff0c0, #f2ab3c 60%, #c9741c) !important; box-shadow: inset 0 0 0 1px #6b3405, 0 0 calc(var(--u) * 2) rgba(255, 190, 90, .45) !important; }
+.seg:active { transform: scale(.96); }
+
+/* Cierre: medallón de bronce con aspa que gira al pasar el ratón */
+.vx-close, .m-close {
+  display: grid !important; place-items: center; padding: 0 !important; border: 0 !important; cursor: pointer; border-radius: 50% !important;
+  color: #ffe2a0 !important;
+  background: radial-gradient(circle at 38% 30%, #6a5038, #2c1d12 60%, #140b05) !important;
+  box-shadow: inset 0 0 0 calc(var(--u) * .35) #c99a3a, inset 0 0 0 calc(var(--u) * .7) #1a0b03, inset 0 calc(var(--u) * .5) calc(var(--u) * .6) rgba(255, 220, 160, .18), 0 calc(var(--u) * .5) calc(var(--u) * 1.4) rgba(0, 0, 0, .6) !important;
+  transition: transform var(--t-mid) var(--ease-out), filter var(--t-fast);
+}
+.vx-close { position: absolute; top: calc(var(--u) * 1.6); right: calc(var(--u) * 1.6); width: calc(var(--u) * 8); height: calc(var(--u) * 8); z-index: 6; }
+.vx-close .vx-ico, .m-close svg { width: 46% !important; height: 46% !important; }
+@media (hover: hover) { .vx-close:hover, .m-close:hover { transform: rotate(90deg) scale(1.06) !important; filter: brightness(1.2); } }
+.vx-close:active, .m-close:active { transform: scale(.9) !important; }
+
+/* Sello de lacre */
+.vx-seal { display: inline-grid; place-items: center; width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); flex: none; border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background: radial-gradient(circle at 38% 32%, #e2574a, #9a1c1c 55%, #5a0b0b); box-shadow: inset 0 0 0 calc(var(--u) * .7) rgba(0, 0, 0, .18), inset 0 calc(var(--u) * .4) calc(var(--u) * .5) rgba(255, 190, 170, .35), 0 calc(var(--u) * .4) calc(var(--u) * .8) rgba(0, 0, 0, .45); }
+.vx-seal .vx-ico { width: 52%; height: 52%; color: rgba(255, 220, 200, .85); filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, .45)); }
+.vx-seal.gold { background: radial-gradient(circle at 38% 32%, #ffe7a6, #d9a04a 55%, #7a4a10); } .vx-seal.gold .vx-ico { color: #4a2a06; }
+.vx-seal.jade { background: radial-gradient(circle at 38% 32%, #b7f08a, #4f9a2c 55%, #1d4a0c); }
+.vx-seal.cobalt { background: radial-gradient(circle at 38% 32%, #a8dcff, #2f78c9 55%, #0c2a5a); }
+.vx-seal.ash { background: radial-gradient(circle at 38% 32%, #e2c2ff, #8a4ad0 55%, #3a1260); }
+.vx-seal.amber { background: radial-gradient(circle at 38% 32%, #ffd08a, #e07a1c 55%, #6a2c05); }
+
+/* Barras de progreso: canal tallado y oro líquido */
+.vx-bar, .pg-bar { position: relative; height: calc(var(--u) * 2.6); border-radius: 99px; overflow: hidden;
+  background: linear-gradient(180deg, #07040c, #1a1226) !important; box-shadow: inset 0 calc(var(--u) * .3) calc(var(--u) * .6) rgba(0, 0, 0, .8), 0 0 0 1px rgba(201, 154, 58, .45), 0 1px 0 rgba(255, 226, 160, .1) !important; }
+.vx-bar > span, .pg-bar > span { display: block; height: 100%; border-radius: inherit; position: relative;
+  background: linear-gradient(180deg, #fff0c0 0%, #f6be55 35%, #d0801e 75%, #f0b04a 100%) !important; box-shadow: 0 0 calc(var(--u) * 1.6) rgba(255, 190, 90, .55) !important;
+  transition: width var(--t-slow) var(--ease-out); }
+.vx-bar > span::after, .pg-bar > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent) no-repeat; background-size: 30% 100%; animation: vx-flow 2.6s linear infinite; }
+@keyframes vx-flow { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+
+/* Campo de texto: placa grabada */
+.vx-input, #player-name { font: 800 calc(var(--u) * 4.2) var(--vx-title) !important; color: var(--vx-text) !important; border: 0 !important; border-radius: calc(var(--u) * 1.2) !important;
+  padding: calc(var(--u) * 2.2) calc(var(--u) * 3) !important; background: linear-gradient(180deg, #08050e, #171024) !important;
+  box-shadow: inset 0 calc(var(--u) * .4) calc(var(--u) * .9) rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(201, 154, 58, .55) !important; width: 100%; }
+.vx-input:focus, #player-name:focus { outline: none; box-shadow: inset 0 calc(var(--u) * .4) calc(var(--u) * .9) rgba(0, 0, 0, .8), inset 0 0 0 calc(var(--u) * .4) var(--vx-gold-hi), 0 0 calc(var(--u) * 2.4) rgba(255, 200, 110, .35) !important; }
+
+/* Interruptor rúnico (casillas de verificación de ajustes) */
+.vx-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; cursor: pointer; margin: 0;
+  width: calc(var(--u) * 12) !important; height: calc(var(--u) * 6.4) !important; border-radius: 99px;
+  background: linear-gradient(180deg, #07040c, #1d1428); box-shadow: inset 0 calc(var(--u) * .4) calc(var(--u) * .8) rgba(0, 0, 0, .8), 0 0 0 1px rgba(201, 154, 58, .5);
+  transition: background var(--t-mid) var(--ease-out); }
+.vx-switch::after { content: ''; position: absolute; top: calc(var(--u) * .7); left: calc(var(--u) * .7); width: calc(var(--u) * 5); height: calc(var(--u) * 5); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8a7a66, #3b2f24 60%, #1a120b); box-shadow: inset 0 0 0 calc(var(--u) * .35) #6b5638, 0 calc(var(--u) * .3) calc(var(--u) * .6) rgba(0, 0, 0, .6);
+  transition: left var(--t-mid) var(--ease-pop), background var(--t-mid); }
+.vx-switch:checked { background: linear-gradient(180deg, #3a2406, #6b3e08); box-shadow: inset 0 calc(var(--u) * .4) calc(var(--u) * .8) rgba(0, 0, 0, .6), 0 0 0 1px var(--vx-gold-hi), 0 0 calc(var(--u) * 2) rgba(255, 190, 90, .45); }
+.vx-switch:checked::after { left: calc(100% - var(--u) * 5.7); background: radial-gradient(circle at 35% 30%, #fff4d0, #ffb347 45%, #a8530a); box-shadow: inset 0 0 0 calc(var(--u) * .35) #ffe2a0, 0 0 calc(var(--u) * 2) rgba(255, 180, 70, .9); }
+.vx-switch:focus-visible { outline: 2px solid var(--vx-gold-hi); outline-offset: 3px; }
+
+/* ---------- Movimiento común ---------- */
+/* Apertura de ventanas: sube, se enfoca y se asienta. Cierre: .vx-leaving (kit.ts → animateOut). */
+.m-modal-box, .overlay .panel { animation: vx-open var(--t-mid) var(--ease-pop) both !important; }
+@keyframes vx-open { from { opacity: 0; transform: translateY(calc(var(--u) * 3)) scale(.94); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.m-modal { animation: vx-fade var(--t-mid) var(--ease-out) both !important; }
+@keyframes vx-fade { from { opacity: 0; } to { opacity: 1; } }
+.vx-leaving { animation: vx-close .17s var(--ease-in) both !important; }
+.m-modal.vx-leaving .m-modal-box { animation: vx-close .17s var(--ease-in) both !important; }
+@keyframes vx-close { to { opacity: 0; transform: translateY(calc(var(--u) * 2)) scale(.96); } }
+/* Cambio de pestaña: entra desde abajo con un leve desenfoque */
+.m-panel { animation: vx-open var(--t-mid) var(--ease-out) both; }
+.m-panel.no-enter { animation: none !important; }
+/* Aparición escalonada de listas (cada hijo lleva --i) */
+.vx-stagger > * { animation: vx-rise var(--t-mid) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.no-enter .vx-stagger > *, .no-enter.vx-stagger > * { animation: none; }
+@keyframes vx-rise { from { opacity: 0; transform: translateY(calc(var(--u) * 2)); } to { opacity: 1; transform: none; } }
+/* Cambio de cifra (recursos) */
+.vx-tick { animation: vx-tick .5s var(--ease-pop); }
+@keyframes vx-tick { 35% { transform: scale(1.25); color: #fff; text-shadow: 0 0 .6em rgba(255, 220, 140, .9); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vx-plaque-gem, .vx-bar > span::after, .pg-bar > span::after, .vx-btn.reward, .btn-primary.reward, .ms-claim, .vx-stagger > *, .m-modal-box, .overlay .panel, .m-panel { animation: none !important; }
+}

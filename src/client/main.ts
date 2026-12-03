@@ -1,11 +1,15 @@
 import 'pixi.js/unsafe-eval';
 import './styles.css';
+import './ui/kit-assets.css';
+import './ui/kit.css';
+import './ui/screens.css';
 import { Application, type Texture } from 'pixi.js';
 import { loadGameContent } from '../data/loadContent';
 import { BIOMES, BIOME_ORDER, MAP_SIZE, type BiomeId } from './ambient/biomes';
 import { App } from './App';
 import { initPlatform } from './input/platform';
 import { loadImageTexture } from './render/hd2d';
+import { pixelArtTexture } from './render/pixelArt';
 import { getVisual } from './render/units/visuals';
 import { renderPortraits } from './render/portraits';
 
@@ -35,7 +39,8 @@ async function boot(): Promise<void> {
     await Promise.all(
       Object.keys(content.characters).map(async (id) => {
         const url = getVisual(id).sprite;
-        if (url) spriteTextures.set(id, await loadImageTexture(url));
+        // Pixel art nítido a densidad fija (render/pixelArt.ts).
+        if (url) spriteTextures.set(id, await pixelArtTexture(url, getVisual(id).height));
       }),
     );
     // El tamaño en pantalla lo decide el CSS; el lienzo lógico es siempre 18 × 30 casillas.

@@ -18,6 +18,8 @@ import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, 
 import { OFFERING_ORDER, type OfferingKind } from '../economy/config';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
+import { battleBackdrop, loadingScreen } from './ui/battleScreens';
+import { icon, plaque } from './ui/kit';
 
 const PREFS_KEY = 'velaria.prefs';
 
@@ -130,13 +132,13 @@ export class App {
   private startBattle(): void {
     this.settlePending();
     this.teardownBattle();
-    // 1) Pantalla de carga inmediata: el jugador ve que su toque ha funcionado.
-    const loader = h('div', { class: 'loading', role: 'status' }, h('span', { class: 'loading-orb' }), h('p', {}, 'Preparando la arena…'));
-    this.root.replaceChildren(h('main', { class: 'battle' }, loader));
+    const mapId = this.prefs.map === 'aleatorio' ? BIOME_ORDER[Math.floor(Math.random() * BIOME_ORDER.length)] : this.prefs.map;
+    // 1) Pantalla de carga inmediata: el jugador ve que su toque ha funcionado (con la arena que se prepara).
+    this.root.replaceChildren(h('main', { class: 'battle vx-shell' }, battleBackdrop(BIOMES[mapId].image), loadingScreen(BIOMES[mapId])));
     // 2) El trabajo pesado (mapa HD-2D, figuras) se hace en el siguiente fotograma, cuando la carga ya se ve.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       try {
-        this.buildBattle();
+        this.buildBattle(mapId);
       } catch (err) {
         console.error(err);
         this.showFatal('No se pudo preparar la partida.', err);
@@ -144,9 +146,8 @@ export class App {
     }));
   }
 
-  private buildBattle(): void {
+  private buildBattle(mapId: BiomeId): void {
     const deck = STARTER_DECK;
-    const mapId = this.prefs.map === 'aleatorio' ? BIOME_ORDER[Math.floor(Math.random() * BIOME_ORDER.length)] : this.prefs.map;
     // Cada arena puede traer su evento ambiental (de momento solo Cobalto: Congelación).
     this.session = new GameSession({ content: this.content, difficulty: this.prefs.difficulty, playerDeck: deck, aiDeck: deck, mapEvent: BIOMES[mapId].mapEvent ?? null });
     this.resultShown = false;
@@ -159,7 +160,7 @@ export class App {
     });
     const canvas = this.app.canvas;
     this.stageEl = h('div', { class: 'stage' }, canvas, this.hud.top);
-    this.root.replaceChildren(h('main', { class: 'battle' }, h('div', { class: 'battle-col' }, this.stageEl, this.hud.panel)));
+    this.root.replaceChildren(h('main', { class: 'battle vx-shell' }, battleBackdrop(BIOMES[mapId].image), h('div', { class: 'battle-col' }, this.stageEl, this.hud.panel)));
 
     this.input = new DeployInput({
       canvas,
@@ -181,9 +182,9 @@ export class App {
     this.app.ticker.stop();
     const detail = err instanceof Error ? err.message : err ? String(err) : '';
     this.root.replaceChildren(
-      h('main', { class: 'battle' },
+      h('main', { class: 'battle vx-shell' },
         h('div', { class: 'panel fatal', role: 'alert' },
-          h('h2', {}, 'Algo ha fallado'),
+          h('h2', {}, icon('warning'), ' Algo ha fallado'),
           h('p', { class: 'muted' }, message),
           detail ? h('code', { class: 'fatal-detail' }, detail) : null,
           h('div', { class: 'actions' },
@@ -209,12 +210,13 @@ export class App {
     this.stageEl.querySelector('.overlay.pause')?.remove();
     if (!on) return;
     const panel = h('div', { class: 'overlay pause', role: 'dialog', 'aria-labelledby': 'pause-title' },
-      h('div', { class: 'panel' },
-        h('h2', { id: 'pause-title' }, 'Pausa'),
+      h('div', { class: 'panel vx-pause' },
+        plaque('Pausa', { id: 'pause-title', sub: 'La Vigilia espera. El tiempo está detenido.' }),
         h('div', { class: 'actions' },
-          h('button', { class: 'btn-primary', id: 'resume', type: 'button', onclick: () => this.pause(false) }, 'Continuar'),
-          h('button', { class: 'btn-ghost', id: 'quit', type: 'button', onclick: () => this.showHome() }, 'Abandonar'),
+          h('button', { class: 'btn-primary', id: 'resume', type: 'button', onclick: () => this.pause(false) }, icon('play'), 'Continuar'),
+          h('button', { class: 'btn-ghost danger', id: 'quit', type: 'button', onclick: () => this.showHome() }, icon('back'), 'Abandonar'),
         ),
+        h('p', { class: 'vx-body small pause-note' }, 'Si abandonas, la partida no cuenta como jugada.'),
       ),
     );
     this.stageEl.append(panel);
