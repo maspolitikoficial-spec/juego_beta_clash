@@ -215,3 +215,19 @@ export const BASE_OFFERING_TIME = 3 * 60 * 60 * 1000;
 /** Multiplicador de X por tipo: elementales X, Primordial 3X, Celestial 5X. */
 export const OPENING_TIME_FACTOR: Record<OfferingKind, number> = { ambar: 1, cobalto: 1, jade: 1, ceniza: 1, primordial: 3, celestial: 5 };
 export const openingTime = (kind: OfferingKind): number => BASE_OFFERING_TIME * OPENING_TIME_FACTOR[kind];
+
+/* ───────────── Misiones (decisión del usuario) ─────────────
+ * Permanentes (no diarias): el progreso se acumula desde que existen y cada una se reclama una vez.
+ *  - Usa tropas: 100–500 despliegues (sin contar invocaciones como los Retoños); oro 400 y +25 % cada una.
+ *  - Gana partidas: 5–25 victorias en cada dificultad; oro 200 y +100 cada una. */
+export type MissionDifficulty = 'aprendiz' | 'guardian' | 'maestro';
+export const MISSION_DIFFICULTIES: MissionDifficulty[] = ['aprendiz', 'guardian', 'maestro'];
+export type Mission =
+  | { id: string; type: 'deploy'; target: number; gold: number }
+  | { id: string; type: 'win'; difficulty: MissionDifficulty; target: number; gold: number };
+
+export const MISSIONS: Mission[] = [
+  ...[100, 200, 300, 400, 500].map((target, i): Mission => ({ id: `deploy-${target}`, type: 'deploy', target, gold: Math.round(400 * 1.25 ** i) })),
+  ...MISSION_DIFFICULTIES.flatMap((difficulty) =>
+    [5, 10, 15, 20, 25].map((target, i): Mission => ({ id: `win-${difficulty}-${target}`, type: 'win', difficulty, target, gold: 200 + 100 * i }))),
+];

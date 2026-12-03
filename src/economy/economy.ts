@@ -13,7 +13,7 @@ import { Rng } from '../sim/core/rng';
 import type { Flame, MatchResult } from '../sim/types';
 import {
   CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
-  OFFERING_SLOTS, OFFERING_STORAGE_CAP, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
+  MISSIONS, MISSION_DIFFICULTIES, OFFERING_SLOTS, OFFERING_STORAGE_CAP, type Mission, type MissionDifficulty, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
 /** Guardianes del juego y su Llama (se toma de los datos de personajes). */
@@ -63,6 +63,22 @@ export interface Economy {
   routeSeed: number;
   /** Las tres ranuras de apertura: Ofrenda dentro, cuándo empezó y cuándo termina (marcas de tiempo, ms). */
   slots: (OpeningSlot | null)[];
+  /** Misiones: tropas desplegadas, victorias por dificultad y misiones ya reclamadas (ids). */
+  missions: MissionState;
+  /** Ofrenda de victoria que no cupo, a la espera de que el jugador elija: su oro o cambiarla por una del almacén. */
+  pendingWin: PendingWin | null;
+}
+
+export interface PendingWin {
+  kind: OfferingKind;
+  seed: number;
+  gold: number;
+}
+
+export interface MissionState {
+  deploys: number;
+  wins: Record<MissionDifficulty, number>;
+  claimed: string[];
 }
 
 export interface OpeningSlot {
@@ -79,6 +95,8 @@ export function newEconomy(): Economy {
     levels: {}, challenges: {}, uses: {}, offerings: [], openings: [], nextUid: 1,
     routeXp: 0, routeClaimed: [], routeSeed: 0,
     slots: Array.from({ length: OFFERING_SLOTS }, () => null),
+    missions: { deploys: 0, wins: { aprendiz: 0, guardian: 0, maestro: 0 }, claimed: [] },
+    pendingWin: null,
   };
 }
 
@@ -123,6 +141,16 @@ export function sanitize(raw: unknown, now = Date.now()): Economy {
   const claimed = new Set(list(r.routeClaimed).filter((n): n is number => Number.isInteger(n)));
   for (let n = 1; n <= ROUTE_REWARDS.length && claimed.has(n); n++) e.routeClaimed.push(n);
   e.routeSeed = Number(r.routeSeed) >>> 0;
+  const pw = record(r.pendingWin);
+  if (isKind(pw.kind)) {
+    const [a, b] = FULL_STORAGE_WIN_GOLD[pw.kind];
+    e.pendingWin = { kind: pw.kind, seed: Number(pw.seed) >>> 0, gold: Math.max(a, Math.min(b, nonNeg(pw.gold))) };
+  }
+  const ms = record(r.missions);
+  e.missions.deploys = nonNeg(ms.deploys);
+  for (const d of MISSION_DIFFICULTIES) e.missions.wins[d] = nonNeg(record(ms.wins)[d]);
+  const ids = new Set(MISSIONS.map((m) => m.id));
+  e.missions.claimed = [...new Set(list(ms.claimed).filter((x): x is string => typeof x === 'string' && ids.has(x)))];
   // Ranuras: solo Ofrendas válidas y sin repetir con el almacén ni entre sí.
   const slots = list(r.slots);
   e.slots = Array.from({ length: OFFERING_SLOTS }, (_, i) => {
@@ -157,12 +185,32 @@ export function grantOffering(e: Economy, kind: OfferingKind, seed: number): Eco
   return { ...e, offerings: [...e.offerings, { uid, kind, seed: seed >>> 0 }], nextUid: e.nextUid + 1 };
 }
 
-/** Premio de victoria: la Ofrenda sorteada; con el almacén lleno, oro según su tipo (`FULL_STORAGE_WIN_GOLD`). */
+/**
+ * Premio de victoria: la Ofrenda sorteada. Con el almacén lleno queda pendiente (`pendingWin`) con su oro calculado
+ * (`FULL_STORAGE_WIN_GOLD`): el jugador elige `settleWinGold` (el oro) o `swapWinOffering` (cambiarla por una suya).
+ */
 export function grantWinOffering(e: Economy, kind: OfferingKind, seed: number): { eco: Economy; stored: boolean; bonusGold: number } {
-  if (storageFree(e) > 0) return { eco: grantOffering(e, kind, seed), stored: true, bonusGold: 0 };
+  const base = settleWinGold(e);
+  if (storageFree(base) > 0) return { eco: grantOffering(base, kind, seed), stored: true, bonusGold: 0 };
   const [a, b] = FULL_STORAGE_WIN_GOLD[kind];
   const bonusGold = a + Math.floor(new Rng((seed ^ 0x90d1d) >>> 0).next() * (b - a + 1));
-  return { eco: { ...e, gold: Math.min(Number.MAX_SAFE_INTEGER, e.gold + bonusGold) }, stored: false, bonusGold };
+  return { eco: { ...base, pendingWin: { kind, seed: seed >>> 0, gold: bonusGold } }, stored: false, bonusGold };
+}
+
+/** Elige el oro de la Ofrenda pendiente (también es lo que pasa si no se elige nada). */
+export function settleWinGold(e: Economy): Economy {
+  if (!e.pendingWin) return e;
+  return { ...e, gold: Math.min(Number.MAX_SAFE_INTEGER, e.gold + e.pendingWin.gold), pendingWin: null };
+}
+
+/** Cambia la Ofrenda pendiente por una del almacén (`uid`): esa se elimina y entra la nueva. Sin oro. */
+export function swapWinOffering(e: Economy, uid: string): Economy | null {
+  const p = e.pendingWin;
+  const i = e.offerings.findIndex((o) => o.uid === uid);
+  if (!p || i < 0) return null;
+  const offerings = e.offerings.filter((_, j) => j !== i);
+  const newUid = `of-${e.nextUid}-${p.seed.toString(36)}`;
+  return { ...e, offerings: [...offerings, { uid: newUid, kind: p.kind, seed: p.seed }], nextUid: e.nextUid + 1, pendingWin: null };
 }
 
 /** Tipo de Ofrenda que da una victoria, según `WIN_OFFERING_CHANCES` (la semilla decide; mismo resultado siempre). */
@@ -443,4 +491,39 @@ export function claimSlot(e: Economy, slot: number, now: number, roster: Roster)
   const r = openOffering({ ...e, slots, offerings: [...e.offerings, sl.item] }, sl.item.uid, roster);
   if ('error' in r) return { error: 'not_found' };
   return r;
+}
+
+/* ───────────── Misiones ───────────── */
+
+/** Progreso de una misión (sin pasar del objetivo). */
+export function missionProgress(e: Economy, m: Mission): number {
+  const have = m.type === 'deploy' ? e.missions.deploys : e.missions.wins[m.difficulty];
+  return Math.min(have, m.target);
+}
+
+export type MissionStatus = 'progress' | 'ready' | 'claimed';
+export function missionStatus(e: Economy, m: Mission): MissionStatus {
+  if (e.missions.claimed.includes(m.id)) return 'claimed';
+  return missionProgress(e, m) >= m.target ? 'ready' : 'progress';
+}
+
+/** Suma lo hecho en una partida: tropas desplegadas y, si se ganó, una victoria en esa dificultad. */
+export function recordMissionMatch(e: Economy, deploys: number, won: boolean, difficulty: MissionDifficulty): Economy {
+  const wins = { ...e.missions.wins };
+  if (won && Object.hasOwn(wins, difficulty)) wins[difficulty] = Math.min(Number.MAX_SAFE_INTEGER, wins[difficulty] + 1);
+  const d = Math.min(Number.MAX_SAFE_INTEGER, e.missions.deploys + Math.max(0, Math.floor(deploys)));
+  return { ...e, missions: { ...e.missions, deploys: d, wins } };
+}
+
+/** Reclama una misión cumplida: da su oro una sola vez. Devuelve un código de error si no se puede. */
+export function claimMission(e: Economy, id: string): { economy: Economy; gold: number } | { error: 'unknown' | 'claimed' | 'not_done' } {
+  const m = MISSIONS.find((x) => x.id === id);
+  if (!m) return { error: 'unknown' };
+  const st = missionStatus(e, m);
+  if (st === 'claimed') return { error: 'claimed' };
+  if (st !== 'ready') return { error: 'not_done' };
+  return {
+    economy: { ...e, gold: Math.min(Number.MAX_SAFE_INTEGER, e.gold + m.gold), missions: { ...e.missions, claimed: [...e.missions.claimed, m.id] } },
+    gold: m.gold,
+  };
 }

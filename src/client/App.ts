@@ -14,8 +14,8 @@ import { BattleHud } from './ui/BattleHud';
 import { h } from './ui/dom';
 import { loadProfile, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
 import { freshSeed, loadEconomy, saveEconomy } from './meta/economy';
-import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, rollWinOffering } from '../economy/economy';
-import type { OfferingKind } from '../economy/config';
+import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, recordMissionMatch, rollWinOffering, settleWinGold, swapWinOffering } from '../economy/economy';
+import { OFFERING_ORDER, type OfferingKind } from '../economy/config';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
 
@@ -88,7 +88,14 @@ export class App {
     });
   }
 
+  /** Si quedó una Ofrenda de victoria sin elegir (almacén lleno), al salir del resultado se cobra su oro. */
+  private settlePending(): void {
+    const e = loadEconomy();
+    if (e.pendingWin) saveEconomy(settleWinGold(e));
+  }
+
   showHome(): void {
+    this.settlePending();
     this.teardownBattle();
     this.app.ticker.stop();
     mountMenu(this.root, {
@@ -121,6 +128,7 @@ export class App {
   }
 
   private startBattle(): void {
+    this.settlePending();
     this.teardownBattle();
     // 1) Pantalla de carga inmediata: el jugador ve que su toque ha funcionado.
     const loader = h('div', { class: 'loading', role: 'status' }, h('span', { class: 'loading-orb' }), h('p', {}, 'Preparando la arena…'));
@@ -234,7 +242,8 @@ export class App {
       const rules = s.world.rules;
       const gold = matchGold(result, matchPerformance(result, s.world.time, rules.matchDuration + rules.overtimeDuration));
       let eco = applyMatch(addRouteXp(loadEconomy(), rec.routeXp), gold, this.uses);
-      // Victoria: una Ofrenda (90 % elemental, 8 % Primordial, 2 % Celestial). Con el almacén lleno, 20 de oro extra.
+      // Victoria: una Ofrenda (90 % elemental, 8 % Primordial, 2 % Celestial). Con el almacén lleno, el jugador elige
+      // su oro o cambiarla por una del almacén (si no elige, al salir se queda el oro).
       let offering: { kind: OfferingKind; stored: boolean; bonusGold: number } | null = null;
       if (result.winner === 0) {
         const kind = rollWinOffering(freshSeed());
@@ -242,13 +251,27 @@ export class App {
         eco = g.eco;
         offering = { kind, stored: g.stored, bonusGold: g.bonusGold };
       }
+      // Misiones: tropas desplegadas (sin invocaciones) y victoria en la dificultad elegida.
+      const deploys = Object.values(this.uses).reduce((a, n) => a + n, 0);
+      eco = recordMissionMatch(eco, deploys, result.winner === 0, s.difficulty);
       saveEconomy(eco);
       this.uses = {};
       const reward = { xp: rec.xp, levelUp: rec.levelUp, gold, offering };
       setTimeout(() => {
         if (this.session !== s || !this.stageEl) return;
-        this.stageEl.append(resultPanel(result, s.world.players[0].stats, reward, { onRematch: () => this.startBattle(), onMenu: () => this.showHome() }));
-        this.stageEl.querySelector<HTMLButtonElement>('#rematch')?.focus();
+        const fullStorage = offering && !offering.stored ? {
+          stored: OFFERING_ORDER.map((kind) => ({ kind, count: loadEconomy().offerings.filter((o) => o.kind === kind).length })).filter((x) => x.count > 0),
+          onGold: () => saveEconomy(settleWinGold(loadEconomy())),
+          onSwap: (kind: OfferingKind) => {
+            const e = loadEconomy();
+            const victim = e.offerings.find((o) => o.kind === kind);
+            const next = victim ? swapWinOffering(e, victim.uid) : null;
+            if (next) saveEconomy(next);
+            return !!next;
+          },
+        } : undefined;
+        this.stageEl.append(resultPanel(result, s.world.players[0].stats, reward, { onRematch: () => this.startBattle(), onMenu: () => this.showHome(), fullStorage }));
+        this.stageEl.querySelector<HTMLButtonElement>('#rematch')?.focus({ preventScroll: true });
       }, 1400);
     }
   }

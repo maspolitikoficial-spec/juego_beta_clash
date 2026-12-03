@@ -36,7 +36,7 @@ describe('Ofrenda por victoria', () => {
 
 describe('Almacén lleno en victoria', () => {
   it('da oro según el tipo en lugar de la Ofrenda', async () => {
-    const { grantWinOffering } = await import('../src/economy/economy');
+    const { grantWinOffering, settleWinGold } = await import('../src/economy/economy');
     let e = newEconomy();
     const g0 = grantWinOffering(e, 'jade', 5);
     expect(g0.stored).toBe(true);
@@ -51,11 +51,45 @@ describe('Almacén lleno en victoria', () => {
         expect(g.stored).toBe(false);
         expect(g.bonusGold).toBeGreaterThanOrEqual(a);
         expect(g.bonusGold).toBeLessThanOrEqual(b);
-        expect(g.eco.gold).toBe(e.gold + g.bonusGold);
-        expect(g.eco.offerings).toHaveLength(10);
+        expect(g.eco.gold).toBe(e.gold); // aún sin elegir
+        const settled = settleWinGold(g.eco);
+        expect(settled.gold).toBe(e.gold + g.bonusGold);
+        expect(settled.pendingWin).toBeNull();
+        expect(settleWinGold(settled).gold).toBe(settled.gold); // no se cobra dos veces
+        expect(settled.offerings).toHaveLength(10);
         seen.add(g.bonusGold);
       }
       expect(seen.has(a) && seen.has(b)).toBe(true); // llega a los dos extremos
     }
+  });
+});
+
+describe('Cambiar una Ofrenda del almacén por la de la victoria', () => {
+  it('elimina la elegida, entra la nueva y no da oro', async () => {
+    const { grantWinOffering, swapWinOffering, sanitize } = await import('../src/economy/economy');
+    let e = newEconomy();
+    for (let i = 0; i < 10; i++) e = grantOffering(e, i < 9 ? 'ambar' : 'jade', i + 1);
+    const g = grantWinOffering(e, 'celestial', 42);
+    const jade = g.eco.offerings.find((o) => o.kind === 'jade')!;
+    const s = swapWinOffering(g.eco, jade.uid)!;
+    expect(s.offerings).toHaveLength(10);
+    expect(s.offerings.some((o) => o.kind === 'jade')).toBe(false);
+    expect(s.offerings.filter((o) => o.kind === 'celestial')).toHaveLength(1);
+    expect(s.gold).toBe(e.gold);
+    expect(s.pendingWin).toBeNull();
+    expect(swapWinOffering(s, s.offerings[0].uid)).toBeNull(); // ya no hay nada pendiente
+    expect(swapWinOffering(g.eco, 'no-existe')).toBeNull();
+    // Lo pendiente sobrevive a guardar y cargar, con el oro acotado a su rango.
+    const back = sanitize(JSON.parse(JSON.stringify({ ...g.eco, pendingWin: { ...g.eco.pendingWin, gold: 999999 } })));
+    expect(back.pendingWin).toEqual({ kind: 'celestial', seed: 42, gold: 1736 });
+  });
+  it('una nueva victoria cobra antes el oro de la pendiente', async () => {
+    const { grantWinOffering } = await import('../src/economy/economy');
+    let e = newEconomy();
+    for (let i = 0; i < 10; i++) e = grantOffering(e, 'ambar', i + 1);
+    const g1 = grantWinOffering(e, 'primordial', 1);
+    const g2 = grantWinOffering(g1.eco, 'jade', 2);
+    expect(g2.eco.gold).toBe(g1.bonusGold);
+    expect(g2.eco.pendingWin?.kind).toBe('jade');
   });
 });

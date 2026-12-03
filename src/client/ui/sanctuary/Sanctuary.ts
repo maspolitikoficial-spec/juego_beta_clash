@@ -201,7 +201,7 @@ export class Sanctuary {
     const sl = this.selected >= 0 ? e.slots[this.selected] : null;
     const kind = sl?.item.kind ?? firstOwned(e);
     if (!kind) {
-      return h('div', { class: 'sn-info empty' }, h('p', {}, 'No tienes Ofrendas guardadas. Se consiguen en la Ruta de Velaria y, más adelante, en eventos, misiones y temporadas.'));
+      return h('div', { class: 'sn-info empty' }, h('p', {}, 'No tienes Ofrendas guardadas. Se consiguen ganando partidas y en la Ruta de Velaria.'));
     }
     const d = OFFERINGS[kind];
     const left = sl ? slotRemaining(sl, ui.now()) : 0;

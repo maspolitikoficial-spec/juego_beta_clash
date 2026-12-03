@@ -17,8 +17,8 @@ import { Sanctuary, openingOverlay, pushHistory } from './sanctuary/Sanctuary';
 import { openingTime } from '../../economy/config';
 import { claimScene, fxKind, rewardIcon, routeNodeSheet, routeScreen } from './Route';
 import { OFFERING_ORDER } from '../../economy/config';
-import { addRouteXp, claimRoute, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
-import { OFFERINGS, ROUTE_REWARDS, routeXpFor } from '../../economy/config';
+import { addRouteXp, claimMission, claimRoute, missionProgress, missionStatus, claimSlot, routeUnlocked, completeChallenge, grantOffering, startOpening, upgradeGuardian, useRelic, type OpeningRecord } from '../../economy/economy';
+import { MISSIONS, OFFERINGS, ROUTE_REWARDS, routeXpFor, type Mission } from '../../economy/config';
 import { freshSeed, loadEconomy, resetEconomy, rosterOf, saveEconomy } from '../meta/economy';
 import { trustedNow } from '../meta/clock';
 import { fmtTime } from './format';
@@ -42,7 +42,7 @@ const NAV: { id: Tab; x0: number; x1: number; ready: boolean }[] = [
   { id: 'inicio', x0: 14, x1: 216, ready: true },
   { id: 'coleccion', x0: 222, x1: 429, ready: true },
   { id: 'progresion', x0: 435, x1: 646, ready: true },
-  { id: 'misiones', x0: 652, x1: 866, ready: false },
+  { id: 'misiones', x0: 652, x1: 866, ready: true },
   { id: 'tienda', x0: 872, x1: 1076, ready: false },
 ];
 /** Fila de la barra de navegación. */
@@ -213,12 +213,57 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     render();
   }
 
+  /** Misiones: cuatro cadenas de cinco (usa tropas; gana en Aprendiz, Guardián y Maestro). Se ve la misión en curso. */
+  function missionsPanel(): HTMLElement {
+    const chains: { title: string; hint: string; list: Mission[] }[] = [
+      { title: 'Usa tropas', hint: 'Despliega Guardianes en cualquier partida (las invocaciones no cuentan).', list: MISSIONS.filter((m) => m.type === 'deploy') },
+      ...DIFFICULTIES.map((d) => ({ title: `Gana partidas · ${d.name}`, hint: `Victorias contra la IA en dificultad ${d.name}.`, list: MISSIONS.filter((m) => m.type === 'win' && m.difficulty === d.id) })),
+    ];
+    const ready = MISSIONS.filter((m) => missionStatus(economy, m) === 'ready').length;
+    const goldIcon = rewardIcon({ type: 'gold', amount: 0 } as Parameters<typeof rewardIcon>[0]);
+    const cards = chains.map((c, ci) => {
+      const cur = c.list.find((m) => missionStatus(economy, m) !== 'claimed') ?? null;
+      const done = c.list.filter((m) => missionStatus(economy, m) === 'claimed').length;
+      const pips = h('span', { class: 'ms-pips', 'aria-label': `${done} de ${c.list.length} completadas` },
+        ...c.list.map((m) => h('span', { class: `ms-pip ${missionStatus(economy, m)}${m === cur ? ' cur' : ''}` })));
+      if (!cur) {
+        return h('article', { class: 'ms-card done', style: `animation-delay:${ci * 60}ms` },
+          h('header', {}, h('h3', {}, c.title), pips),
+          h('p', { class: 'ms-goal' }, '¡Cadena completada!'));
+      }
+      const prog = missionProgress(economy, cur);
+      const st = missionStatus(economy, cur);
+      const goal = cur.type === 'deploy' ? `Usa ${cur.target} tropas` : `Gana ${cur.target} partidas`;
+      return h('article', { class: `ms-card ${st}`, style: `animation-delay:${ci * 60}ms`, 'data-mission': cur.id },
+        h('header', {}, h('h3', {}, c.title), pips),
+        h('p', { class: 'ms-goal' }, goal, h('small', {}, ` · misión ${c.list.indexOf(cur) + 1} de ${c.list.length}`)),
+        h('div', { class: 'ms-row' },
+          h('div', { class: 'ms-prog' },
+            h('div', { class: 'pg-bar' }, h('span', { style: `width:${(prog / cur.target) * 100}%` })),
+            h('span', { class: 'pg-xp' }, `${prog} / ${cur.target}`)),
+          h('span', { class: 'ms-reward' }, h('img', { src: goldIcon, alt: '' }), h('b', {}, cur.gold.toLocaleString('es-ES'))),
+          st === 'ready'
+            ? h('button', { class: 'btn-primary ms-claim', type: 'button', 'data-fx': 'gold', onclick: () => {
+              const r = claimMission(economy, cur.id);
+              if ('error' in r) { flash('Esa misión ya no se puede reclamar.'); render(); return; }
+              setEconomy(r.economy);
+              flash(`¡Misión cumplida! +${r.gold.toLocaleString('es-ES')} de oro.`);
+              render();
+            } }, 'Reclamar')
+            : null),
+        h('p', { class: 'm-muted small' }, c.hint));
+    });
+    return panel('Misiones',
+      h('p', { class: 'm-muted' }, ready ? `Tienes ${ready} ${ready === 1 ? 'misión lista' : 'misiones listas'} para reclamar.` : 'Cumple misiones para ganar oro. Al reclamar una, aparece la siguiente de su cadena.'),
+      h('div', { class: 'ms-list' }, ...cards));
+  }
+
   function tabContent(): HTMLElement | null {
     if (tab === 'ruta') {
       return routeScreen({
         economy,
         onNav: (id) => {
-          if (id === 'misiones' || id === 'tienda') { flash('Próximamente.'); return; }
+          if (id === 'tienda') { flash('Próximamente.'); return; }
           go(id);
         },
         onSelect: (lv) => { routeView = lv; routeNote = undefined; render(); },
@@ -300,10 +345,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
         h('p', { class: 'm-muted' }, 'Las recompensas por nivel (aspectos, títulos y marcos) llegarán con el Pase de Velaria. Nunca darán ventaja en combate.'),
       );
     }
-    if (tab === 'misiones') {
-      return panel('Misiones', h('p', { class: 'm-soon-text' }, 'Próximamente'),
-        h('p', { class: 'm-muted' }, 'Tres misiones diarias y cinco semanales que premian jugar de formas distintas (usar cada Llama, apagar faros, defender sin perder ninguno), no pasar horas.'));
-    }
+    if (tab === 'misiones') return missionsPanel();
     if (tab === 'tienda') {
       return panel('Tienda', h('p', { class: 'm-soon-text' }, 'Próximamente'),
         h('p', { class: 'm-muted' }, 'Solo cosméticos: aspectos de personajes y de faros, efectos de despliegue y emblemas. Sin cofres al azar y sin ventajas de pago: todos los Guardianes se consiguen jugando.'));
@@ -377,7 +419,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
             h('h3', { class: 'm-news-h' }, 'Arenas y eventos'),
             h('ul', {}, h('li', {}, 'Cinco arenas HD-2D con clima vivo, cada una con su evento: Terremoto (Ámbar), Raíces (Jade), Congelación (Cobalto), Niebla tóxica (Ceniza) y el Aliento del Dragón Ancestral en la nueva arena NIDO.')),
             h('h3', { class: 'm-news-h' }, 'Progresión'),
-            h('ul', {}, h('li', {}, 'Oro en cada partida: de 20 a 40 al ganar y de 5 a 10 al perder, según lo bien que juegues (daño recibido, rapidez y daño hecho).'), h('li', {}, 'Primeros desafíos de los Guardianes: úsalo 30 veces para subir al nivel 2 (400 de oro) y 60 veces para el nivel 3 (1.000 de oro).'), h('li', {}, 'Nivel de Guardafaros: la mitad de experiencia por partida y cada nivel cuesta el doble que el anterior.'), h('li', {}, 'Ruta de Velaria: diez hitos con oro, fragmentos y Ofrendas.')),
+            h('ul', {}, h('li', {}, 'Oro en cada partida: de 20 a 40 al ganar y de 5 a 10 al perder, según lo bien que juegues (daño recibido, rapidez y daño hecho).'), h('li', {}, 'Primeros desafíos de los Guardianes: úsalo 30 veces para subir al nivel 2 (400 de oro) y 60 veces para el nivel 3 (1.000 de oro).'), h('li', {}, 'Nivel de Guardafaros: la mitad de experiencia por partida y cada nivel cuesta el doble que el anterior.'), h('li', {}, 'Ruta de Velaria: diez hitos con oro, fragmentos y Ofrendas.'), h('li', {}, 'Misiones: usa tropas (100 a 500) y gana partidas en cada dificultad (5 a 25), con oro de premio.'), h('li', {}, 'Cada victoria da una Ofrenda. Con el almacén lleno, eliges su oro o cambiarla por una de las tuyas.')),
             h('h3', { class: 'm-news-h' }, 'Santuario de las Ofrendas'),
             h('ul', {}, h('li', {}, 'Tres altares para abrir Ofrendas a la vez, almacén de 10, historial y probabilidades.'), h('li', {}, 'Aperturas animadas propias de cada Ofrenda: Ámbar, Cobalto, Jade, Ceniza, Primordial y Celestial.')),
             h('h3', { class: 'm-news-h' }, 'Interfaz'),
@@ -435,6 +477,8 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       const btn = h('button', { class: 'm-tab' + (tab === n.id && n.id !== 'inicio' ? ' on' : ''), 'data-fx': n.ready ? 'tab' : 'locked', style: box(n.x0, NAV_Y0, n.x1, NAV_Y1), type: 'button',
         'aria-label': n.ready ? label : `${label} (próximamente)`, 'aria-current': tab === n.id ? 'page' : undefined, onclick: () => go(n.id) });
       if (!n.ready) btn.append(h('span', { class: 'm-tag' }, 'Pronto'));
+      const readyMissions = n.id === 'misiones' ? MISSIONS.filter((m) => missionStatus(economy, m) === 'ready').length : 0;
+      if (readyMissions) btn.append(h('span', { class: 'm-count', 'aria-label': `${readyMissions} para reclamar` }, String(readyMissions)));
       nodes.push(btn);
     }
 

@@ -5,7 +5,7 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 
 ## Estado actual (versión 0.2)
 - Jugable contra la IA (3 dificultades) con los **6 Guardianes principales**: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade), Vey (Ceniza).
-- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 126 pruebas automáticas.
+- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 130 pruebas automáticas.
 - Versión jugable publicada como artefacto: https://claude.ai/artifact/6V8wgCkZDmGXZKc34y6Pa4 (se actualiza publicando `dist-artifact/velaria.html` en esa misma URL).
 - Historial completo de decisiones: `docs/decisiones.md`. Diseño: `docs/GDD-v0.1.md`. Arte: **`docs/arte/art-bible.md` (guía visual obligatoria: tokens en `styles.css`, bloque ART BIBLE)** y `docs/direccion-de-arte.md` (mapas).
 
@@ -59,7 +59,8 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts` + ilustración de carta en `assets/cards/<id>.webp` + id en `data/decks.ts`.
 
 ## Pendiente (por orden sugerido)
-- Cada victoria da una Ofrenda (90 % elementales a partes iguales, 8 % Primordial, 2 % Celestial); con el almacén lleno da oro (20–25 / 600–800 / 1654–1736). No cambiar sin el usuario.
+- Cada victoria da una Ofrenda (90 % elementales a partes iguales, 8 % Primordial, 2 % Celestial); con el almacén lleno se elige oro (20–25 / 600–800 / 1654–1736) o cambiarla por una del almacén. No cambiar sin el usuario.
+- **Misiones** (`MISSIONS`, pestaña Misiones): usa tropas 100–500 (oro 400 ×1,25 cada una) y gana 5–25 partidas por dificultad (oro 200 +100 cada una). No cambiar sin el usuario.
 - Desafíos individuales definidos solo para los niveles 2 (30 usos) y 3 (60 usos); oro por partida 20–40 / 5–10 según actuación.
 - Decisiones pendientes del usuario: desafíos de los niveles 4–15, si el empate da oro de victoria o de derrota, si la experiencia de la Ruta también se reduce, compensación de cosméticos repetidos, catálogo de cosméticos, PX por hito de la Ruta (provisional 450), si el nivel del Guardián cambia el combate. Quitar los botones "Pruebas (temporal)" cuando existan esos sistemas.
 0. **Preguntar al usuario**: ¿a las tropas que se están invocando (su segundo de aparición) les afectan los eventos de arena? Hoy, provisionalmente, no.
@@ -67,4 +68,4 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 2. Decidir con el usuario si las mecánicas sugeridas en la hoja de efectos se vuelven habilidades reales (pinchos de hielo en área de Nerea, enraizar de Ombú, efecto de sombra de Vey). Hoy solo son visuales.
 3. Etapa 2 del GDD: Resonancia de Llamas y Ascuas (objetivo neutral en el cristal central); 14 Guardianes restantes.
 4. Arte: hojas de animación por fotogramas (sustituirían a la malla). Los faros ya tiemblan, se agrietan, arden y se derrumban recortados del propio mapa (`render/FaroView.ts`); si el usuario entrega faros como sprites y mapas sin faros pintados, se pueden usar en su lugar.
-5. Más adelante: partidas en línea (servidor autoritativo con la misma simulación), Arena clasificatoria, misiones, pase cosmético y tienda.
+5. Más adelante: partidas en línea (servidor autoritativo con la misma simulación), Arena clasificatoria, más misiones, pase cosmético y tienda.

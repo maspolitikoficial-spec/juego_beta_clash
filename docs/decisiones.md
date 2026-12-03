@@ -393,5 +393,12 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
 
 ## Ofrenda por victoria (decisión del usuario)
 - Cada partida **ganada** da una Ofrenda: 90 % elemental (Ámbar, Cobalto, Jade y Ceniza, 22,5 % cada una), 8 % Primordial y 2 % Celestial (`WIN_OFFERING_CHANCES`, `rollWinOffering`). Las derrotas y los empates no dan Ofrenda.
-- Si el almacén está lleno (10/10), en lugar de la Ofrenda se da oro según el tipo que tocó (`FULL_STORAGE_WIN_GOLD`, al azar dentro del rango): elemental 20–25, Primordial 600–800, Celestial 1654–1736.
+- Si el almacén está lleno (10/10), el jugador elige en la pantalla de victoria: **oro** según el tipo que tocó (`FULL_STORAGE_WIN_GOLD`, al azar dentro del rango: elemental 20–25, Primordial 600–800, Celestial 1654–1736) o **cambiarla** por una Ofrenda de otro tipo de su almacén (esa se elimina y entra la nueva, sin oro). Mientras no elige queda guardada como `pendingWin`; si sale sin elegir (Revancha, Menú o cerrar), se cobra el oro.
 - Se muestra en la pantalla de resultado. Pruebas: `tests/winoffering.test.ts` (frecuencias en 200 000 victorias, rangos de oro).
+
+## Misiones (decisión del usuario)
+- Permanentes, se cumplen en orden dentro de cada cadena y se reclaman a mano en la pestaña Misiones (`MISSIONS` en `src/economy/config.ts`).
+- **Usa tropas**: 100, 200, 300, 400 y 500 despliegues (sin invocaciones como los Retoños). Oro 400 y +25 % sobre la anterior: 400, 500, 625, 781, 977.
+- **Gana partidas**: 5, 10, 15, 20 y 25 victorias en cada dificultad (Aprendiz, Guardián, Maestro: 15 misiones). Oro 200 y +100 cada una: 200, 300, 400, 500, 600.
+- Interpretaciones a confirmar: el +25 % se acumula (sobre la anterior, no sobre 400); "hasta 500" no encaja con cinco subidas de 100, se ha usado 200–600 siguiendo la regla de +100.
+- El progreso cuenta desde esta versión (no se suman las partidas anteriores). Pruebas: `tests/missions.test.ts`.

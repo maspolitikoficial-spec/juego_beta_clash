@@ -24,10 +24,13 @@ export class GameSession {
    * (repeticiones, depuración de fallos y, en el futuro, comprobación en el servidor). */
   readonly seed: number;
   readonly log: { tick: number; action: Action }[] = [];
+  /** Dificultad de la IA rival (cuenta para las misiones de victorias). */
+  readonly difficulty: SessionOptions['difficulty'];
 
   constructor(opts: SessionOptions) {
     const seed = opts.seed ?? (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     this.seed = seed;
+    this.difficulty = opts.difficulty;
     this.world = createMatch({ content: opts.content, seed, decks: [opts.playerDeck, opts.aiDeck], mapEvent: opts.mapEvent ?? null });
     this.ai = new RuleBasedAI(1, opts.difficulty, seed ^ 0x5bd1e995);
   }

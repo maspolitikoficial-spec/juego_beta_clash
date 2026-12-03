@@ -1232,3 +1232,46 @@ body, .menu-frame, .battle, .sn-op { font-variant-numeric: lining-nums tabular-n
 .result-offering img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255, 200, 100, .55)); }
 .result-offering.full { color: var(--v-warn); font-size: 14px; }
 .result-offering.full img { filter: grayscale(.8); opacity: .6; }
+
+/* ───────────── Misiones ───────────── */
+.ms-list { display: flex; flex-direction: column; gap: 2.4cqw; }
+.ms-card { padding: 3cqw 3.2cqw; border-radius: 2cqw; background: rgba(10, 8, 18, .6); box-shadow: inset 0 0 0 .3cqw #4a3a5a;
+  display: flex; flex-direction: column; gap: 1.4cqw; animation: m-panel-in var(--t-mid) var(--ease-out) backwards; }
+.ms-card.ready { box-shadow: inset 0 0 0 .4cqw var(--v-gold), 0 0 3cqw rgba(245, 181, 68, .35); }
+.ms-card.done { opacity: .75; }
+.ms-card header { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+.ms-card h3 { margin: 0; font: 900 4.2cqw var(--serif); color: var(--v-title, #ffe08a); }
+.ms-pips { display: flex; gap: 1cqw; }
+.ms-pip { width: 2.4cqw; height: 2.4cqw; border-radius: 50%; background: #1d1630; box-shadow: inset 0 0 0 .3cqw #4a3a5a; }
+.ms-pip.claimed { background: radial-gradient(circle at 35% 30%, #fff1c2, #f5b544 55%, #a8620e); box-shadow: 0 0 1.4cqw rgba(245, 181, 68, .6); }
+.ms-pip.ready { background: #f5b544; animation: ms-pulse 1.2s var(--ease-out) infinite; }
+.ms-pip.cur { box-shadow: inset 0 0 0 .3cqw var(--v-gold); }
+@keyframes ms-pulse { 50% { transform: scale(1.3); box-shadow: 0 0 2cqw rgba(255, 210, 120, .9); } }
+.ms-goal { margin: 0; font: 800 4cqw var(--serif); color: #f3e9d2; }
+.ms-goal small { font: 600 2.8cqw var(--body); color: var(--v-text-2); }
+.ms-row { display: flex; align-items: center; gap: 2.4cqw; }
+.ms-prog { flex: 1; display: flex; flex-direction: column; gap: .8cqw; min-width: 0; }
+.ms-reward { display: flex; align-items: center; gap: .8cqw; font: 900 3.8cqw var(--serif); color: var(--v-gold-hi); font-variant-numeric: lining-nums; }
+.ms-reward img { width: 6cqw; height: 6cqw; object-fit: contain; filter: drop-shadow(0 0 1cqw rgba(255, 200, 100, .5)); }
+.ms-claim { padding: 1.6cqw 3cqw; font-size: 3.4cqw; animation: m-pop var(--t-slow) var(--ease-pop); }
+.ms-card .m-muted.small { margin: 0; font-size: 2.7cqw; }
+.m-count { position: absolute; top: 8%; right: 14%; min-width: 1.6em; height: 1.6em; padding: 0 .35em; border-radius: 99px; display: grid; place-items: center;
+  font: 900 clamp(9px, 2.4cqw, 14px) var(--body); color: #2a1606; background: radial-gradient(circle at 35% 30%, #fff1c2, #f5b544 60%, #c2700f);
+  box-shadow: 0 0 1.4cqw rgba(255, 200, 90, .8); animation: ms-pulse 1.4s var(--ease-out) infinite; pointer-events: none; }
+
+/* Victoria con el almacén lleno: elegir oro o cambiar una Ofrenda. */
+.result-choice { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 12px; background: rgba(10, 8, 18, .55); box-shadow: inset 0 0 0 1px var(--v-gold-lo, #6b4a1c); }
+.result-choice .result-offering.full img { filter: none; opacity: 1; animation: m-pop var(--t-slow) var(--ease-pop); }
+.result-choice .result-offering.full { color: var(--v-gold-hi); }
+.rc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.rc-actions button { font-size: 13px; padding: 7px 8px; line-height: 1.15; }
+.result-choice .result-offering { font-size: 14px; gap: 8px; }
+.result-choice .result-offering img { width: 36px; height: 36px; }
+.rc-pick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.rc-of { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 8px; border-radius: 10px; border: 1px solid #4a3a5a;
+  background: rgba(31, 24, 48, .9); color: #f3e9d2; cursor: pointer; transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast); }
+.rc-of:hover, .rc-of:focus-visible { transform: translateY(-2px); border-color: var(--v-warn, #f87171); }
+.rc-of img { width: 34px; height: 34px; object-fit: contain; }
+.rc-n { position: absolute; top: 2px; right: 4px; font: 900 11px var(--body); color: var(--v-gold-hi); }
+.rc-name { font: 700 11px var(--body); }
+.result-choice .btn-ghost.small { font-size: 12px; padding: 4px 10px; }

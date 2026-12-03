@@ -35,7 +35,7 @@ const SIDEBAR: { id: NavId; label: string; icon: string; ready: boolean }[] = [
   { id: 'coleccion', label: 'Colección', icon: 'nav-coleccion', ready: true },
   { id: 'progresion', label: 'Progresión', icon: 'nav-progresion', ready: true },
   { id: 'ruta', label: 'Ruta de Velaria', icon: 'emblema', ready: true },
-  { id: 'misiones', label: 'Misiones', icon: 'nav-misiones', ready: false },
+  { id: 'misiones', label: 'Misiones', icon: 'nav-misiones', ready: true },
   { id: 'tienda', label: 'Tienda', icon: 'nav-tienda', ready: false },
 ];
 
