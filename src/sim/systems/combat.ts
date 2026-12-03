@@ -58,7 +58,7 @@ export function updateCombat(world: World): void {
     e.attackCooldown = Math.max(0, e.attackCooldown - world.dt * rate);
     // Con media recarga se acumulan restos decimales: se limpian para que 1,7 s pasen a ser 3,4 s exactos.
     if (rate !== 1 && e.attackCooldown < 1e-9) e.attackCooldown = 0;
-    if (e.stunTimer > 0) continue;
+    if (e.stunTimer > 0 || e.disarmTicks > 0) continue;
     const t = getEntity(world, e.targetId);
     if (!t || t.dead || gap(e, t) > e.range || e.attackCooldown > 0) continue;
     attack(world, e, t);

@@ -9,6 +9,7 @@
  * equilibrio, la Colección cambia sola. Para un Guardián nuevo basta con su JSON y su ilustración en
  * assets/cards/<id>.webp (si no la tiene, se usa su retrato).
  */
+import { GUARDIANS } from '../../data/decks';
 import type { CharacterDef, Flame, GameContent } from '../../sim';
 import { FLAME_NAMES } from '../render/characterArt';
 import type { Portraits } from '../render/portraits';
@@ -117,21 +118,68 @@ export function guardianNumbers(c: CharacterDef, content: GameContent) {
   };
 }
 
-/** Carta de la Colección: coste de Lumbre, Vida y DPS siempre visibles. */
+/** Iconos de las líneas extra de las cartas (diseño del usuario de las cartas nuevas). */
+const EXTRA_ICON = {
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5" fill="#1b1430" stroke="#f3ead2" stroke-width="2"/><path d="M10 2.5h4" stroke="#f3ead2" stroke-width="2.2" stroke-linecap="round"/><path stroke="#f3ead2" stroke-width="2.2" stroke-linecap="round" d="M12 8.5V13l3 2"/></svg>',
+  heartDown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ef3b4f" stroke="#5c0a14" stroke-width="1.4" d="M10 19 2.8 11.8A4.3 4.3 0 0 1 10 6.2a4.3 4.3 0 0 1 7.2 5.6Z"/><path fill="#ff9aa5" d="M5.5 8a1.6 1.6 0 0 1 2-.4L6.3 9.6Z"/><path fill="#ef3b4f" stroke="#5c0a14" stroke-width="1.2" d="M17 13h4v4.5h2.2L19 22l-4.2-4.5H17Z"/></svg>',
+  noAttack: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#eee7d4" stroke="#2a1d0e" stroke-width="1.2" d="M20 3 21 4 11.5 14.5 9.5 12.5Z"/><path fill="#d49a2a" stroke="#2a1d0e" stroke-width="1.2" d="m5.5 11.5 7 7-1.6 1.6-1.8-1.8-2.7 2.7-2.2-2.2 2.7-2.7-1.8-1.8Z"/><path stroke="#ef3b4f" stroke-width="2.8" stroke-linecap="round" d="M4 4l16 16"/></svg>',
+  noAir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f3ead2" stroke="#2a1d0e" stroke-width="1.1" d="M12 9c-2-3-6-4-9-3 2 1 3 2.5 3.5 4.5C4.5 11 3 12.5 2.5 14c2.5-.8 5-.6 7 .5L12 18l2.5-3.5c2-1.1 4.5-1.3 7-.5-.5-1.5-2-3-4-3.5.5-2 1.5-3.5 3.5-4.5-3-1-7 0-9 3Z"/><path stroke="#ef3b4f" stroke-width="2.8" stroke-linecap="round" d="M4 4l16 16"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3b82f6" stroke="#0b1f4a" stroke-width="1.4" d="M12 2.5 20 5.5v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6Z"/><path fill="#bfdbfe" d="M12 5v14c3.2-1.3 5.4-4 5.4-7.6V7.2Z" opacity=".55"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f3ead2" stroke="#2a1d0e" stroke-width="1.3" d="M14 2 5 13.5h5.5L9 22l9.5-12H13Z"/><path stroke="#f3ead2" stroke-width="1.8" stroke-linecap="round" d="M2.5 9h3M2 13h2.5M3 17h3"/></svg>',
+};
+
+/**
+ * Línea extra de la carta: lo que no cabe en Vida y DPS, sacado de los datos reales (si cambian los datos,
+ * cambia la carta). Hechizos: inmovilización, vida que quita y tiempo sin atacar. Defensas que no caducan y que no
+ * atacan al aire. Guardianes con resistencia o velocidad extra.
+ */
+export function cardExtras(c: CharacterDef): { ico: string; text: string; title: string }[] {
+  const out: { ico: string; text: string; title: string }[] = [];
+  const pct = (v: number): string => `${Math.round(v * 100)} %`;
+  if (c.kind === 'spell' && c.spell) {
+    out.push({ ico: EXTRA_ICON.clock, text: `${num(c.spell.immobile)} s`, title: `Inmóviles ${num(c.spell.immobile)} s` });
+    out.push({ ico: EXTRA_ICON.heartDown, text: `−${pct(c.spell.currentHpFraction)}`, title: `Pierden un ${pct(c.spell.currentHpFraction)} de su vida actual` });
+    out.push({ ico: EXTRA_ICON.noAttack, text: `${num(c.spell.disarm)} s`, title: `Sin atacar ${num(c.spell.disarm)} s` });
+    return out;
+  }
+  if (c.kind === 'building') {
+    if (c.stats.lifetime == null) out.push({ ico: EXTRA_ICON.clock, text: '∞', title: 'No caduca: aguanta hasta que la destruyan' });
+    else out.push({ ico: EXTRA_ICON.clock, text: `${num(c.stats.lifetime)} s`, title: `Dura ${num(c.stats.lifetime)} s` });
+    if (!c.stats.targetsAir) out.push({ ico: EXTRA_ICON.noAir, text: '', title: 'No ataca a unidades aéreas' });
+  }
+  if (c.stats.damageTakenMultiplier < 1) {
+    out.push({ ico: EXTRA_ICON.shield, text: pct(1 - c.stats.damageTakenMultiplier), title: `Recibe un ${pct(1 - c.stats.damageTakenMultiplier)} menos de daño` });
+  }
+  if (c.kind === 'unit' && c.stats.moveSpeedMultiplier > 1) {
+    out.push({ ico: EXTRA_ICON.bolt, text: `+${pct(c.stats.moveSpeedMultiplier - 1)}`, title: `Un ${pct(c.stats.moveSpeedMultiplier - 1)} más rápido` });
+  }
+  return out;
+}
+
+/** Carta de la Colección: coste de Lumbre, Vida y DPS siempre visibles (los hechizos, sus efectos). */
 function card(c: CharacterDef, content: GameContent, portraits: Portraits, i: number, onOpen: (id: string) => void): HTMLElement {
   const n = guardianNumbers(c, content);
+  const extras = cardExtras(c);
+  const spell = c.kind === 'spell';
+  // Todas las cartas de tropa o defensa llevan la franja extra (vacía si no tienen nada), para que midan lo mismo.
+  const extraRow = spell ? null
+    : h('span', { class: 'g-extra' + (extras.length ? '' : ' empty') }, ...extras.map((x) => h('span', { class: 'g-stat', title: x.title }, svg(x.ico, 'g-ico'), x.text)));
+  const foot = spell
+    ? h('span', { class: 'g-foot spell' }, ...extras.map((x) => h('span', { class: 'g-stat', title: x.title }, svg(x.ico, 'g-ico'), x.text)))
+    : h('span', { class: 'g-foot' },
+      h('span', { class: 'g-stat' }, svg(STAT_ICONS.heart, 'g-ico'), big(n.hp)),
+      h('span', { class: 'g-stat' }, svg(STAT_ICONS.dps, 'g-ico'), String(n.dps)));
   return h('button', {
-    class: `g-card flame-${c.flame}`, type: 'button', 'data-fx': 'magic', 'data-id': c.id, style: `animation-delay:${i * 0.06}s`,
-    'aria-label': `${c.name}: coste ${c.cost}, vida ${n.hp}, daño por segundo ${n.dps}. Ver ficha`,
+    class: `g-card flame-${c.flame}${extraRow ? ' has-extra' : ''}${spell ? ' is-spell' : ''}${c.name.length > 12 ? ' long-name' : ''}`, type: 'button', 'data-fx': 'magic', 'data-id': c.id, style: `animation-delay:${i * 0.06}s`,
+    'aria-label': spell ? `${c.name}: hechizo, coste ${c.cost}. ${extras.map((x) => x.title).join('. ')}. Ver ficha` : `${c.name}: coste ${c.cost}, vida ${n.hp}, daño por segundo ${n.dps}. Ver ficha`,
     onclick: () => onOpen(c.id),
   },
   h('span', { class: 'g-art' }, h('img', { src: artFor(c.id, portraits), alt: '', loading: 'lazy' })),
   svg(FLAME_ICON[c.flame], 'g-emblem'),
   h('span', { class: 'g-cost' }, String(c.cost)),
   h('span', { class: 'g-name' }, c.name),
-  h('span', { class: 'g-foot' },
-    h('span', { class: 'g-stat' }, svg(STAT_ICONS.heart, 'g-ico'), big(n.hp)),
-    h('span', { class: 'g-stat' }, svg(STAT_ICONS.dps, 'g-ico'), String(n.dps))),
+  foot,
+  extraRow,
   );
 }
 
@@ -141,7 +189,7 @@ export function collectionPanel(content: GameContent, portraits: Portraits, deck
   return h('section', { class: 'm-panel g-coll', style, 'aria-label': 'Colección de Guardianes' },
     h('header', { class: 'g-head' },
       h('h2', { class: 'g-title' }, 'Colección de Guardianes'),
-      h('span', { class: 'g-count' }, `${owned.length} / ${owned.length} Guardianes`)),
+      h('span', { class: 'g-count' }, `${owned.length} / ${owned.length} cartas`)),
     h('div', { class: 'g-grid' }, ...owned.map((id, i) => card(content.characters[id], content, portraits, i, onOpen))),
     h('p', { class: 'g-hint' }, 'Pulsa una carta para ver su ficha. Vida y daño por segundo (DPS) son los del combate real.'),
   );
@@ -158,7 +206,15 @@ export function guardianSheet(content: GameContent, portraits: Portraits, deck: 
   const row = (icon: string, label: string, value: string) =>
     h('div', { class: 'g-row' }, svg(icon, 'g-ico'), h('dt', {}, label), h('dd', {}, value));
 
-  const stats = h('dl', { class: 'g-stats' },
+  const sp = c.kind === 'spell' ? c.spell : undefined;
+  const stats = sp ? h('dl', { class: 'g-stats' },
+    row(STAT_ICONS.lumbre, 'Coste de Lumbre', String(n.cost)),
+    row(STAT_ICONS.range, 'Radio de la zona', `${num(sp.radius)} casillas · cualquier punto de la arena`),
+    row(EXTRA_ICON.heartDown, 'Vida que quita', `${Math.round(sp.currentHpFraction * 100)} % de la vida actual`),
+    row(EXTRA_ICON.clock, 'Inmóviles', `${num(sp.immobile)} s`),
+    row(EXTRA_ICON.noAttack, 'Sin poder atacar', `los primeros ${num(sp.disarm)} s`),
+    row(STAT_ICONS.target, 'Afecta a', 'Tropas enemigas (no faros ni edificios)'),
+  ) : h('dl', { class: 'g-stats' },
     row(STAT_ICONS.heart, 'Vida', big(n.hp)),
     row(STAT_ICONS.sword, 'Daño por golpe', String(n.damage) + (n.area ? ' en área' : '')),
     row(STAT_ICONS.dps, 'Daño por segundo', String(n.dps)),
@@ -168,7 +224,8 @@ export function guardianSheet(content: GameContent, portraits: Portraits, deck: 
     row(STAT_ICONS.clock, 'Cadencia', `1 golpe cada ${n.interval}`),
     row(STAT_ICONS.boot, 'Velocidad', n.speed),
   );
-  if (n.area) stats.append(row(STAT_ICONS.target, 'Radio del área', n.area));
+  if (!sp && n.area) stats.append(row(STAT_ICONS.target, 'Radio del área', n.area));
+  if (!sp) for (const x of cardExtras(c)) stats.append(row(x.ico, 'Especial', x.title));
 
   const sheet = h('div', { class: `g-sheet flame-${c.flame}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'g-sheet-name', tabindex: -1 },
     h('button', { class: 'g-close', type: 'button', 'aria-label': 'Cerrar ficha', 'data-fx': 'spark', onclick: () => onGo(null) }, svg(ICON.close, 'g-ico')),
@@ -182,7 +239,7 @@ export function guardianSheet(content: GameContent, portraits: Portraits, deck: 
             h('p', { class: 'g-sheet-title' }, c.title))),
         h('p', { class: 'g-chips' },
           h('span', { class: 'g-chip flame' }, FLAME_NAMES[c.flame]),
-          h('span', { class: 'g-chip' }, ROLE_NAMES[c.role])),
+          h('span', { class: 'g-chip' }, c.kind === 'spell' ? 'Hechizo' : c.kind === 'building' ? 'Defensa' : ROLE_NAMES[c.role])),
         h('p', { class: 'g-blurb' }, c.ui.blurb),
       ),
     ),
@@ -190,7 +247,8 @@ export function guardianSheet(content: GameContent, portraits: Portraits, deck: 
       svg(FLAME_ICON[c.flame], 'g-ability-ico'),
       h('div', {}, h('h3', {}, c.ui.abilityName), h('p', {}, c.ui.abilityText))),
     stats,
-    progress ? progressBlock(c, progress) : null,
+    // Nivel y fragmentos: solo los Guardianes (las Ofrendas reparten fragmentos entre los seis).
+    progress && GUARDIANS.includes(c.id) ? progressBlock(c, progress) : null,
     h('div', { class: 'g-nav' },
       h('button', { class: 'g-arrow', type: 'button', 'aria-label': 'Guardián anterior', 'data-fx': 'tab', onclick: () => go(-1) }, svg(ICON.prev, 'g-ico')),
       h('span', { class: 'g-dots' }, ...order.map((d, i) =>

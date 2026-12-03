@@ -8,6 +8,7 @@
  * viñeta · números y anillos · vista previa del despliegue.
  */
 import { Container, Graphics, Sprite, type Application, type Texture } from 'pixi.js';
+import { EclipseView } from './EclipseView';
 import { postAlive, type DeployError, type Entity, type GameContent, type GameEvent, type Team, type World } from '../../sim';
 import { AmbientFeatures } from '../ambient/AmbientFeatures';
 import { AmbientPhysics } from '../ambient/AmbientPhysics';
@@ -99,6 +100,10 @@ export class BattleRenderer {
   private preview: DeployPreview | null = null;
   private time = 0;
   private shake = 0;
+  /** Hechizo Eclipse: zona en el suelo, disco en el cielo y marcas sobre las tropas inmóviles. */
+  private eclipse: EclipseView | null = null;
+  private readonly spellGround = new Container();
+  private readonly spellAir = new Container();
   private readonly viewer: Team = 0;
 
   constructor(
@@ -113,8 +118,8 @@ export class BattleRenderer {
     this.units.sortableChildren = true;
     this.lights.blendMode = 'add';
     this.scene.addChild(
-      this.mapLayer, this.decals, this.ambientGround, this.eventGround, this.combat.sigils, this.zonesLayer, this.auras, this.units,
-      this.projectilesLayer, this.combat.physics.container, this.ambientAir, this.eventAir, this.lights, this.vignette, this.fx.container,
+      this.mapLayer, this.decals, this.ambientGround, this.eventGround, this.spellGround, this.combat.sigils, this.zonesLayer, this.auras, this.units,
+      this.projectilesLayer, this.combat.physics.container, this.ambientAir, this.eventAir, this.spellAir, this.lights, this.vignette, this.fx.container,
     );
     this.stage.addChild(this.scene, this.overlay, this.ghostLayer);
     app.stage.addChild(this.stage);
@@ -154,6 +159,11 @@ export class BattleRenderer {
 
     this.biome = biome;
     this.proj = new Projection(biome.knots.x, biome.knots.y, MAP_SIZE.width, MAP_SIZE.height, biome.unit);
+    this.spellGround.removeChildren();
+    this.spellAir.removeChildren();
+    this.eclipse = new EclipseView(this.proj, this.reducedMotion);
+    this.spellGround.addChild(this.eclipse.ground);
+    this.spellAir.addChild(this.eclipse.air);
 
     // Mapa: la imagen tal cual, con el tratamiento HD-2D horneado una vez.
     let tex = this.baked.get(biome.id);
@@ -269,6 +279,10 @@ export class BattleRenderer {
       const c = mixColor(0xffffff, view.tintColor, Math.min(1, view.tintAmount));
       this.mapLayer.tint = c;
       this.decals.tint = c;
+    }
+    if (this.eclipse) {
+      this.eclipse.handle(events, world);
+      this.shake = Math.max(this.shake, this.eclipse.update(world, alpha, dt, this.time));
     }
     this.syncProjectiles(world, alpha, dt);
     this.syncZones(world);
@@ -631,6 +645,18 @@ export class BattleRenderer {
     const proj = this.proj!;
     if (!p) return;
     const { arena } = world;
+    const pdef = this.content.characters[p.defId];
+    if (pdef?.kind === 'spell' && pdef.spell) {
+      // Hechizo: se lanza en cualquier punto; se ve el círculo de su zona.
+      const r = pdef.spell.radius;
+      const cx = proj.x(p.x), cy = proj.y(p.y);
+      const rx = Math.abs(proj.x(p.x + r) - proj.x(p.x - r)) / 2;
+      const ry = Math.abs(proj.y(p.y + r) - proj.y(p.y - r)) / 2;
+      const col = p.error === null ? 0xc084fc : p.error === 'energy' ? 0x9ca3af : 0xff6b6b;
+      this.overlay.ellipse(cx, cy, rx, ry).fill({ color: 0x2e1065, alpha: 0.28 }).stroke({ width: 3, color: col, alpha: 0.95 });
+      this.overlay.ellipse(cx, cy, rx * 0.12, ry * 0.12).fill({ color: col, alpha: 0.8 });
+      return;
+    }
     for (const lane of [0, 1] as const) {
       const minY = postAlive(world, 1, lane) ? arena.deployLine : arena.advancedDeployLine;
       const x0 = (lane * arena.width) / 2;

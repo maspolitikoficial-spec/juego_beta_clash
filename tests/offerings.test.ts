@@ -1,6 +1,6 @@
 /** Sistema de Ofrendas y mejoras de Guardianes (reglas aprobadas por el usuario). */
 import { describe, expect, it } from 'vitest';
-import { STARTER_DECK } from '../src/data/decks';
+import { GUARDIANS as STARTER_DECK } from '../src/data/decks';
 import { loadGameContent } from '../src/data/loadContent';
 import * as cfg from '../src/economy/config';
 import {

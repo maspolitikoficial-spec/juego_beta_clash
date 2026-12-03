@@ -33,6 +33,9 @@ function baseEntity(world: World, team: Team, pos: Vec): Omit<Entity, 'kind' | '
     stunTimer: 0,
     frozenTicks: 0,
     rootedTicks: 0,
+    heldTicks: 0,
+    disarmTicks: 0,
+    damageTaken: 1,
     stuckTicks: 0,
     toxic: null,
     modifiers: [],
@@ -46,6 +49,7 @@ function baseEntity(world: World, team: Team, pos: Vec): Omit<Entity, 'kind' | '
 
 export function spawnCharacter(world: World, team: Team, def: CharacterDef, pos: Vec, squadId: number): Entity {
   const s = def.stats;
+  if (def.kind === 'spell') throw new Error(`${def.id} es un hechizo: no se invoca como tropa`);
   const e: Entity = {
     ...baseEntity(world, team, pos),
     kind: def.kind,
@@ -65,6 +69,7 @@ export function spawnCharacter(world: World, team: Team, def: CharacterDef, pos:
     projectileSpeed: s.projectileSpeed,
     deployTimer: world.rules.deployDelay,
     lifetime: s.lifetime ?? 0,
+    damageTaken: s.damageTakenMultiplier ?? 1,
     abilities: instantiateAbilities(def),
   };
   addEntity(world, e);

@@ -828,3 +828,16 @@ button.m-chip.vx-tip-host { cursor: pointer; }
 /* La placa de sección se estira en 9 partes (antes el SVG no se estiraba y el rótulo se salía de la placa). */
 .hall-sec-title { background: none !important; border: 0 solid transparent !important; border-width: 0 calc(var(--u) * 5) !important;
   border-image: var(--vx-plate) 0 60 fill / 0 calc(var(--u) * 5) stretch !important; }
+/* Cartas con línea extra (Torreta, Ombú, Vey) y cartas de hechizo (Eclipse): diseño de las cartas nuevas del usuario. */
+.g-card.has-extra .g-art { bottom: 14cqw; }
+.g-card.has-extra .g-name { bottom: 11.2cqw; }
+.g-card.has-extra .g-foot { bottom: 5.8cqw; }
+.g-extra { position: absolute; left: 1.4cqw; right: 1.4cqw; bottom: 1.2cqw; height: 4.4cqw; display: flex; justify-content: center; gap: 4cqw; align-items: center;
+  border-top: 1px solid rgba(217, 165, 74, .35); }
+.g-extra .g-stat { font-size: 3cqw; }
+.g-foot.spell { justify-content: space-between; padding: 0 1.2cqw; }
+.g-foot.spell .g-stat { flex-direction: column; gap: .2cqw; font-size: 2.9cqw; line-height: 1; }
+.g-card.is-spell .g-foot { height: 7.4cqw; }
+.g-card.is-spell .g-name { bottom: 8.8cqw; }
+.g-card.is-spell .g-art { bottom: 11.6cqw; }
+.g-card.long-name .g-name { font-size: 2.9cqw; letter-spacing: -.01em; white-space: nowrap; }

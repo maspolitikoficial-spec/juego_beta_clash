@@ -49,8 +49,22 @@ export interface CharacterStats {
   splashFraction: number;
   /** Velocidad del proyectil en casillas/s; 0 = cuerpo a cuerpo (golpe instantáneo). */
   projectileSpeed: number;
-  /** Solo edificios: segundos de vida antes de desmoronarse. */
+  /** Solo edificios: segundos de vida antes de desmoronarse (sin valor = no caduca). */
   lifetime?: number;
+  /** Multiplicador del daño que recibe (0,9 = recibe un 10 % menos). */
+  damageTakenMultiplier: number;
+}
+
+/** Hechizo (carta sin tropa): se lanza en cualquier punto de la arena y actúa al instante. */
+export interface SpellConfig {
+  /** Radio de la zona, en casillas. */
+  radius: number;
+  /** Fracción de la vida ACTUAL que pierden las tropas enemigas alcanzadas. */
+  currentHpFraction: number;
+  /** Segundos que quedan inmóviles. */
+  immobile: number;
+  /** Segundos (desde el principio) en los que tampoco pueden atacar. */
+  disarm: number;
 }
 
 export interface AbilityConfig {
@@ -64,7 +78,9 @@ export interface CharacterDef {
   title: string;
   flame: Flame;
   role: Role;
-  kind: 'unit' | 'building';
+  kind: 'unit' | 'building' | 'spell';
+  /** Solo hechizos. */
+  spell?: SpellConfig;
   /** Unidad invocada por otra (p. ej. Retoño): no es una carta y no puede ir en un mazo. */
   token: boolean;
   cost: number;
@@ -187,6 +203,12 @@ export interface Entity {
   frozenTicks: number;
   /** Pasos que le quedan atrapada por raíces (Jade): no se mueve y tarda el doble entre ataques. */
   rootedTicks: number;
+  /** Pasos que le quedan inmóvil por un hechizo (Eclipse): no se mueve. */
+  heldTicks: number;
+  /** Pasos que le quedan sin poder atacar (Eclipse, sus primeros 3 s). */
+  disarmTicks: number;
+  /** Multiplicador del daño que recibe. */
+  damageTaken: number;
   /** Pasos seguidos que lleva sin avanzar queriendo andar (para el alivio de atascos). */
   stuckTicks: number;
   /** Lo que quiso andar en este paso (solo para medir el avance). */
@@ -262,6 +284,7 @@ export type DeployError = 'ended' | 'invalidCard' | 'energy' | 'zone' | 'blocked
 
 export type GameEvent =
   | { type: 'deploy'; team: Team; defId: string; pos: Vec; entityIds: number[] }
+  | { type: 'spell'; team: Team; defId: string; pos: Vec; radius: number; hitIds: number[] }
   | { type: 'deployRejected'; team: Team; reason: DeployError }
   | { type: 'attack'; sourceId: number; targetId: number; ranged: boolean }
   | { type: 'damage'; targetId: number; sourceId: number | null; team: Team; amount: number; pos: Vec; empowered: boolean; dot: boolean }

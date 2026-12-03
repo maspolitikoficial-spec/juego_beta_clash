@@ -46,8 +46,15 @@ function playOne(kind: MapEventKind | null, seed: number, diff: [Difficulty, Dif
   const chars = s.chars;
   while (w.phase !== 'ended') {
     step(w, ais.map((ai) => ai.decide(w)).filter((a) => a !== null));
+    // Hechizos: el daño que hacen al lanzarse (sin fuente) se apunta al hechizo, no a los eventos de arena.
+    const spellHit = new Map<number, string>();
+    for (const ev of w.events) if (ev.type === 'spell') for (const id of ev.hitIds) spellHit.set(id, ev.defId);
     for (const ev of w.events) {
-      if (ev.type === 'deploy') {
+      if (ev.type === 'spell') {
+        const c = (chars[ev.defId] ??= blank());
+        c.plays++;
+        plays[ev.team][ev.defId] = (plays[ev.team][ev.defId] ?? 0) + 1;
+      } else if (ev.type === 'deploy') {
         const c = (chars[ev.defId] ??= blank());
         c.plays++;
         plays[ev.team][ev.defId] = (plays[ev.team][ev.defId] ?? 0) + 1;
@@ -57,7 +64,9 @@ function playOne(kind: MapEventKind | null, seed: number, diff: [Difficulty, Dif
         const tgt = born.get(ev.targetId);
         if (tgt) (chars[tgt.def] ??= blank()).taken += ev.amount;
         if (ev.sourceId === null) {
-          s.eventDamage += ev.amount;
+          const sp = !ev.dot ? spellHit.get(ev.targetId) : undefined;
+          if (sp) (chars[sp] ??= blank()).dmgUnits += ev.amount;
+          else s.eventDamage += ev.amount;
           continue;
         }
         const src = w.index.get(ev.sourceId);

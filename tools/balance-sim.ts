@@ -10,7 +10,7 @@ import { RuleBasedAI, createMatch, step, type Difficulty, type Team, type World 
 import { spawnCharacter } from '../src/sim/entities';
 
 const content = loadGameContent();
-const ids = Object.values(content.characters).filter((c) => !c.token).map((c) => c.id);
+const ids = Object.values(content.characters).filter((c) => !c.token && c.kind !== 'spell').map((c) => c.id);
 const games = Number(process.argv[process.argv.indexOf('--games') + 1]) || 200;
 const BUDGET = 12;
 

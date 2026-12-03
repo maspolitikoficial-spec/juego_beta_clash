@@ -3,7 +3,7 @@
  * Es la única pieza que conoce a la vez la simulación, el renderizado y la interfaz.
  */
 import type { Application, Texture } from 'pixi.js';
-import { STARTER_DECK } from '../data/decks';
+import { GUARDIANS, STARTER_DECK } from '../data/decks';
 import type { Difficulty, GameContent } from '../sim';
 import { BIOMES, BIOME_ORDER, MAP_SIZE, type BiomeId } from './ambient/biomes';
 import { GameSession } from './game/GameSession';
@@ -93,16 +93,17 @@ export class App {
     const lvl = levelInfo(this.profile.xp);
     const uses = loadEconomy().uses;
     const ranked = [...STARTER_DECK].sort((a, b) => (uses[b] ?? 0) - (uses[a] ?? 0) || STARTER_DECK.indexOf(a) - STARTER_DECK.indexOf(b));
-    // Sin estadísticas suficientes, el orden del mazo actual.
+    // Sin estadísticas suficientes, el orden del mazo actual. El avatar siempre es un Guardián (no un hechizo o defensa).
     const cards = ranked.slice(0, 3);
-    return { name: this.profile.name, level: lvl.level, frac: lvl.into / lvl.needed, avatar: cards[0], cards };
+    const avatar = ranked.find((id) => GUARDIANS.includes(id)) ?? GUARDIANS[0];
+    return { name: this.profile.name, level: lvl.level, frac: lvl.into / lvl.needed, avatar, cards };
   }
 
   /** Rival de la IA: nombre y avatar al azar; nivel acorde con la dificultad. Sus cartas llegan con la partida. */
   private rivalSide(): LoadingSide {
     const me = levelInfo(this.profile.xp).level;
     const off = { aprendiz: -1, guardian: 0, maestro: 2 }[this.prefs.difficulty] + Math.floor(Math.random() * 2);
-    const pool = STARTER_DECK.filter((id) => id !== this.playerSide().avatar);
+    const pool = GUARDIANS.filter((id) => id !== this.playerSide().avatar);
     return {
       name: RIVAL_NAMES[Math.floor(Math.random() * RIVAL_NAMES.length)],
       level: Math.max(1, me + off),

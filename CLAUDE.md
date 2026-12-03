@@ -4,8 +4,8 @@ Juego de estrategia y combate en tiempo real (base jugable tipo "batalla de cart
 Idioma del proyecto y de la comunicación con el usuario: **español**. El usuario no es programador: explicar en lenguaje claro.
 
 ## Estado actual (versión 0.2)
-- Jugable contra la IA (3 dificultades) con los **6 Guardianes principales**: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade), Vey (Ceniza).
-- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 146 pruebas automáticas.
+- Jugable contra la IA (3 dificultades) con un **mazo de 8**: los **6 Guardianes principales** —Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade), Vey (Ceniza)— más el hechizo **Eclipse** (Ceniza) y la defensa **Torreta de Cristal** (Cobalto, no caduca). `GUARDIANS` (6) para avatares, niveles y Ofrendas; `STARTER_DECK` (8) para jugar.
+- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 157 pruebas automáticas.
 - Versión jugable publicada como artefacto: https://claude.ai/artifact/6V8wgCkZDmGXZKc34y6Pa4 (se actualiza publicando `dist-artifact/velaria.html` en esa misma URL).
 - Historial completo de decisiones: `docs/decisiones.md`. Diseño: `docs/GDD-v0.1.md`. Arte: **`docs/arte/art-bible.md` (guía visual obligatoria: tokens en `styles.css`, bloque ART BIBLE)** y `docs/direccion-de-arte.md` (mapas).
 
@@ -59,6 +59,7 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts` + ilustración de carta en `assets/cards/<id>.webp` + id en `data/decks.ts`.
 
 ## Pendiente (por orden sugerido)
+- **Arte de las cartas nuevas**: pedir al usuario las láminas (cartas rediseñadas y "Torreta de Cristal / Eclipse — diseño y animación") como ARCHIVO y sustituir el arte provisional de `tools/gen-new-cards.py` (cartas, retratos, figura y fotogramas de la Torreta; fotogramas del Eclipse).
 - Cada victoria da una Ofrenda (90 % elementales a partes iguales, 8 % Primordial, 2 % Celestial); con el almacén lleno se elige oro (20–25 / 600–800 / 1654–1736) o cambiarla por una del almacén. No cambiar sin el usuario.
 - **Diamantes y trofeos**: Ofrendas dan diamantes (elementales 30 % 1 / 20 % 2; Primordial 3-4; Celestial 11-12). Precios: Elemental 30, Primordial 400, Celestial 800. Trofeos +20…30 / −15…25 según actuación (empate 0). Nombre: gratis cada 6 meses o 60 diamantes. Fichas superiores: Trofeos · Diamantes · Victorias.
 - **Misiones** (`MISSIONS`, pestaña Misiones): usa tropas 100–500 (oro 400 ×1,25 cada una) y gana 5–25 partidas por dificultad (oro 200 +100 cada una). No cambiar sin el usuario.

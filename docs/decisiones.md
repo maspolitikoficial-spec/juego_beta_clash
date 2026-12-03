@@ -514,3 +514,27 @@ Sin errores de consola en todo el recorrido.
   y el redibujado en píxeles (seguía la mancha). Solución: `tools/cut-cards.py` oscurece esa esquina con una sombra
   redondeada del color de fondo de cada carta, con grano de píxel. Para tener la esquina completa hace falta la
   ilustración original de cada Guardián sin el número.
+
+## Cartas nuevas: Eclipse y Torreta de Cristal; Ombú y Vey (decisión del usuario)
+- **Eclipse** (hechizo, Ceniza, 5 de Lumbre, `data/characters/eclipse.json`): se lanza en cualquier punto de la arena,
+  radio 4. Las tropas enemigas de la zona pierden el 25 % de su vida ACTUAL y quedan inmóviles 5 s; los 3 primeros
+  tampoco atacan, los 2 últimos sí. Solo tropas (no faros ni edificios); las que aún aparecen no se ven afectadas (como
+  con los eventos). Simulación: `castSpell` en `sim/systems/deploy.ts`, estados `heldTicks`/`disarmTicks` en pasos
+  enteros. Efecto: `client/render/EclipseView.ts` (disco negro con corona morada, zona en penumbra, humo y motas;
+  luna con barra sobre cada tropa: con "pausa" mientras no puede atacar). Vista previa: círculo de la zona.
+- **Torreta de Cristal** (defensa, Cobalto, 4 de Lumbre, `torreta.json`): 1.200 de vida, 168 de daño por segundo,
+  alcance 5,5, solo tropas terrestres (no detecta aéreas). **No caduca** (respuesta del usuario): `lifetime` es ahora
+  opcional en el esquema; sin él el edificio no se desmorona.
+- **Ombú**: recibe un 10 % menos de daño (`damageTakenMultiplier` 0,9). No rebaja el daño por porcentaje de diseño
+  (eventos de arena, Eclipse): esos llevan `exact` y siguen siendo exactos. **Vey**: +20 % de velocidad (antes +10 %).
+- **Mazo de 8** para jugador e IA (`STARTER_DECK`). `GUARDIANS` (los seis) siguen siendo avatares, Guardián destacado,
+  nivel y fragmentos: las Ofrendas reparten entre los seis como antes (no se toca la economía).
+- IA: lanza el Eclipse donde atrapa más valor (coste de las tropas, vida que quita, si entran en su campo); umbral más
+  alto en Aprendiz. Unas 5 veces por partida, 2-3 tropas cada vez.
+- Colección: las cartas llevan la franja extra del diseño nuevo (Eclipse: 5 s · −25 % · 3 s; Torreta: no caduca y no
+  ataca al aire; Ombú escudo 10 %; Vey rayo +20 %), calculada de los datos.
+- Equilibrio (`npm run meta`, 180 partidas IA contra IA con el mazo de 8): Guardianes 46–53 % en el bando ganador;
+  Eclipse 44 %, Torreta 44 % (599 de daño por Lumbre). Sin ajustes por ahora.
+- **Arte provisional**: las láminas del usuario (cartas nuevas y "Torreta de Cristal / Eclipse — diseño y animación")
+  solo llegaron como imagen en el chat, no como archivo. `tools/gen-new-cards.py` dibuja ilustraciones y la figura de
+  la Torreta provisionales en pixel art; se sustituyen por recortes de las láminas cuando estén en el proyecto.

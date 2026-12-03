@@ -358,10 +358,10 @@ describe('Ajustes del usuario: Brontar, Retoños y Vey', () => {
     run(w, 0.6);
     expect(mods(near).length).toBe(0);
   });
-  it('Retoño hace 44 de daño (+10 %) y Vey se mueve un 10 % más rápido', () => {
+  it('Retoño hace 44 de daño (+10 %) y Vey se mueve un 20 % más rápido', () => {
     expect(content.characters.retono.stats.damage).toBe(44);
     const w = newWorld({ structures: false });
     const v = place(w, 0, 'vey', 5, 5);
-    expect(v.baseMoveSpeed).toBeCloseTo(content.rules.moveSpeeds.fast * 1.1, 9);
+    expect(v.baseMoveSpeed).toBeCloseTo(content.rules.moveSpeeds.fast * 1.2, 9);
   });
 });

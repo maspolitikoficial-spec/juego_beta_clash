@@ -187,7 +187,7 @@ function tickStates(world: World): void {
       const dmg = tox.ticksLeft === 1 ? tox.left : Math.min(tox.left, tox.perTick);
       tox.left -= dmg;
       tox.ticksLeft -= 1;
-      if (dmg > 0) dealDamage(world, e, dmg, { team: (1 - e.team) as 0 | 1, sourceId: null, dot: true });
+      if (dmg > 0) dealDamage(world, e, dmg, { team: (1 - e.team) as 0 | 1, sourceId: null, dot: true, exact: true });
       if (tox.ticksLeft <= 0) e.toxic = null;
     }
   }
@@ -218,7 +218,7 @@ function runQuake(world: World, ev: MapEventState, t: number): void {
   const amounts = victims.map((e) => e.hp * QUAKE.fraction);
   victims.forEach((e, i) => {
     ev.hit.add(e.id);
-    dealDamage(world, e, amounts[i], { team: (1 - e.team) as 0 | 1, sourceId: null });
+    dealDamage(world, e, amounts[i], { team: (1 - e.team) as 0 | 1, sourceId: null, exact: true });
   });
 }
 
@@ -256,7 +256,7 @@ function runDragon(world: World, ev: MapEventState, t: number): void {
   victims.forEach((e, i) => {
     ev.hit.add(e.id);
     // Nunca más de lo que le queda: la vida no baja de cero.
-    dealDamage(world, e, Math.min(amounts[i], e.hp + e.shield), { team: (1 - e.team) as 0 | 1, sourceId: null });
+    dealDamage(world, e, Math.min(amounts[i], e.hp + e.shield), { team: (1 - e.team) as 0 | 1, sourceId: null, exact: true });
   });
 }
 

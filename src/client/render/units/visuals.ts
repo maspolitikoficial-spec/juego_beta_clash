@@ -35,6 +35,7 @@ const VISUALS: Record<string, CharacterVisual> = {
   vey: { sprite: sprite('vey'), height: 2.05, attack: 'stab', death: 'shadow', color: 0xc084fc, muzzle: [0.3, 0.4] },
   retono: { height: 1.0, attack: 'bite', death: 'leaves', color: 0x84cc16, muzzle: [0.3, 0.4] },
   hollin: { height: 1.2, attack: 'stab', death: 'stone', color: 0xe5e7eb, muzzle: [0.3, 0.4] },
+  torreta: { sprite: sprite('torreta'), height: 2.4, attack: 'cast', death: 'stone', projectile: 'crystal', color: 0x7dd3fc, muzzle: [0.35, 0.62] },
   atalaya: { height: 2.3, attack: 'cast', death: 'stone', projectile: 'crystal', color: 0x67e8f9, muzzle: [0, 0.9] },
 };
 

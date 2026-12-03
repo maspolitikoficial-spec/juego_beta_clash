@@ -1,6 +1,6 @@
 /** Ruta de Velaria (Beta): recompensas, orden, bloqueo, persistencia y totales. */
 import { describe, expect, it } from 'vitest';
-import { STARTER_DECK } from '../src/data/decks';
+import { GUARDIANS as STARTER_DECK } from '../src/data/decks';
 import { loadGameContent } from '../src/data/loadContent';
 import { ROUTE_REWARDS, routeXpFor } from '../src/economy/config';
 import { addRouteXp, claimRoute, newEconomy, routeState, sanitize, type Economy, type Roster } from '../src/economy/economy';

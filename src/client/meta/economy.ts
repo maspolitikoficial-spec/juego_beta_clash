@@ -4,7 +4,7 @@
  * módulo será el punto de sincronización (y el servidor quien abra las Ofrendas).
  */
 import type { GameContent } from '../../sim';
-import { STARTER_DECK } from '../../data/decks';
+import { GUARDIANS } from '../../data/decks';
 import { newEconomy, sanitize, type Economy, type Roster } from '../../economy/economy';
 import { trustedNow } from './clock';
 
@@ -49,7 +49,7 @@ export function resetEconomy(): Economy {
   return e;
 }
 
-export const rosterOf = (content: GameContent): Roster => STARTER_DECK.map((id) => ({ id, flame: content.characters[id].flame }));
+export const rosterOf = (content: GameContent): Roster => GUARDIANS.map((id) => ({ id, flame: content.characters[id].flame }));
 
 /** Semilla nueva para una Ofrenda recibida (decide su contenido de antemano). */
 export function freshSeed(): number {

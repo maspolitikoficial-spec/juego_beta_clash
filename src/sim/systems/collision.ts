@@ -7,7 +7,7 @@ const BRIDGE_SQUEEZE = 0.75;
 const inRiverBand = (world: World, e: Entity): boolean => e.pos.y > world.arena.river.top - 0.3 && e.pos.y < world.arena.river.bottom + 0.3;
 
 /** Faros, edificios y tropas congeladas o atrapadas por raíces no ceden al chocar. */
-const isStatic = (e: Entity): boolean => e.kind !== 'unit' || e.frozenTicks > 0 || e.rootedTicks > 0;
+const isStatic = (e: Entity): boolean => e.kind !== 'unit' || e.frozenTicks > 0 || e.rootedTicks > 0 || e.heldTicks > 0;
 
 /**
  * Separa cuerpos solapados (los ligeros ceden ante los pesados; edificios y faros no se mueven)

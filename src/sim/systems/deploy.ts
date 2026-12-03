@@ -1,7 +1,8 @@
 import { emit } from '../core/events';
 import { spawnCharacter } from '../entities';
 import { dist, laneOf, toWorldY } from '../geometry';
-import { postAlive } from '../queries';
+import { enemiesInRadius, postAlive } from '../queries';
+import { dealDamage } from './damage';
 import type { CharacterDef, DeployAction, DeployError, Team, World } from '../types';
 
 /** ¿Está el punto dentro de la zona de despliegue del equipo? Crece si el Farol rival de ese carril ha caído. */
@@ -25,6 +26,11 @@ export function checkDeploy(world: World, team: Team, handIndex: number, x: numb
 }
 
 export function checkPlacement(world: World, team: Team, def: CharacterDef, x: number, y: number): DeployError | null {
+  // Los hechizos se lanzan en cualquier punto de la arena y no ocupan plaza de tropa.
+  if (def.kind === 'spell') {
+    const { width, height } = world.arena;
+    return x >= 0.5 && x <= width - 0.5 && y >= 0.5 && y <= height - 0.5 ? null : 'zone';
+  }
   if (!inDeployZone(world, team, x, y)) return 'zone';
   if (def.kind === 'building') {
     const blocked = world.entities.some(
@@ -60,12 +66,35 @@ export function applyDeploy(world: World, action: DeployAction): void {
   const def = world.content.characters[cardId];
   player.energy -= def.cost;
   player.stats.energySpent += def.cost;
-  player.stats.deployed += 1;
+  if (def.kind !== 'spell') player.stats.deployed += 1;
   // Ciclo del mazo: la carta jugada va al final de la cola y entra la siguiente.
   player.hand[handIndex] = player.queue.shift() as string;
   player.queue.push(cardId);
 
+  if (def.kind === 'spell') {
+    castSpell(world, team, def, { x, y });
+    return;
+  }
   const squadId = world.nextId++;
   const ids = formation(def, team, x, y).map((p) => spawnCharacter(world, team, def, p, squadId).id);
   emit(world, { type: 'deploy', team, defId: def.id, pos: { x, y }, entityIds: ids });
+}
+
+/**
+ * Eclipse (diseño del usuario): las tropas enemigas de la zona pierden un 25 % de su vida ACTUAL y quedan inmóviles
+ * 5 s; durante los 3 primeros tampoco atacan. No afecta a faros ni edificios. Las tropas que aún aparecen (su segundo
+ * de invocación) no se ven afectadas, igual que con los eventos de arena.
+ */
+export function castSpell(world: World, team: Team, def: CharacterDef, pos: { x: number; y: number }): void {
+  const sp = def.spell;
+  if (!sp) return;
+  const hit = enemiesInRadius(world, team, pos, sp.radius, (e) => e.kind === 'unit');
+  const held = Math.round(sp.immobile / world.dt);
+  const disarm = Math.round(sp.disarm / world.dt);
+  for (const v of hit) {
+    dealDamage(world, v, v.hp * sp.currentHpFraction, { team, sourceId: null, exact: true });
+    v.heldTicks = Math.max(v.heldTicks, held);
+    v.disarmTicks = Math.max(v.disarmTicks, disarm);
+  }
+  emit(world, { type: 'spell', team, defId: def.id, pos: { ...pos }, radius: sp.radius, hitIds: hit.map((e) => e.id) });
 }

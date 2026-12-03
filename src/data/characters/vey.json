@@ -9,7 +9,7 @@
   "count": 1,
   "stats": {
     "hp": 900, "damage": 260, "attackInterval": 1.5, "range": 0.5,
-    "moveSpeed": "fast", "moveSpeedMultiplier": 1.1, "radius": 0.4, "flying": false,
+    "moveSpeed": "fast", "moveSpeedMultiplier": 1.2, "radius": 0.4, "flying": false,
     "targetsAir": false, "onlyStructures": false
   },
   "abilities": [
@@ -17,7 +17,7 @@
   ],
   "ui": {
     "abilityName": "Paso velado",
-    "abilityText": "Invisible hasta su primer golpe. Al aparecer salta hasta 5 casillas sobre el tirador o apoyo enemigo más cercano.",
+    "abilityText": "Un 20 % más rápida que el resto de asesinos. Invisible hasta su primer golpe. Al aparecer salta hasta 5 casillas sobre el tirador o apoyo enemigo más cercano.",
     "blurb": "Asesina que elimina las líneas traseras. Poca vida: si la pillan, cae rápido."
   }
 }

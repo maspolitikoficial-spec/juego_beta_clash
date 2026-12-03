@@ -9,7 +9,7 @@
   "count": 1,
   "stats": {
     "hp": 2600, "damage": 86, "attackInterval": 1.5, "range": 0.5,
-    "moveSpeed": "slow", "radius": 0.7, "flying": false,
+    "moveSpeed": "slow", "damageTakenMultiplier": 0.9, "radius": 0.7, "flying": false,
     "targetsAir": false, "onlyStructures": false
   },
   "abilities": [
@@ -18,7 +18,7 @@
   ],
   "ui": {
     "abilityName": "Brotes",
-    "abilityText": "Cada 7,5 s brota un Retoño a su lado. Al caer, libera tres Retoños más.",
+    "abilityText": "Su corteza le hace recibir un 10 % menos de daño. Cada 7,5 s brota un Retoño a su lado. Al caer, libera tres Retoños más.",
     "blurb": "Tanque lento que gana valor con el tiempo. El daño en área le quita los Retoños."
   }
 }

@@ -132,7 +132,43 @@ export class RuleBasedAI {
       .filter((o) => o.def && o.def.cost <= me.energy);
     if (options.length === 0) return null;
 
-    return this.defend(world, options) ?? this.support(world, options) ?? this.attack(world, options);
+    // Los hechizos van aparte: las tropas y defensas no los consideran al elegir qué soltar.
+    const spells = options.filter((o) => o.def.kind === 'spell');
+    const cards = options.filter((o) => o.def.kind !== 'spell');
+    const cast = this.castSpell(world, spells);
+    if (cast) return cast;
+    if (cards.length === 0) return null;
+    return this.defend(world, cards) ?? this.support(world, cards) ?? this.attack(world, cards);
+  }
+
+  /**
+   * Hechizos de zona (Eclipse): busca el punto que atrapa más valor enemigo (coste de las tropas y vida que quitaría).
+   * Lo lanza si vale la pena: un empuje cerca de sus faros o un grupo caro. El Aprendiz lo usa peor (umbral más alto).
+   */
+  private castSpell(world: World, spells: Option[]): Action | null {
+    if (spells.length === 0) return null;
+    const opt = spells[0];
+    const sp = opt.def.spell;
+    if (!sp) return null;
+    const enemies = world.entities.filter((e) => e.team !== this.team && e.kind === 'unit' && isAlive(e) && e.deployTimer <= 0 && e.heldTicks <= 0);
+    if (enemies.length === 0) return null;
+    const mid = riverMid(world.arena);
+    let best: { pos: Vec; v: number } | null = null;
+    for (const c of enemies) {
+      const inside = enemies.filter((e) => dist(e.pos, c.pos) <= sp.radius - 0.5 + e.radius);
+      let v = 0;
+      for (const e of inside) {
+        const d = world.content.characters[e.defId];
+        v += (d ? d.cost / d.count : 1) + (e.hp * sp.currentHpFraction) / 400;
+        // Vale más si está entrando en mi campo (lo frena bajo mis faros).
+        if (this.localY(world, e.pos.y) > mid) v += 1;
+      }
+      if (!best || v > best.v) best = { pos: { ...c.pos }, v };
+    }
+    const threshold = this.difficulty === 'aprendiz' ? 11 : this.difficulty === 'guardian' ? 9 : 8;
+    if (!best || best.v < threshold) return null;
+    if (checkDeploy(world, this.team, opt.index, best.pos.x, best.pos.y) !== null) return null;
+    return { type: 'deploy', team: this.team, handIndex: opt.index, x: best.pos.x, y: best.pos.y };
   }
 
   // ---------- Coordenadas locales: la IA razona como si jugase abajo ----------

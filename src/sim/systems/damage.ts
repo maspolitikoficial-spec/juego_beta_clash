@@ -10,12 +10,14 @@ export interface DamageSource {
   empowered?: boolean;
   /** Daño continuo (zonas): el cliente no muestra un número por cada paso. */
   dot?: boolean;
+  /** Daño por porcentaje de diseño (eventos de arena, hechizos): no lo rebajan resistencias como la corteza de Ombú. */
+  exact?: boolean;
 }
 
 /** Única puerta de entrada del daño: escudos, eventos, estadísticas y ganchos de habilidad. */
 export function dealDamage(world: World, target: Entity, amount: number, src: DamageSource): number {
   if (target.dead || amount <= 0) return 0;
-  let dmg = amount;
+  let dmg = src.exact ? amount : amount * target.damageTaken;
   if (target.shield > 0) {
     const absorbed = Math.min(target.shield, dmg);
     target.shield -= absorbed;

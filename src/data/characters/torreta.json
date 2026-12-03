@@ -1,0 +1,21 @@
+{
+  "id": "torreta",
+  "name": "Torreta de Cristal",
+  "title": "de Cobalto",
+  "flame": "cobalt",
+  "role": "defensive",
+  "kind": "building",
+  "cost": 4,
+  "count": 1,
+  "stats": {
+    "hp": 1200, "damage": 168, "attackInterval": 1, "range": 5.5,
+    "moveSpeed": "none", "radius": 0.9, "flying": false,
+    "targetsAir": false, "onlyStructures": false,
+    "projectileSpeed": 14
+  },
+  "ui": {
+    "abilityName": "Dardo de cristal",
+    "abilityText": "Defensa que dispara cristales a las tropas terrestres enemigas a su alcance. No detecta ni ataca a unidades aéreas. No caduca: aguanta hasta que la destruyan.",
+    "blurb": "Ancla tu defensa: frena tanques y guerreros, pero no mira al cielo."
+  }
+}

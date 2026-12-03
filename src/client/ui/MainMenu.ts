@@ -4,7 +4,7 @@
  * las zonas pulsables y los datos reales del juego. Lo que aún no existe se marca como "Próximamente".
  */
 import type { Difficulty, GameContent } from '../../sim';
-import { STARTER_DECK } from '../../data/decks';
+import { GUARDIANS, STARTER_DECK } from '../../data/decks';
 import { BIOMES, BIOME_ORDER, type BiomeId } from '../ambient/biomes';
 import type { MapChoice } from '../App';
 import { GAME_VERSION, levelInfo, nameChangeFree, renameProfile, type Profile } from '../meta/profile';
@@ -342,7 +342,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
       });
     }
     if (modal === 'perfil') {
-      return profileModal({ profile, economy, content: opts.content, portraits: opts.portraits, deck: STARTER_DECK, now: trustedNow(), editing: renaming,
+      return profileModal({ profile, economy, content: opts.content, portraits: opts.portraits, deck: GUARDIANS, now: trustedNow(), editing: renaming,
         onEdit: (on) => { renaming = on; render(); },
         onRename: (name) => {
           const now = trustedNow();
@@ -561,7 +561,7 @@ export function mountMenu(root: HTMLElement, opts: MenuOptions): void {
     // Fondo del mundo con la arena elegida y, en pantallas anchas, alas con datos reales.
     backdrop.style.setProperty('--scene', `url(${BIOMES[currentMap()].image})`);
     if (window.matchMedia('(min-width: 1100px) and (min-aspect-ratio: 5/4)').matches) {
-      wingL.replaceChildren(wingGuardian({ content: opts.content, portraits: opts.portraits, deck: STARTER_DECK, economy,
+      wingL.replaceChildren(wingGuardian({ content: opts.content, portraits: opts.portraits, deck: GUARDIANS, economy,
         onOpen: (id) => { tab = 'coleccion'; sheet = id; modal = null; render(); } }));
       wingR.replaceChildren(wingStatus({ economy, now: trustedNow(), onGo: (t) => go(t) }));
     } else {

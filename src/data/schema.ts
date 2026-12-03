@@ -20,6 +20,7 @@ export const StatsSchema = z.object({
   splashFraction: z.number().min(0).max(1).default(1),
   projectileSpeed: z.number().nonnegative().default(0),
   lifetime: z.number().positive().optional(),
+  damageTakenMultiplier: z.number().positive().default(1),
 });
 
 export const CharacterSchema = z
@@ -29,7 +30,8 @@ export const CharacterSchema = z
     title: z.string(),
     flame: z.enum(['amber', 'cobalt', 'jade', 'ash']),
     role: z.enum(['tank', 'warrior', 'ranged', 'assassin', 'support', 'control', 'summoner', 'specialist', 'defensive', 'swarm']),
-    kind: z.enum(['unit', 'building']),
+    kind: z.enum(['unit', 'building', 'spell']),
+    spell: z.object({ radius: z.number().positive(), currentHpFraction: z.number().min(0).max(1), immobile: z.number().nonnegative(), disarm: z.number().nonnegative() }).optional(),
     token: z.boolean().default(false),
     cost: z.number().int().min(1).max(10),
     count: z.number().int().min(1).max(8).default(1),
@@ -40,8 +42,11 @@ export const CharacterSchema = z
     ui: z.object({ abilityName: z.string(), abilityText: z.string(), blurb: z.string() }),
   })
   .superRefine((c, ctx) => {
-    if (c.kind === 'building' && (c.stats.lifetime == null || c.stats.moveSpeed !== 'none')) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Un edificio necesita lifetime y moveSpeed "none"' });
+    if (c.kind === 'building' && c.stats.moveSpeed !== 'none') {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Un edificio necesita moveSpeed "none" (lifetime opcional: sin él no caduca)' });
+    }
+    if (c.kind === 'spell' && !c.spell) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Un hechizo necesita el bloque "spell"' });
     }
     if (c.kind === 'unit' && c.stats.moveSpeed === 'none') {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Una unidad necesita velocidad de movimiento' });

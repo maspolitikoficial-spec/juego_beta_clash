@@ -1,0 +1,21 @@
+{
+  "id": "eclipse",
+  "name": "Eclipse",
+  "title": "Hechizo de Ceniza",
+  "flame": "ash",
+  "role": "control",
+  "kind": "spell",
+  "cost": 5,
+  "count": 1,
+  "spell": { "radius": 4, "currentHpFraction": 0.25, "immobile": 5, "disarm": 3 },
+  "stats": {
+    "hp": 1, "damage": 0, "attackInterval": 1, "range": 0,
+    "moveSpeed": "none", "radius": 4, "flying": false,
+    "targetsAir": true, "onlyStructures": false
+  },
+  "ui": {
+    "abilityName": "Sombra total",
+    "abilityText": "Hechizo para cualquier punto de la arena (radio 4). Las tropas enemigas pierden un 25 % de su vida actual y quedan inmóviles 5 s; los 3 primeros tampoco pueden atacar. No afecta a faros ni edificios.",
+    "blurb": "Detiene un empuje en seco o deja a un tanque clavado bajo tus faros."
+  }
+}
