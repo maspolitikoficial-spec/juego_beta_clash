@@ -12,7 +12,7 @@
 import { Rng } from '../sim/core/rng';
 import type { Flame, MatchResult } from '../sim/types';
 import {
-  CHALLENGES, COSMETICS, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
+  CHALLENGES, COSMETICS, WIN_OFFERING_CHANCES, FULL_STORAGE_WIN_GOLD, DUPLICATE_COSMETIC_COMPENSATION, MATCH_GOLD, ELEMENTAL_AFFINITY_CHANCE, FLAMES, FRAGMENT_TO_GOLD, MAX_LEVEL, OFFERINGS,
   OFFERING_SLOTS, OFFERING_STORAGE_CAP, ROUTE_REWARDS, ROUTE_XP_THRESHOLDS, openingTime, upgradeCost, type OfferingKind,
 } from './config';
 
@@ -155,6 +155,25 @@ export function grantOffering(e: Economy, kind: OfferingKind, seed: number): Eco
   if (storageFree(e) <= 0) return e;
   const uid = `of-${e.nextUid}-${(seed >>> 0).toString(36)}`;
   return { ...e, offerings: [...e.offerings, { uid, kind, seed: seed >>> 0 }], nextUid: e.nextUid + 1 };
+}
+
+/** Premio de victoria: la Ofrenda sorteada; con el almacén lleno, oro según su tipo (`FULL_STORAGE_WIN_GOLD`). */
+export function grantWinOffering(e: Economy, kind: OfferingKind, seed: number): { eco: Economy; stored: boolean; bonusGold: number } {
+  if (storageFree(e) > 0) return { eco: grantOffering(e, kind, seed), stored: true, bonusGold: 0 };
+  const [a, b] = FULL_STORAGE_WIN_GOLD[kind];
+  const bonusGold = a + Math.floor(new Rng((seed ^ 0x90d1d) >>> 0).next() * (b - a + 1));
+  return { eco: { ...e, gold: Math.min(Number.MAX_SAFE_INTEGER, e.gold + bonusGold) }, stored: false, bonusGold };
+}
+
+/** Tipo de Ofrenda que da una victoria, según `WIN_OFFERING_CHANCES` (la semilla decide; mismo resultado siempre). */
+export function rollWinOffering(seed: number): OfferingKind {
+  const r = new Rng((seed ^ 0x5eed0ff3) >>> 0).next();
+  let acc = 0;
+  for (const [kind, p] of WIN_OFFERING_CHANCES) {
+    acc += p;
+    if (r < acc) return kind;
+  }
+  return WIN_OFFERING_CHANCES[0][0];
 }
 
 /** Entero al azar dentro del rango, extremos incluidos. */

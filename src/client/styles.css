@@ -1227,3 +1227,8 @@ body, .menu-frame, .battle, .sn-op { font-variant-numeric: lining-nums tabular-n
 .m-news { display: flex; flex-direction: column; gap: 1cqw; padding-left: 0; max-height: 92cqw; overflow-y: auto; }
 .m-news-h { margin: 1.4cqw 0 0; font: 900 3.6cqw var(--serif); color: var(--v-gold-hi); }
 .m-news ul { margin: 0; padding-left: 4cqw; display: flex; flex-direction: column; gap: .8cqw; font: 500 3cqw/1.35 var(--body); color: var(--v-text); }
+/* Ofrenda ganada en la pantalla de resultado */
+.result-offering { margin: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font: 800 16px var(--serif, 'Alegreya', serif); color: var(--v-gold-hi); animation: m-pop var(--t-slow) var(--ease-pop) .2s backwards; }
+.result-offering img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255, 200, 100, .55)); }
+.result-offering.full { color: var(--v-warn); font-size: 14px; }
+.result-offering.full img { filter: grayscale(.8); opacity: .6; }

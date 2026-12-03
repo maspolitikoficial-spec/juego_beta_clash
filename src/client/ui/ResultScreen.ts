@@ -1,3 +1,5 @@
+import { OFFERINGS, type OfferingKind } from '../../economy/config';
+import { offeringUrl } from './sanctuary/offering';
 import type { MatchResult, PlayerStats } from '../../sim';
 import { h } from './dom';
 
@@ -12,7 +14,7 @@ const REASONS: Record<MatchResult['reason'], (won: boolean) => string> = {
 export function resultPanel(
   result: MatchResult,
   stats: PlayerStats,
-  reward: { xp: number; levelUp: boolean; gold: number },
+  reward: { xp: number; levelUp: boolean; gold: number; offering: { kind: OfferingKind; stored: boolean; bonusGold: number } | null },
   opts: { onRematch(): void; onMenu(): void },
 ): HTMLElement {
   const won = result.winner === 0;
@@ -23,6 +25,11 @@ export function resultPanel(
       h('h2', { id: 'result-title', class: 'result-title' }, title),
       h('p', { class: 'muted' }, REASONS[result.reason](won)),
       h('p', { class: 'reward' }, `+${reward.xp} PX · +${reward.gold} de oro` + (reward.levelUp ? ' · ¡Subes de nivel!' : '')),
+      reward.offering
+        ? h('p', { class: `result-offering${reward.offering.stored ? '' : ' full'}` },
+          h('img', { src: offeringUrl(reward.offering.kind), alt: '' }),
+          h('span', {}, reward.offering.stored ? `+1 ${OFFERINGS[reward.offering.kind].name}` : `${OFFERINGS[reward.offering.kind].name} · almacén lleno: +${reward.offering.bonusGold} de oro`))
+        : null,
       h('p', { class: 'muted small' }, 'También avanza tu Ruta de Velaria.'),
       h('dl', { class: 'result-stats' },
         h('div', {}, h('dt', {}, 'Faros apagados'), h('dd', {}, `${result.score[0]} – ${result.score[1]}`)),

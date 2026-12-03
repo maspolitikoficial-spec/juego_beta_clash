@@ -13,8 +13,9 @@ import type { Portraits } from './render/portraits';
 import { BattleHud } from './ui/BattleHud';
 import { h } from './ui/dom';
 import { loadProfile, recordMatch, resetProfile, saveProfile, type Profile } from './meta/profile';
-import { loadEconomy, saveEconomy } from './meta/economy';
-import { addRouteXp, applyMatch, matchGold, matchPerformance } from '../economy/economy';
+import { freshSeed, loadEconomy, saveEconomy } from './meta/economy';
+import { addRouteXp, applyMatch, grantWinOffering, matchGold, matchPerformance, rollWinOffering } from '../economy/economy';
+import type { OfferingKind } from '../economy/config';
 import { mountMenu } from './ui/MainMenu';
 import { resultPanel } from './ui/ResultScreen';
 
@@ -232,9 +233,18 @@ export class App {
       // Oro según lo bien que se jugó y usos de cada Guardián (desafíos), guardados a la vez.
       const rules = s.world.rules;
       const gold = matchGold(result, matchPerformance(result, s.world.time, rules.matchDuration + rules.overtimeDuration));
-      saveEconomy(applyMatch(addRouteXp(loadEconomy(), rec.routeXp), gold, this.uses));
+      let eco = applyMatch(addRouteXp(loadEconomy(), rec.routeXp), gold, this.uses);
+      // Victoria: una Ofrenda (90 % elemental, 8 % Primordial, 2 % Celestial). Con el almacén lleno, 20 de oro extra.
+      let offering: { kind: OfferingKind; stored: boolean; bonusGold: number } | null = null;
+      if (result.winner === 0) {
+        const kind = rollWinOffering(freshSeed());
+        const g = grantWinOffering(eco, kind, freshSeed());
+        eco = g.eco;
+        offering = { kind, stored: g.stored, bonusGold: g.bonusGold };
+      }
+      saveEconomy(eco);
       this.uses = {};
-      const reward = { xp: rec.xp, levelUp: rec.levelUp, gold };
+      const reward = { xp: rec.xp, levelUp: rec.levelUp, gold, offering };
       setTimeout(() => {
         if (this.session !== s || !this.stageEl) return;
         this.stageEl.append(resultPanel(result, s.world.players[0].stats, reward, { onRematch: () => this.startBattle(), onMenu: () => this.showHome() }));

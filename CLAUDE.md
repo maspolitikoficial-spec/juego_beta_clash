@@ -5,7 +5,7 @@ Idioma del proyecto y de la comunicación con el usuario: **español**. El usuar
 
 ## Estado actual (versión 0.2)
 - Jugable contra la IA (3 dificultades) con los **6 Guardianes principales**: Kaelo y Pira (Ámbar), Nerea y Brontar (Cobalto), Ombú (Jade), Vey (Ceniza).
-- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 122 pruebas automáticas.
+- 5 arenas HD-2D (la quinta, **NIDO**, volcánica, sin Llama; su evento es el Aliento del Dragón Ancestral), menú principal según maqueta, perfil y progresión local (navegador), 126 pruebas automáticas.
 - Versión jugable publicada como artefacto: https://claude.ai/artifact/6V8wgCkZDmGXZKc34y6Pa4 (se actualiza publicando `dist-artifact/velaria.html` en esa misma URL).
 - Historial completo de decisiones: `docs/decisiones.md`. Diseño: `docs/GDD-v0.1.md`. Arte: **`docs/arte/art-bible.md` (guía visual obligatoria: tokens en `styles.css`, bloque ART BIBLE)** y `docs/direccion-de-arte.md` (mapas).
 
@@ -59,8 +59,9 @@ node tools/smoke-test.cjs [url]   # prueba en navegador: menú, duelo, colecció
 - Añadir un personaje: JSON en `src/data/characters/` + import en `index.ts` + sprite en `assets/sprites/` + entrada en `render/units/visuals.ts` + ilustración de carta en `assets/cards/<id>.webp` + id en `data/decks.ts`.
 
 ## Pendiente (por orden sugerido)
+- Cada victoria da una Ofrenda (90 % elementales a partes iguales, 8 % Primordial, 2 % Celestial); con el almacén lleno da oro (20–25 / 600–800 / 1654–1736). No cambiar sin el usuario.
 - Desafíos individuales definidos solo para los niveles 2 (30 usos) y 3 (60 usos); oro por partida 20–40 / 5–10 según actuación.
-- Decisiones pendientes del usuario: desafíos de los niveles 4–15, si el empate da oro de victoria o de derrota, si la experiencia de la Ruta también se reduce, compensación de cosméticos repetidos, catálogo de cosméticos, cómo se consiguen las Ofrendas, PX por hito de la Ruta (provisional 450), si el nivel del Guardián cambia el combate. Quitar los botones "Pruebas (temporal)" cuando existan esos sistemas.
+- Decisiones pendientes del usuario: desafíos de los niveles 4–15, si el empate da oro de victoria o de derrota, si la experiencia de la Ruta también se reduce, compensación de cosméticos repetidos, catálogo de cosméticos, PX por hito de la Ruta (provisional 450), si el nivel del Guardián cambia el combate. Quitar los botones "Pruebas (temporal)" cuando existan esos sistemas.
 0. **Preguntar al usuario**: ¿a las tropas que se están invocando (su segundo de aparición) les afectan los eventos de arena? Hoy, provisionalmente, no.
 1. **Fallo reportado: en el móvil del usuario la partida no arrancaba.** No se pudo reproducir en emulación; se añadieron pantalla de carga, respaldos y avisos de error visibles. Confirmar con el usuario (dispositivo, navegador, texto del error).
 2. Decidir con el usuario si las mecánicas sugeridas en la hoja de efectos se vuelven habilidades reales (pinchos de hielo en área de Nerea, enraizar de Ombú, efecto de sombra de Vey). Hoy solo son visuales.

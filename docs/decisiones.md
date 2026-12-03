@@ -390,3 +390,8 @@ Ver `docs/matchmaking-y-ofrendas.md` (diseño, pesos, simulaciones) y `docs/matc
   octogonal tallado y animación de 4 s en seis fases. Informe completo en `docs/arte/apertura-3d.md`.
 - Respaldo 2D sin WebGL o con `?sin3d`. Economía, recompensas, omitir y protección contra doble reclamación, sin cambios.
 - Instrucción permanente del usuario: los encargos de animación se trabajan con este método (ver `CLAUDE.md`).
+
+## Ofrenda por victoria (decisión del usuario)
+- Cada partida **ganada** da una Ofrenda: 90 % elemental (Ámbar, Cobalto, Jade y Ceniza, 22,5 % cada una), 8 % Primordial y 2 % Celestial (`WIN_OFFERING_CHANCES`, `rollWinOffering`). Las derrotas y los empates no dan Ofrenda.
+- Si el almacén está lleno (10/10), en lugar de la Ofrenda se da oro según el tipo que tocó (`FULL_STORAGE_WIN_GOLD`, al azar dentro del rango): elemental 20–25, Primordial 600–800, Celestial 1654–1736.
+- Se muestra en la pantalla de resultado. Pruebas: `tests/winoffering.test.ts` (frecuencias en 200 000 victorias, rangos de oro).

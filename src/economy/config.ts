@@ -118,6 +118,19 @@ export const CHALLENGES: Record<number, { type: 'uses'; count: number }> = {
  */
 export const MATCH_GOLD = { win: [20, 40] as [number, number], loss: [5, 10] as [number, number] };
 
+/**
+ * Ofrenda por cada VICTORIA (decisión del usuario): elementales 90 % en total (22,5 % cada una, a partes iguales),
+ * Primordial 8 %, Celestial 2 %. Con el almacén lleno no cabe y se pierde (regla del almacén).
+ */
+/** Oro (mín.–máx., al azar) si la Ofrenda de una victoria no cabe (almacén lleno), según el tipo que tocó. Decisión del usuario. */
+export const FULL_STORAGE_WIN_GOLD: Record<OfferingKind, [number, number]> = {
+  ambar: [20, 25], cobalto: [20, 25], jade: [20, 25], ceniza: [20, 25], primordial: [600, 800], celestial: [1654, 1736],
+};
+
+export const WIN_OFFERING_CHANCES: [OfferingKind, number][] = [
+  ['ambar', 0.225], ['cobalto', 0.225], ['jade', 0.225], ['ceniza', 0.225], ['primordial', 0.08], ['celestial', 0.02],
+];
+
 /** Fragmentos sobrantes de un Guardián al nivel máximo: se convierten en oro. */
 export const FRAGMENT_TO_GOLD = 15;
 
