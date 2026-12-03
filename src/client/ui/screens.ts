@@ -17,10 +17,19 @@ import { artFor } from './Collection';
 import { h } from './dom';
 import { divider, icon, plaque, seal, type IconName } from './kit';
 import { fmt, fmtTime } from './format';
-import { STAT_ICONS } from './statIcons';
 import landscapeUrl from '../assets/ui/paisaje-hd.webp';
 import colLUrl from '../assets/ui/columna-izq-hd.webp';
 import colRUrl from '../assets/ui/columna-der-hd.webp';
+// Iconos recortados de la referencia oficial de Progresión (tools/cut-progression.py).
+import crestUrl from '../assets/ui/progresion/escudo-nivel.webp';
+import pgPartidas from '../assets/ui/progresion/partidas.webp';
+import pgVictorias from '../assets/ui/progresion/victorias.webp';
+import pgDerrotas from '../assets/ui/progresion/derrotas.webp';
+import pgFaros from '../assets/ui/progresion/faros.webp';
+import pgRVictoria from '../assets/ui/progresion/r-victoria.webp';
+import pgREmpate from '../assets/ui/progresion/r-empate.webp';
+import pgRDerrota from '../assets/ui/progresion/r-derrota.webp';
+import pgRFaro from '../assets/ui/progresion/r-faro.webp';
 
 type Child = Node | string | null | undefined;
 
@@ -50,17 +59,12 @@ export function hallTitle(title: string, sub?: string, id?: string): HTMLElement
     sub ? h('p', { class: 'hall-title-sub' }, h('span', {}, sub)) : null);
 }
 
-/** Tarjeta de estadística: medallón con icono ilustrado y cifra grande. */
-const card = (ico: keyof typeof STAT_ICONS, tone: string, label: string, value: string, i: number): HTMLElement => {
-  const m = h('span', { class: `hc-medal tone-${tone}` });
-  m.innerHTML = STAT_ICONS[ico];
+/** Tarjeta de estadística: medallón ilustrado (de la referencia) y cifra grande. */
+const card = (art: string, label: string, value: string, i: number): HTMLElement => {
+  const m = h('img', { class: 'hc-medal art', src: art, alt: '', draggable: 'false' });
   return h('div', { class: 'hall-card', style: `--i:${i}` }, m, h('span', { class: 'hc-text' }, h('span', { class: 'hc-label' }, label), h('b', { class: 'hc-num' }, value)));
 };
-const ornIcon = (ico: keyof typeof STAT_ICONS): HTMLElement => {
-  const e = h('span', { class: 'hx-ico' });
-  e.innerHTML = STAT_ICONS[ico];
-  return e;
-};
+const ornIcon = (art: string): HTMLElement => h('img', { class: 'hx-ico art', src: art, alt: '', draggable: 'false' });
 
 /** Sección con cinta de título (como "Experiencia por Vigilia" de la referencia). */
 export function hallSection(title: string, ...children: Child[]): HTMLElement {
@@ -76,7 +80,7 @@ const stat = (ico: IconName, label: string, value: string, i: number): HTMLEleme
 export function progressionScreen(profile: Profile, style: string): HTMLElement {
   const lvl = levelInfo(profile.xp);
   const frac = lvl.into / lvl.needed;
-  const crest = h('div', { class: 'pg3-crest', role: 'img', 'aria-label': `Nivel ${lvl.level}` },
+  const crest = h('div', { class: 'pg3-crest art', style: `background-image:url(${crestUrl})`, role: 'img', 'aria-label': `Nivel ${lvl.level}` },
     h('span', { class: 'pg3-crest-l' }, 'Nivel'), h('b', { class: 'pg3-crest-n' }, String(lvl.level)));
   const hero = h('div', { class: 'pg3-hero' }, crest,
     h('div', { class: 'pg3-info' },
@@ -91,10 +95,10 @@ export function progressionScreen(profile: Profile, style: string): HTMLElement 
         h('span', { class: 'pg3-pennant' }, h('b', {}, `Nv. ${n}`), h('small', {}, `${fmt(xpForLevel(n - 1))} PX`)))));
   const rate = profile.matches ? Math.round((profile.wins / profile.matches) * 100) : 0;
   const cards = h('div', { class: 'hall-cards vx-stagger' },
-    card('swords', 'red', 'Partidas', fmt(profile.matches), 0), card('trophy', 'gold', 'Victorias', fmt(profile.wins), 1),
-    card('skull', 'violet', 'Derrotas', fmt(profile.losses), 2), card('tower', 'blue', 'Faros apagados', fmt(profile.faros), 3));
+    card(pgPartidas, 'Partidas', fmt(profile.matches), 0), card(pgVictorias, 'Victorias', fmt(profile.wins), 1),
+    card(pgDerrotas, 'Derrotas', fmt(profile.losses), 2), card(pgFaros, 'Faros apagados', fmt(profile.faros), 3));
   const rules = h('ul', { class: 'pg3-rules' },
-    ...([['trophy', 'Victoria', '+50'], ['shield', 'Empate', '+30'], ['skull', 'Derrota', '+20'], ['tower', 'Cada faro apagado', '+10']] as [keyof typeof STAT_ICONS, string, string][])
+    ...([[pgRVictoria, 'Victoria', '+50'], [pgREmpate, 'Empate', '+30'], [pgRDerrota, 'Derrota', '+20'], [pgRFaro, 'Cada faro apagado', '+10']] as [string, string, string][])
       .map(([ic, t, v]) => h('li', {}, ornIcon(ic), h('span', {}, t), h('b', {}, `${v} PX`))));
   return screenPanel('hall', style, 'Progresión', 'El camino del Guardafaros',
     hero, path, cards,

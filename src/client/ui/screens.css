@@ -816,3 +816,15 @@ button.m-chip.vx-tip-host { cursor: pointer; }
 .pg3-pennant b { font-weight: 800; }
 .pg3-rules li { font-family: var(--vx-title); }
 .hall-title-sub span { font-family: var(--vx-title); font-style: italic; }
+/* Iconos recortados de la referencia de Progresión (tools/cut-progression.py) */
+.hc-medal.art { width: calc(var(--u) * 12.5); height: calc(var(--u) * 12.5); padding: 0; border-radius: 0; background: none; box-shadow: none; margin: calc(var(--u) * -1) 0; object-fit: contain;
+  filter: drop-shadow(0 calc(var(--u) * .4) calc(var(--u) * .6) rgba(0, 0, 0, .45)); user-select: none; }
+.hx-ico.art { width: calc(var(--u) * 5.4); height: calc(var(--u) * 5.4); object-fit: contain; filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .3) rgba(0, 0, 0, .5)); }
+.pg3-crest.art { aspect-ratio: 560 / 522; width: calc(var(--u) * 32); background: center / contain no-repeat; padding-top: 24.5%; gap: calc(var(--u) * .2); }
+.pg3-crest.art .pg3-crest-l { font-size: calc(var(--u) * 2.5); color: #f3d79a; text-shadow: 0 calc(var(--u) * .25) 0 #2a0f3a; }
+.pg3-crest.art .pg3-crest-n { font-size: calc(var(--u) * 11.5); line-height: .95; color: #ffd877;
+  background: linear-gradient(180deg, #fff1b8 0%, #ffd36a 45%, #d8902c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 calc(var(--u) * .4) 0 #2a0f3a) drop-shadow(0 0 calc(var(--u) * 1.4) rgba(255, 200, 110, .45)); text-shadow: none; }
+/* La placa de sección se estira en 9 partes (antes el SVG no se estiraba y el rótulo se salía de la placa). */
+.hall-sec-title { background: none !important; border: 0 solid transparent !important; border-width: 0 calc(var(--u) * 5) !important;
+  border-image: var(--vx-plate) 0 60 fill / 0 calc(var(--u) * 5) stretch !important; }

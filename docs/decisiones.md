@@ -496,3 +496,11 @@ Sin errores de consola en todo el recorrido.
 - **Estética del salón** (referencia de Progresión) aplicada a Progresión, Misiones, Tienda y a los rótulos de todas las ventanas. En PC esas pestañas se ven a lo ancho. Los iconos exactos de la referencia no se han podido usar: la imagen no llegó como archivo.
 - **Rueda del ratón en PC** (Progresión, Misiones y Tienda a lo ancho): la ventana mide lo que la pantalla y el contenido se desplaza dentro. La rueda funciona también con el ratón sobre las pestañas de arriba o los márgenes.
 - **Fondo de "Buscando partida" y de los menús en alta resolución**: paisaje y columnas ampliados ×4 con Real-ESRGAN (`tools/upscale-ui.py`, archivos `*-hd.webp`).
+
+## Progresión: iconos recortados de la referencia oficial (petición del usuario)
+- Referencia guardada en `docs/referencias/progresion.webp`. `tools/cut-progression.py` recorta de ella el escudo de nivel
+  (borrando "NIVEL 4": el texto y el número los pone el juego), los medallones de Partidas, Victorias, Derrotas y Faros
+  apagados (borde difuminado) y los iconos pequeños de "Experiencia por Vigilia" (fondo quitado por color), y los amplía ×4
+  con Real-ESRGAN. Salida en `src/client/assets/ui/progresion/`. Sustituyen a los dibujos SVG propios en esa pantalla.
+- Fuentes como en la referencia: rótulos en capitales grabadas (Cinzel), nombre y cifras en Alegreya negrita.
+- Arreglo: la placa de "Experiencia por Vigilia" no se estiraba y el rótulo se salía; ahora se estira en 9 partes.
